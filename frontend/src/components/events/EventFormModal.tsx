@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useMemberOptions } from '@/hooks/useMemberOptions';
 import apiService, { formatApiError } from '@/services/api';
-import type { ChurchEvent, EventStatus } from '@/types';
+import type { ChurchEvent, EventCustomField, EventStatus } from '@/types';
 import { EVENT_STATUS_OPTIONS } from './constants';
+import { EventCustomFieldsEditor } from './EventCustomFieldsEditor';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from './EventUi';
 
 type FieldErrors = {
@@ -53,6 +54,7 @@ export function EventFormModal({
   const [organizerLabels, setOrganizerLabels] = useState<Record<string, string>>({});
   const [organizerPick, setOrganizerPick] = useState('');
   const [groupId, setGroupId] = useState('');
+  const [customFields, setCustomFields] = useState<EventCustomField[]>([]);
   const [ministryOptions, setMinistryOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -81,6 +83,7 @@ export function EventFormModal({
         responsibleId,
         organizerIds,
         groupId,
+        customFields,
       }),
     [
       name,
@@ -95,6 +98,7 @@ export function EventFormModal({
       responsibleId,
       organizerIds,
       groupId,
+      customFields,
     ]
   );
 
@@ -126,6 +130,11 @@ export function EventFormModal({
       : event?.organizer_ids || [];
     const nextOrganizerLabels = Object.fromEntries(organizers.map((o) => [o.id, o.name]));
     const nextGroupId = event?.group_id || '';
+    const nextCustomFields = (event?.custom_fields || []).map((field, index) => ({
+      ...field,
+      sort_order: field.sort_order ?? index,
+      options: field.type === 'select' ? field.options || [] : undefined,
+    }));
 
     setName(nextName);
     setDescription(nextDescription);
@@ -141,6 +150,7 @@ export function EventFormModal({
     setOrganizerIds(nextOrganizerIds);
     setOrganizerLabels(nextOrganizerLabels);
     setGroupId(nextGroupId);
+    setCustomFields(nextCustomFields);
     setOrganizerPick('');
     setSearch('');
     setFieldErrors({});
@@ -158,6 +168,7 @@ export function EventFormModal({
         responsibleId: nextResponsibleId,
         organizerIds: nextOrganizerIds,
         groupId: nextGroupId,
+        customFields: nextCustomFields,
       })
     );
   }, [open, event, congregations, defaultCongregationId, setSearch]);
@@ -295,6 +306,19 @@ export function EventFormModal({
         responsible_id: responsibleId,
         group_id: groupId || null,
         organizer_ids: organizerIds,
+        custom_fields: customFields.map((field, index) => ({
+          id: field.id,
+          label: field.label.trim(),
+          type: field.type,
+          sort_order: index,
+          ...(field.type === 'select'
+            ? {
+                options: (field.options || [])
+                  .map((opt) => opt.trim())
+                  .filter(Boolean),
+              }
+            : {}),
+        })),
       };
       if (event) await apiService.updateEvent(event.id, payload);
       else await apiService.createEvent(payload);
@@ -500,6 +524,7 @@ export function EventFormModal({
           options={[{ value: '', label: 'Nenhum' }, ...ministryOptions]}
           placeholder="Opcional"
         />
+        <EventCustomFieldsEditor fields={customFields} onChange={setCustomFields} />
       </div>
     </Modal>
   );

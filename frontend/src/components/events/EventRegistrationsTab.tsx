@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import toast from 'react-hot-toast';
 import {
   Check,
+  Eye,
   Loader2,
   MessageCircle,
   Search,
@@ -18,13 +19,18 @@ import { Pagination } from '@/components/common/Pagination';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useMemberOptions } from '@/hooks/useMemberOptions';
 import apiService, { formatApiError } from '@/services/api';
-import type { ChurchEvent, EventRegistration } from '@/types';
+import type { ChurchEvent, EventCustomAnswers, EventRegistration } from '@/types';
 import { formatPhone, maskPhoneInput } from '@/utils';
 import { getNameInitials } from '@/utils/getNameInitials';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import {
+  EventCustomAnswersFields,
+  formatCustomAnswerValue,
+} from './EventCustomAnswersFields';
 
 const REGISTRATIONS_PER_PAGE = 8;
 
@@ -289,6 +295,7 @@ export function EventRegistrationsTab({
   /** Chamado após mutações; recebe o total atual de inscrições (inclui fila). */
   onChanged?: (registrationCount: number) => void | Promise<void>;
 }) {
+  const customFields = event.custom_fields || [];
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [memberId, setMemberId] = useState('');
@@ -297,13 +304,16 @@ export function EventRegistrationsTab({
   const [guestWhatsapp, setGuestWhatsapp] = useState('');
   const [guestBirth, setGuestBirth] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
-  const [addMode, setAddMode] = useState<'member' | 'guest'>('member');
+  const [customAnswers, setCustomAnswers] = useState<EventCustomAnswers>({});
+  const [addMode, setAddMode] = useState<'member' | 'guest' | null>(null);
+  const [detailItem, setDetailItem] = useState<EventRegistration | null>(null);
   const [addError, setAddError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const { options: memberOptionsData, setSearch } = useMemberOptions({
     congregationId: event.congregation_id,
-    enabled: !readOnly,
+    enabled: !readOnly && addMode === 'member',
   });
 
   const isFull = event.capacity != null && (event.registration_count ?? 0) >= event.capacity;
@@ -423,7 +433,13 @@ export function EventRegistrationsTab({
     setGuestWhatsapp('');
     setGuestBirth('');
     setGuestEmail('');
+    setCustomAnswers({});
     setSearch('');
+  };
+
+  const closeAddModal = () => {
+    setAddMode(null);
+    resetAddForm();
   };
 
   const handleRemove = async (id: string) => {
@@ -431,6 +447,7 @@ export function EventRegistrationsTab({
     try {
       await apiService.deleteEventRegistration(id);
       toast.success('Inscrição removida');
+      if (detailItem?.id === id) setDetailItem(null);
       await refreshAll();
     } catch (error) {
       toast.error(formatApiError(error));
@@ -441,169 +458,47 @@ export function EventRegistrationsTab({
   if (guestName.trim().length < 2) guestMissingHints.push('nome');
   if (guestDigits.length < 10) guestMissingHints.push('WhatsApp');
   if (!guestBirth) guestMissingHints.push('nascimento');
-  const guestCanSubmit =
-    guestMissingHints.length === 0 && !guestWhatsappTaken && !isFull;
+  const guestCanSubmit = guestMissingHints.length === 0 && !guestWhatsappTaken && !isFull;
+
+  const detailName = detailItem
+    ? detailItem.kind === 'member'
+      ? detailItem.member?.name || detailItem.display_name || 'Membro'
+      : detailItem.full_name || detailItem.display_name || 'Convidado'
+    : '';
 
   return (
     <div className="space-y-4">
       {!readOnly ? (
-        <Card className="space-y-4">
-          <SectionTitle icon={UserPlus}>Adicionar inscrito</SectionTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            className="min-h-11"
+            onClick={() => {
+              resetAddForm();
+              setAddMode('member');
+            }}
+            disabled={isFull}
+          >
+            <UserPlus className="mr-2 h-4 w-4" />
+            Adicionar membro
+          </Button>
+          <Button
+            variant="secondary"
+            className="min-h-11"
+            onClick={() => {
+              resetAddForm();
+              setAddMode('guest');
+            }}
+            disabled={isFull}
+          >
+            <User className="mr-2 h-4 w-4" />
+            Adicionar convidado
+          </Button>
           {isFull ? (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p className="w-full text-sm text-red-700">
               O evento está lotado. Aumente a capacidade para adicionar novos inscritos.
             </p>
           ) : null}
-          <div
-            className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1"
-            role="tablist"
-            aria-label="Tipo de inscrito"
-          >
-            {(
-              [
-                { id: 'member', label: 'Membro' },
-                { id: 'guest', label: 'Convidado' },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="tab"
-                aria-selected={addMode === option.id}
-                className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  addMode === option.id
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-                onClick={() => {
-                  setAddMode(option.id);
-                  resetAddForm();
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {addMode === 'member' ? (
-            <div className="space-y-2">
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                <Select
-                  label="Membro"
-                  value={memberId}
-                  onChange={(value) => {
-                    setMemberId(value);
-                    setAddError('');
-                    const match = memberOptionsData.find((m) => m.id === value);
-                    setMemberLabel(match?.name || '');
-                  }}
-                  options={memberSelectOptions}
-                  searchable
-                  onSearchChange={setSearch}
-                  placeholder="Digite para buscar…"
-                />
-                <Button
-                  className="min-h-11 w-full sm:w-auto"
-                  onClick={async () => {
-                    try {
-                      await apiService.createEventRegistration(event.id, {
-                        type: 'member',
-                        member_id: memberId,
-                      });
-                      resetAddForm();
-                      toast.success('Membro inscrito');
-                      await refreshAll();
-                    } catch (error) {
-                      const message = formatApiError(error);
-                      setAddError(message);
-                      toast.error(message);
-                    }
-                  }}
-                  disabled={!memberId || memberAlreadyEnrolled || isFull}
-                >
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Vincular
-                </Button>
-              </div>
-              {memberAlreadyEnrolled ? (
-                <p className="text-sm text-amber-800">Este membro já está inscrito neste evento.</p>
-              ) : addError ? (
-                <p className="text-sm text-red-600">{addError}</p>
-              ) : null}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  label="Nome"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  className="text-base"
-                />
-                <Input
-                  label="WhatsApp"
-                  value={guestWhatsapp}
-                  onChange={(e) => setGuestWhatsapp(maskPhoneInput(e.target.value))}
-                  className={`text-base ${
-                    guestWhatsappTaken
-                      ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/20'
-                      : ''
-                  }`}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="(11) 99999-9999"
-                  aria-invalid={guestWhatsappTaken || undefined}
-                  aria-describedby={guestWhatsappTaken ? 'guest-whatsapp-taken' : undefined}
-                />
-                <Input
-                  label="Nascimento *"
-                  type="date"
-                  value={guestBirth}
-                  onChange={(e) => setGuestBirth(e.target.value)}
-                  className="text-base"
-                  max={new Date().toISOString().slice(0, 10)}
-                />
-                <Input
-                  label="E-mail (opcional)"
-                  type="email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                  className="text-base"
-                />
-              </div>
-              {guestWhatsappTaken ? (
-                <p id="guest-whatsapp-taken" className="text-sm text-red-600">
-                  Já existe um inscrito com este WhatsApp.
-                </p>
-              ) : guestMissingHints.length > 0 ? (
-                <p className="text-sm text-amber-800">
-                  Preencha {guestMissingHints.join(', ')} para adicionar o convidado.
-                </p>
-              ) : null}
-              <Button
-                className="min-h-11 w-full whitespace-nowrap sm:w-auto"
-                onClick={async () => {
-                  try {
-                    await apiService.createEventRegistration(event.id, {
-                      type: 'guest',
-                      full_name: guestName,
-                      whatsapp: guestDigits,
-                      birth_date: guestBirth,
-                      email: guestEmail.trim() || undefined,
-                    });
-                    resetAddForm();
-                    toast.success('Convidado inscrito');
-                    await refreshAll();
-                  } catch (error) {
-                    toast.error(formatApiError(error));
-                  }
-                }}
-                disabled={!guestCanSubmit}
-              >
-                Adicionar
-              </Button>
-            </div>
-          )}
-        </Card>
+        </div>
       ) : null}
 
       {loading ? (
@@ -686,7 +581,7 @@ export function EventRegistrationsTab({
                 <p className="text-sm text-gray-500">Nenhum inscrito ainda.</p>
                 {!readOnly ? (
                   <p className="mt-1 text-xs text-gray-400">
-                    Vincule um membro, adicione um convidado ou compartilhe o link público.
+                    Adicione um membro ou convidado, ou compartilhe o link público.
                   </p>
                 ) : null}
               </div>
@@ -714,7 +609,11 @@ export function EventRegistrationsTab({
                         key={item.id}
                         className="group relative flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3 py-3"
                       >
-                        <div className="flex min-w-0 flex-1 items-center gap-3 pr-12">
+                        <button
+                          type="button"
+                          className="flex min-w-0 flex-1 items-center gap-3 pr-20 text-left"
+                          onClick={() => setDetailItem(item)}
+                        >
                           <ProfileAvatar
                             name={name}
                             kind={item.kind === 'member' ? 'member' : 'guest'}
@@ -728,17 +627,27 @@ export function EventRegistrationsTab({
                             </div>
                             <WhatsAppLink whatsapp={contact} masked={readOnly} />
                           </div>
-                        </div>
-                        {!readOnly ? (
+                        </button>
+                        <div className="absolute right-2 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1">
                           <Button
                             variant="ghost"
-                            className="absolute right-2 top-1/2 z-10 min-h-11 min-w-11 -translate-y-1/2 text-gray-500 hover:text-red-600"
-                            aria-label={`Remover inscrição de ${name}`}
-                            onClick={() => handleRemove(item.id)}
+                            className="min-h-11 min-w-11 text-gray-500 hover:text-primary"
+                            aria-label={`Ver detalhes de ${name}`}
+                            onClick={() => setDetailItem(item)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Eye className="h-4 w-4" />
                           </Button>
-                        ) : null}
+                          {!readOnly ? (
+                            <Button
+                              variant="ghost"
+                              className="min-h-11 min-w-11 text-gray-500 hover:text-red-600"
+                              aria-label={`Remover inscrição de ${name}`}
+                              onClick={() => handleRemove(item.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          ) : null}
+                        </div>
                       </li>
                     );
                   })}
@@ -749,6 +658,237 @@ export function EventRegistrationsTab({
           </Card>
         </>
       )}
+
+      <Modal
+        isOpen={addMode === 'member'}
+        onClose={closeAddModal}
+        title="Adicionar membro"
+        footer={
+          <div className="flex justify-end gap-2 p-4 sm:p-6">
+            <Button variant="secondary" className="min-h-11" onClick={closeAddModal} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button
+              className="min-h-11"
+              disabled={!memberId || memberAlreadyEnrolled || isFull || saving}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await apiService.createEventRegistration(event.id, {
+                    type: 'member',
+                    member_id: memberId,
+                    custom_answers: customAnswers,
+                  });
+                  toast.success('Membro inscrito');
+                  closeAddModal();
+                  await refreshAll();
+                } catch (error) {
+                  const message = formatApiError(error);
+                  setAddError(message);
+                  toast.error(message);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Salvar
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4 p-4 sm:p-6">
+          <Select
+            label="Membro"
+            value={memberId}
+            onChange={(value) => {
+              setMemberId(value);
+              setAddError('');
+              const match = memberOptionsData.find((m) => m.id === value);
+              setMemberLabel(match?.name || '');
+            }}
+            options={memberSelectOptions}
+            searchable
+            onSearchChange={setSearch}
+            placeholder="Digite para buscar…"
+          />
+          {memberAlreadyEnrolled ? (
+            <p className="text-sm text-amber-800">Este membro já está inscrito neste evento.</p>
+          ) : addError ? (
+            <p className="text-sm text-red-600">{addError}</p>
+          ) : null}
+          <EventCustomAnswersFields
+            fields={customFields}
+            answers={customAnswers}
+            onChange={setCustomAnswers}
+          />
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={addMode === 'guest'}
+        onClose={closeAddModal}
+        title="Adicionar convidado"
+        footer={
+          <div className="flex justify-end gap-2 p-4 sm:p-6">
+            <Button variant="secondary" className="min-h-11" onClick={closeAddModal} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button
+              className="min-h-11"
+              disabled={!guestCanSubmit || saving}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await apiService.createEventRegistration(event.id, {
+                    type: 'guest',
+                    full_name: guestName,
+                    whatsapp: guestDigits,
+                    birth_date: guestBirth,
+                    email: guestEmail.trim() || undefined,
+                    custom_answers: customAnswers,
+                  });
+                  toast.success('Convidado inscrito');
+                  closeAddModal();
+                  await refreshAll();
+                } catch (error) {
+                  toast.error(formatApiError(error));
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Salvar
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Nome"
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              className="text-base"
+            />
+            <Input
+              label="WhatsApp"
+              value={guestWhatsapp}
+              onChange={(e) => setGuestWhatsapp(maskPhoneInput(e.target.value))}
+              className={`text-base ${
+                guestWhatsappTaken
+                  ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/20'
+                  : ''
+              }`}
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="(11) 99999-9999"
+              aria-invalid={guestWhatsappTaken || undefined}
+            />
+            <Input
+              label="Nascimento *"
+              type="date"
+              value={guestBirth}
+              onChange={(e) => setGuestBirth(e.target.value)}
+              className="text-base"
+              max={new Date().toISOString().slice(0, 10)}
+            />
+            <Input
+              label="E-mail (opcional)"
+              type="email"
+              value={guestEmail}
+              onChange={(e) => setGuestEmail(e.target.value)}
+              className="text-base"
+            />
+          </div>
+          {guestWhatsappTaken ? (
+            <p className="text-sm text-red-600">Já existe um inscrito com este WhatsApp.</p>
+          ) : guestMissingHints.length > 0 ? (
+            <p className="text-sm text-amber-800">
+              Preencha {guestMissingHints.join(', ')} para adicionar o convidado.
+            </p>
+          ) : null}
+          <EventCustomAnswersFields
+            fields={customFields}
+            answers={customAnswers}
+            onChange={setCustomAnswers}
+          />
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(detailItem)}
+        onClose={() => setDetailItem(null)}
+        title="Detalhe do inscrito"
+        footer={
+          <div className="flex flex-wrap justify-between gap-2 p-4 sm:p-6">
+            {!readOnly && detailItem ? (
+              <Button
+                variant="danger"
+                className="min-h-11"
+                onClick={() => handleRemove(detailItem.id)}
+              >
+                Remover inscrição
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button
+              variant="secondary"
+              className="min-h-11 ml-auto"
+              onClick={() => setDetailItem(null)}
+            >
+              Fechar
+            </Button>
+          </div>
+        }
+      >
+        {detailItem ? (
+          <div className="space-y-4 p-4 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-base font-semibold text-gray-900">{detailName}</span>
+              <RegistrationKindBadge kind={detailItem.kind} />
+            </div>
+            <div className="space-y-1">
+              <h4 className="text-sm font-medium text-gray-900">Dados</h4>
+              <ContactLine
+                whatsapp={
+                  readOnly
+                    ? detailItem.whatsapp_masked ||
+                      detailItem.member?.whatsapp_masked ||
+                      detailItem.whatsapp ||
+                      detailItem.member?.whatsapp
+                    : detailItem.whatsapp || detailItem.member?.whatsapp
+                }
+                email={detailItem.email}
+                birth={detailItem.birth_date || detailItem.member?.birth}
+                age={detailItem.age ?? detailItem.member?.age}
+                congregation={detailItem.member?.congregations || null}
+                masked={readOnly}
+              />
+            </div>
+            {customFields.length > 0 ? (
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-gray-900">Campos da inscrição</h4>
+                <dl className="space-y-2">
+                  {customFields.map((field) => (
+                    <div
+                      key={field.id}
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-100 pb-2 text-sm"
+                    >
+                      <dt className="text-gray-500">{field.label}</dt>
+                      <dd className="font-medium text-gray-900">
+                        {formatCustomAnswerValue(field, detailItem.custom_answers?.[field.id])}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

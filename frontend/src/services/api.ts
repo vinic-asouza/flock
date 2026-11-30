@@ -1733,7 +1733,13 @@ class ApiService {
 
   async enrollViaEventPublicLink(
     token: string,
-    data: { full_name: string; whatsapp: string; birth_date: string; email?: string }
+    data: {
+      full_name: string;
+      whatsapp: string;
+      birth_date: string;
+      email?: string;
+      custom_answers?: Record<string, string | number | boolean | null>;
+    }
   ) {
     const response = await this.api.post(`/public/events/${token}`, data);
     return response.data;

@@ -9,6 +9,8 @@ import { FlockLogo } from '@/components/ui/FlockLogo';
 import apiService, { formatApiError } from '@/services/api';
 import { maskPhoneInput } from '@/utils';
 import { formatEventDateTime } from '@/components/events/EventUi';
+import { EventCustomAnswersFields } from '@/components/events/EventCustomAnswersFields';
+import type { EventCustomAnswers, EventCustomField } from '@/types';
 
 type LinkInfo = {
   church_name: string;
@@ -18,6 +20,7 @@ type LinkInfo = {
   location?: string | null;
   enrollment_allowed: boolean;
   full?: boolean;
+  custom_fields?: EventCustomField[];
 };
 
 function todayIsoDate() {
@@ -44,6 +47,7 @@ export default function PublicEventPage() {
   const [whatsapp, setWhatsapp] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [email, setEmail] = useState('');
+  const [customAnswers, setCustomAnswers] = useState<EventCustomAnswers>({});
 
   const refresh = useCallback(async () => {
     try {
@@ -109,6 +113,7 @@ export default function PublicEventPage() {
         whatsapp: whatsapp.replace(/\D/g, ''),
         birth_date: birthDate,
         email: email || undefined,
+        custom_answers: customAnswers,
       });
       setSubmitted(true);
     } catch (err) {
@@ -143,6 +148,7 @@ export default function PublicEventPage() {
               setWhatsapp('');
               setBirthDate('');
               setEmail('');
+              setCustomAnswers({});
               setFieldErrors({});
               void refresh();
             }}
@@ -217,6 +223,11 @@ export default function PublicEventPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="text-base"
+              />
+              <EventCustomAnswersFields
+                fields={linkInfo?.custom_fields || []}
+                answers={customAnswers}
+                onChange={setCustomAnswers}
               />
               <p className="text-xs text-gray-500">
                 Seus dados serão usados pela igreja para esta inscrição.

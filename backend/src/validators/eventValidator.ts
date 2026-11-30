@@ -82,6 +82,7 @@ export const createEventSchema = Joi.object({
   }),
   group_id: groupField.optional().default(null),
   organizer_ids: organizerIdsField.optional().default([]),
+  custom_fields: Joi.array().optional().default([]),
 })
   .custom(assertEventPeriod)
   .messages(periodMessage);
@@ -104,6 +105,7 @@ export const updateEventSchema = Joi.object({
   }),
   group_id: groupField.optional(),
   organizer_ids: organizerIdsField.optional(),
+  custom_fields: Joi.array().optional(),
 })
   .min(1)
   .custom(assertEventPeriod)
@@ -154,12 +156,15 @@ const registrationEmail = Joi.string().email().allow('', null).optional().messag
   'string.email': 'E-mail inválido',
 });
 
+const customAnswersField = Joi.object().unknown(true).optional();
+
 export const registerEventMemberSchema = Joi.object({
   type: Joi.string().valid('member').required(),
   member_id: Joi.string().uuid().required().messages({
     'string.guid': 'O ID do membro deve ser um UUID válido',
     'any.required': 'O membro é obrigatório',
   }),
+  custom_answers: customAnswersField,
 });
 
 export const registerEventGuestSchema = Joi.object({
@@ -168,6 +173,7 @@ export const registerEventGuestSchema = Joi.object({
   whatsapp: registrationWhatsapp,
   birth_date: registrationBirthDate,
   email: registrationEmail,
+  custom_answers: customAnswersField,
 });
 
 /** Inscrição manual: membro XOR convidado. */
@@ -196,6 +202,7 @@ export const publicEventEnrollSchema = Joi.object({
   whatsapp: registrationWhatsapp,
   birth_date: registrationBirthDate,
   email: registrationEmail,
+  custom_answers: customAnswersField,
 });
 
 export const createEventPublicLinkSchema = Joi.object({

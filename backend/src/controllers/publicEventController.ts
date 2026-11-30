@@ -11,6 +11,7 @@ import {
   EVENT_FULL_MESSAGE,
 } from '../services/eventCapacity';
 import { error as logError } from '../utils/logger';
+import { normalizeCustomAnswers, normalizeCustomFields } from '../utils/eventCustomFields';
 
 const UNAVAILABLE = {
   error: 'Esta inscrição não está disponível.',
@@ -27,7 +28,7 @@ const OPEN_STATUSES = new Set(['open', 'in_progress']);
 async function loadEventContext(eventId: string, churchId: string) {
   const { data: event, error } = await supabase
     .from('events')
-    .select('id, name, status, capacity, starts_at, ends_at, location, church_id')
+    .select('id, name, status, capacity, starts_at, ends_at, location, church_id, custom_fields')
     .eq('id', eventId)
     .eq('church_id', churchId)
     .single();
@@ -48,6 +49,8 @@ async function loadEventContext(eventId: string, churchId: string) {
   const capacity = event.capacity ?? null;
   const spotsRemaining = capacity == null ? null : Math.max(capacity - registrationCount, 0);
   const full = capacity != null && registrationCount >= capacity;
+  const fieldsNormalized = normalizeCustomFields(event.custom_fields || []);
+  const customFields = fieldsNormalized.ok ? fieldsNormalized.fields : [];
 
   return {
     event,
@@ -55,6 +58,7 @@ async function loadEventContext(eventId: string, churchId: string) {
     registrationCount,
     spotsRemaining,
     full,
+    customFields,
   };
 }
 
@@ -82,6 +86,7 @@ export const getPublicEventLink = async (req: PublicEventRequest, res: Response)
         enrollment_allowed: false,
         full: true,
         spots_remaining: 0,
+        custom_fields: ctx.customFields,
       });
     }
 
@@ -96,6 +101,7 @@ export const getPublicEventLink = async (req: PublicEventRequest, res: Response)
       enrollment_allowed: true,
       full: false,
       spots_remaining: ctx.spotsRemaining,
+      custom_fields: ctx.customFields,
     });
   } catch (err) {
     logError('Erro ao validar link público de evento:', err);
@@ -131,6 +137,14 @@ export const createPublicEventRegistration = async (
 
     if (isEventFull(ctx.event.capacity, ctx.registrationCount)) {
       return res.status(409).json(FULL);
+    }
+
+    const answersNormalized = normalizeCustomAnswers(ctx.customFields, value.custom_answers);
+    if (!answersNormalized.ok) {
+      return res.status(400).json({
+        error: 'Dados inválidos',
+        details: answersNormalized.message,
+      });
     }
 
     const matchInput = {
@@ -185,6 +199,7 @@ export const createPublicEventRegistration = async (
       whatsapp: value.whatsapp.trim(),
       birth_date: value.birth_date,
       email: value.email ? String(value.email).trim() : null,
+      custom_answers: answersNormalized.answers,
       match_meta:
         match.kind === 'possible_member'
           ? { signals: match.signals, candidates: match.candidates }

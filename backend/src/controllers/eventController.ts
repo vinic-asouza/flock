@@ -20,6 +20,13 @@ import {
 import { error as logError } from '../utils/logger';
 import { buildPagination, parsePageLimit } from '../utils/pagination';
 import { computeSpotsRemaining, isEventFull } from '../services/eventCapacity';
+import {
+  annotateFieldsWithAnswers,
+  assertCustomFieldsMutationAllowed,
+  collectFieldIdsWithAnswers,
+  EventCustomField,
+  normalizeCustomFields,
+} from '../utils/eventCustomFields';
 
 function emptyToNull(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null;
@@ -214,15 +221,42 @@ const eventSelect = `
   )
 `;
 
-function serializeEvent(row: any, registrationCount: number) {
+function serializeEvent(
+  row: any,
+  registrationCount: number,
+  customFieldsOverride?: Array<EventCustomField & { has_answers?: boolean }>
+) {
   const { members: responsible, groups: group, ...rest } = row;
+  const custom_fields =
+    customFieldsOverride !== undefined
+      ? customFieldsOverride
+      : Array.isArray(rest.custom_fields)
+        ? rest.custom_fields
+        : [];
   return {
     ...rest,
+    custom_fields,
     group: group || null,
     responsible: responsible || null,
     registration_count: registrationCount,
     spots_remaining: computeSpotsRemaining(rest.capacity, registrationCount),
     is_full: isEventFull(rest.capacity, registrationCount),
+  };
+}
+
+async function loadCustomFieldIdsWithAnswers(eventId: string, churchId: string) {
+  const { data, error } = await supabase
+    .from('event_registrations')
+    .select('custom_answers')
+    .eq('event_id', eventId)
+    .eq('church_id', churchId);
+
+  if (error) {
+    return { ids: new Set<string>(), error };
+  }
+  return {
+    ids: collectFieldIdsWithAnswers(data || []),
+    error: null,
   };
 }
 
@@ -389,9 +423,21 @@ export const getEvent = async (req: AuthRequest, res: Response) => {
     }
 
     const counts = await loadRegistrationCounts([id], churchId);
+    const normalized = normalizeCustomFields(event.custom_fields || []);
+    const fields = normalized.ok ? normalized.fields : [];
+    const { ids: answeredIds, error: answersError } = await loadCustomFieldIdsWithAnswers(
+      id,
+      churchId
+    );
+    if (answersError) {
+      return res.status(500).json({
+        error: 'Erro ao carregar campos personalizados',
+        details: answersError.message,
+      });
+    }
 
     return res.json({
-      ...serializeEvent(event, counts[id] || 0),
+      ...serializeEvent(event, counts[id] || 0, annotateFieldsWithAnswers(fields, answeredIds)),
       organizers,
       organizer_ids: organizers.map((o: any) => o.id),
     });
@@ -474,6 +520,14 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const customFieldsResult = normalizeCustomFields(value.custom_fields);
+    if (!customFieldsResult.ok) {
+      return res.status(400).json({
+        error: 'Campos personalizados inválidos',
+        details: customFieldsResult.message,
+      });
+    }
+
     const { data: event, error: createError } = await supabase
       .from('events')
       .insert([
@@ -489,6 +543,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
           capacity: value.capacity ?? null,
           responsible_id: value.responsible_id,
           group_id: groupId,
+          custom_fields: customFieldsResult.fields,
         },
       ])
       .select()
@@ -649,6 +704,41 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
       }
     }
 
+    let nextCustomFields: EventCustomField[] | undefined;
+    if (value.custom_fields !== undefined) {
+      const customFieldsResult = normalizeCustomFields(value.custom_fields);
+      if (!customFieldsResult.ok) {
+        return res.status(400).json({
+          error: 'Campos personalizados inválidos',
+          details: customFieldsResult.message,
+        });
+      }
+      const previousNormalized = normalizeCustomFields(existing.custom_fields || []);
+      const previousFields = previousNormalized.ok ? previousNormalized.fields : [];
+      const { ids: answeredIds, error: answersError } = await loadCustomFieldIdsWithAnswers(
+        id,
+        churchId
+      );
+      if (answersError) {
+        return res.status(500).json({
+          error: 'Erro ao validar campos personalizados',
+          details: answersError.message,
+        });
+      }
+      const lockCheck = assertCustomFieldsMutationAllowed(
+        previousFields,
+        customFieldsResult.fields,
+        answeredIds
+      );
+      if (!lockCheck.ok) {
+        return res.status(400).json({
+          error: 'Campos personalizados bloqueados',
+          details: lockCheck.message,
+        });
+      }
+      nextCustomFields = customFieldsResult.fields;
+    }
+
     const updates: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
@@ -662,6 +752,7 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
     if (value.capacity !== undefined) updates.capacity = value.capacity;
     if (value.responsible_id !== undefined) updates.responsible_id = value.responsible_id;
     if (value.group_id !== undefined) updates.group_id = nextGroupId;
+    if (nextCustomFields !== undefined) updates.custom_fields = nextCustomFields;
 
     // Se o responsável mudou, ele não pode permanecer como organizador
     if (value.responsible_id && value.responsible_id !== existing.responsible_id) {

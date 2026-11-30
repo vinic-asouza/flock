@@ -349,6 +349,19 @@ export type EventStatus =
 
 export type EventRegistrationKind = 'member' | 'guest' | 'possible_member';
 
+export type EventCustomFieldType = 'text' | 'number' | 'boolean' | 'select';
+
+export interface EventCustomField {
+  id: string;
+  label: string;
+  type: EventCustomFieldType;
+  options?: string[];
+  sort_order: number;
+  has_answers?: boolean;
+}
+
+export type EventCustomAnswers = Record<string, string | number | boolean | null>;
+
 export interface ChurchEvent {
   id: string;
   church_id: string;
@@ -362,6 +375,7 @@ export interface ChurchEvent {
   capacity?: number | null;
   responsible_id: string;
   group_id?: string | null;
+  custom_fields?: EventCustomField[];
   registration_count?: number;
   spots_remaining?: number | null;
   created_at: string;
@@ -383,6 +397,7 @@ export interface EventRegistration {
   whatsapp?: string | null;
   birth_date?: string | null;
   email?: string | null;
+  custom_answers?: EventCustomAnswers;
   display_name?: string;
   whatsapp_masked?: string;
   age?: number | null;
