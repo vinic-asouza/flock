@@ -628,6 +628,7 @@ erDiagram
 | capacity | int | NULL, CHECK > 0 | — | Vagas; null = ilimitado |
 | responsible_id | uuid | NOT NULL, FK → members RESTRICT | — | Responsável |
 | group_id | uuid | NULL, FK → groups SET NULL | — | Ministério responsável |
+| custom_fields | jsonb | NOT NULL | `[]` | Definição ordenada de campos opcionais da inscrição (máx. 10) |
 | created_at / updated_at | timestamptz | NOT NULL | `now()` | Auditoria |
 
 **Índices:** `church_id`, `(church_id, starts_at)`, `(church_id, congregation_id)`, `(church_id, status)`, `group_id`.
@@ -656,6 +657,7 @@ erDiagram
 | full_name / whatsapp / birth_date | text/date | NULL* | — | Obrigatórios se guest/possible_member |
 | email | text | NULL | — | Fora do match |
 | match_meta | jsonb | NULL | — | Sinais/candidatos |
+| custom_answers | jsonb | NOT NULL | `{}` | Respostas dos campos personalizados (mapa fieldId → valor) |
 | created_at / updated_at | timestamptz | NOT NULL | `now()` | Auditoria |
 
 **Índices:** `event_id`, `(church_id, kind)`, UNIQUE parcial `(event_id, member_id) WHERE member_id IS NOT NULL`.

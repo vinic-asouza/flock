@@ -1,9 +1,9 @@
 ---
 type: regras-modulo
 modulo: eventos
-ultima_atualizacao: 2026-11-02
-versao: "1.0"
-total_regras: 14
+ultima_atualizacao: 2026-11-30
+versao: "1.1"
+total_regras: 17
 tags: [regras, modulo:eventos]
 ver_tambem:
   - "[[04_modulos/eventos]]"
@@ -36,6 +36,9 @@ Gerenciar **encontros especiais** da igreja (congressos, conferências, acampame
 | BR-EVT-012 | Privacidade do outcome público | Política | Ativo |
 | BR-EVT-013 | Fila possível membro (resolve) | Gatilho | Ativo |
 | BR-EVT-014 | Permissões reader / editor+ | Restrição | Ativo |
+| BR-EVT-015 | Campos personalizados da inscrição | Restrição | Ativo |
+| BR-EVT-016 | Lock parcial pós-resposta | Restrição | Ativo |
+| BR-EVT-017 | Respostas informativas (sem vagas) | Política | Ativo |
 
 ---
 
@@ -178,7 +181,7 @@ Gerenciar **encontros especiais** da igreja (congressos, conferências, acampame
 ### 🔐 Permissões
 
 ### BR-EVT-014: Permissões reader / editor+
-- **Declaração:** GET list/detail/registrations/public-link ≥ reader. Mutações (CRUD evento, organizadores, inscritos, resolve, link) ≥ editor. Módulo disponível em todos os planos. Na UI, **reader** vê WhatsApp mascarado na lista de inscritos; a **fila** de possível membro mascara telefone, nascimento e idade para todos os papéis.
+- **Declaração:** GET list/detail/registrations/public-link ≥ reader. Mutações (CRUD evento, organizadores, inscritos, resolve, link) ≥ editor. Módulo disponível em todos os planos. Na UI, **reader** vê WhatsApp mascarado na lista de inscritos; a **fila** de possível membro mascara telefone, nascimento e idade para todos os papéis. Reader pode abrir o **modal de detalhe** do inscrito (incluindo respostas dos campos personalizados) sem mutar.
 - **Tipo:** Restrição
 - **Gatilho:** Rotas `/api/events*`
 - **Comportamento esperado:** 403 para reader em mutações; UI `canEdit` read-only + máscaras de privacidade
@@ -186,6 +189,38 @@ Gerenciar **encontros especiais** da igreja (congressos, conferências, acampame
 - **Implementado em:** `routes/events.ts` + `requireRole`; `EventRegistrationsTab.tsx`
 - **Testado em:** N/A — code review / smoke parcial
 - **Depende de:** BR-POL-005
+
+### 🧩 Campos personalizados
+
+### BR-EVT-015: Campos personalizados da inscrição
+- **Declaração:** Cada evento pode definir até **10** campos opcionais em `events.custom_fields` (JSONB ordenado). Tipos: `text` (≤200 chars na resposta), `number`, `boolean`, `select` (≥2 e ≤20 opções). Label ≤80. Todos **opcionais** na inscrição (Painel e público).
+- **Tipo:** Restrição
+- **Gatilho:** Create/update de evento; render do form de inscrição
+- **Comportamento esperado:** Definição persistida; UI editor no formulário do evento; campos exibidos na ordem `sort_order`
+- **Comportamento em violação:** 400 (limite/tipo/opções inválidos)
+- **Implementado em:** `eventCustomFields.ts`; `eventController`; `EventCustomFieldsEditor.tsx`
+- **Testado em:** `eventCustomFields.test.ts`; smoke Painel (DEV-193)
+- **Depende de:** BR-EVT-001
+
+### BR-EVT-016: Lock parcial pós-resposta
+- **Declaração:** Se um `field.id` já aparece com valor em algum `event_registrations.custom_answers`, o editor **não** pode remover, renomear nem mudar o **tipo** desse campo. Pode **adicionar** campos novos e reordenar. Sem respostas, edição livre.
+- **Tipo:** Restrição
+- **Gatilho:** PATCH `/api/events/:id` com `custom_fields`
+- **Comportamento esperado:** 400 com mensagem clara; UI mostra badge “Com respostas” e desabilita controles locked
+- **Comportamento em violação:** 400
+- **Implementado em:** `assertCustomFieldsMutationAllowed`; `EventCustomFieldsEditor.tsx`
+- **Testado em:** `eventCustomFields.test.ts`; smoke lock visual
+- **Depende de:** BR-EVT-015
+
+### BR-EVT-017: Respostas informativas (sem vagas)
+- **Declaração:** Respostas ficam em `event_registrations.custom_answers` (mapa id→valor). **Não** alteram `capacity` nem contagem de vagas (1 inscrição = 1 vaga). Exibição: card da lista só dados básicos; respostas no **modal de detalhe** do inscrito. Payload de inscrição (Painel membro/convidado e público) pode incluir `custom_answers`.
+- **Tipo:** Política
+- **Gatilho:** POST registrations / POST público; UI detalhe
+- **Comportamento esperado:** Persistência opcional; vagas inalteradas por valores numéricos
+- **Comportamento em violação:** 400 se resposta inválida / campo desconhecido
+- **Implementado em:** `normalizeCustomAnswers`; controllers de inscrição/público; `EventRegistrationsTab` / form público
+- **Testado em:** smoke (qty=2 → vagas +1)
+- **Depende de:** BR-EVT-005, BR-EVT-008, BR-EVT-015
 
 ---
 
@@ -196,4 +231,5 @@ Superfície de produto v1: **Eventos**. Código `calendar_*` permanece no reposi
 ## Histórico
 
 2026-11-02 — BR-EVT-001…014 (DEV-102 implementação inicial).  
-2026-11-27 — BR-EVT-012 mensagem pública única; BR-EVT-014 máscaras reader/fila (DEV-175).
+2026-11-27 — BR-EVT-012 mensagem pública única; BR-EVT-014 máscaras reader/fila (DEV-175).  
+2026-11-30 — BR-EVT-015…017 campos personalizados + modais de inscrição (DEV-193).
