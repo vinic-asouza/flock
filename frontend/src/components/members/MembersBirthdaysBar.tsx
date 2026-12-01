@@ -97,7 +97,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
   return (
     <>
       <section
-        aria-label="Aniversariantes"
+        aria-label="Aniversariantes do mês"
         className="bg-accent-50 rounded-xl border border-accent-500/20 px-3 py-2 sm:px-4"
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
