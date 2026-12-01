@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   IntegrationMemberPayload,
   IntegrationGender,
@@ -19,13 +18,7 @@ import {
   ecclesiasticalFieldsFromForm,
   ecclesiasticalQuestionnaireSchema,
 } from '@/components/integration/EcclesiasticalQuestionnaire';
-
-const phoneRefine = (val: string | undefined) => {
-  if (!val || val.trim() === '') return true;
-  const digits = val.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 11;
-};
-const phoneMessage = 'Telefone inválido (10 ou 11 dígitos)';
+import { validatePhone } from '@/utils/validations';
 
 const integrationSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
@@ -42,9 +35,19 @@ const integrationSchema = z.object({
     z.literal(''),
     z.enum(['solteiro', 'casado', 'divorciado', 'viuvo', 'outro'])
   ]).optional(),
-  phone: z.string().optional().refine(phoneRefine, phoneMessage),
-  whatsapp: z.string().optional().refine(phoneRefine, phoneMessage),
-  expected_congregation_id: z.union([z.literal(''), z.string().uuid()]).optional(),
+  // Fixo: 10 dígitos. Celular: 11 dígitos com 9 após o DDD (nunca 11 sem o 9).
+  phone: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => !val || val.trim() === '' || validatePhone(val), {
+      message: 'Telefone inválido. Use o formato (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX'
+    }),
+  whatsapp: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => !val || val.trim() === '' || validatePhone(val), {
+      message: 'WhatsApp inválido. Use o formato (XX) 9XXXX-XXXX'
+    }),
 }).merge(ecclesiasticalQuestionnaireSchema);
 
 type IntegrationFormData = z.infer<typeof integrationSchema>;
@@ -54,7 +57,6 @@ interface PublicIntegrationFormProps {
   onCancel?: () => void;
   isLoading?: boolean;
   churchName?: string;
-  congregations?: { id: string; name: string; abbreviation?: string | null }[];
   submitDisabled?: boolean;
 }
 
@@ -87,7 +89,6 @@ export function PublicIntegrationForm({
   onCancel,
   isLoading = false,
   churchName,
-  congregations = [],
   submitDisabled = false,
 }: PublicIntegrationFormProps) {
 
@@ -110,7 +111,6 @@ export function PublicIntegrationForm({
       marital_status: '',
       phone: '',
       whatsapp: '',
-      expected_congregation_id: '',
       ...ecclesiasticalDefaultValues,
     }
   });
@@ -136,7 +136,6 @@ export function PublicIntegrationForm({
       marital_status: data.marital_status ? (data.marital_status as IntegrationMaritalStatus) : null,
       phone: data.phone && data.phone.trim() !== '' ? data.phone.trim() : null,
       whatsapp: data.whatsapp && data.whatsapp.trim() !== '' ? data.whatsapp.trim() : null,
-      expected_congregation_id: data.expected_congregation_id && data.expected_congregation_id !== '' ? data.expected_congregation_id : null,
       expected_admission_type: null,
       mentor_id: null,
       notes: null,
@@ -150,20 +149,9 @@ export function PublicIntegrationForm({
     reset();
   };
 
-  const congregationOptions = useMemo(() => {
-    return [
-      { value: '', label: 'Não definida' },
-      ...congregations.map(congregation => ({
-        value: congregation.id,
-        label: getCongregationDisplayName(congregation)
-      }))
-    ];
-  }, [congregations]);
-
   useEffect(() => {
     register('gender');
     register('marital_status');
-    register('expected_congregation_id');
     register('evangelical_family');
     register('is_baptized');
     register('baptism_type');
@@ -239,14 +227,6 @@ export function PublicIntegrationForm({
         <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações eclesiásticas
         </h3>
-        <Select
-          options={congregationOptions}
-          value={watch('expected_congregation_id') ?? ''}
-          onChange={(value) => setValue('expected_congregation_id', value as IntegrationFormData['expected_congregation_id'])}
-          label="Congregação prevista"
-          placeholder="Selecione"
-          disabled={isLoading}
-        />
         <EcclesiasticalQuestionnaire
           churchName={churchName}
           isLoading={isLoading}

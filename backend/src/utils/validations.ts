@@ -85,17 +85,20 @@ export function validateCPFOrCNPJ(document: string): boolean {
 }
 
 /**
- * Valida telefone brasileiro
+ * Valida telefone brasileiro.
+ * Fixo: 10 dígitos. Celular: 11 dígitos com 9 após o DDD (fixo nunca tem 11).
  */
 export function validatePhone(phone: string): boolean {
   const clean = phone.replace(/\D/g, '');
-  
+
   if (clean.length === 10) {
-    return true; // Telefone fixo
-  } else if (clean.length === 11) {
-    return clean.charAt(2) === '9'; // Celular deve começar com 9
+    return true;
   }
-  
+
+  if (clean.length === 11) {
+    return clean.charAt(2) === '9';
+  }
+
   return false;
 }
 

@@ -107,7 +107,7 @@ Unidade local da igreja.
 **Relacionamentos:**
 
 - Pertence a: `churches` (`church_id`)
-- Tem muitos (FKs em outros módulos): `members.congregation_id` (**NOT NULL**, FK **RESTRICT**), `groups`, `calendar_items`, `integration_members.expected_congregation_id`, `public_registration_links.default_congregation_id`
+- Tem muitos (FKs em outros módulos): `members.congregation_id` (**NOT NULL**, FK **RESTRICT**), `groups`, `calendar_items`, `integration_members.expected_congregation_id`, `public_registration_links.default_congregation_id`, `public_integration_links.default_congregation_id`
 
 **Soft delete:** **não**. DELETE físico, bloqueado se houver membros ativos, se `is_primary`, ou se for a última congregação.  
 **Auditoria:** `created_at`/`updated_at` + `audit_logs` entity `congregation`.
