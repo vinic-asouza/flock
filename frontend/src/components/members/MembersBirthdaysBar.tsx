@@ -98,7 +98,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
     <>
       <section
         aria-label="Aniversariantes"
-        className="bg-white rounded-xl border border-primary/10 px-3 py-2 sm:px-4"
+        className="bg-accent-50 rounded-xl border border-accent-500/20 px-3 py-2 sm:px-4"
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2 min-w-0 flex-wrap" aria-live="polite">
