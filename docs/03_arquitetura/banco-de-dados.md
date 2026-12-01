@@ -498,7 +498,7 @@ erDiagram
 ---
 
 #### public_registration_links / public_integration_links
-> Links temporários de auto-cadastro (membros vs integração). Espelham estrutura; registration tem `default_congregation_id`.
+> Links temporários de auto-cadastro (membros vs integração). Espelham estrutura; ambos têm `default_congregation_id` (obrigatório na API).
 
 | Campo | Tipo | Restrições | Default | Descrição |
 | --- | --- | --- | --- | --- |
@@ -510,7 +510,7 @@ erDiagram
 | current_uses | int4 | NOT NULL; CHECK ≥ 0 | `0` | Usos atuais |
 | is_active | boolean | NOT NULL | `true` | Soft disable |
 | created_by | uuid | NULL, FK → auth.users | — | Criador |
-| default_congregation_id | uuid | NULL, FK SET NULL | — | Só registration |
+| default_congregation_id | uuid | NULL, FK SET NULL | — | Congregação do autocadastro (registration e integration) |
 | notes | text | NULL | — | Notas |
 | created_at / updated_at | timestamptz | NOT NULL | `now()` | Auditoria |
 
