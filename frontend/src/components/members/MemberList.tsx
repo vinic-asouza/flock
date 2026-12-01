@@ -196,17 +196,25 @@ export function MemberList({
 
       {/* Lista de membros */}
       {viewMode === 'list' ? (
-        <div className="flex flex-col gap-1.5 sm:gap-2">
-          {members.map((member) => (
-            <MemberCard
-              key={member.id}
-              member={member}
-              canEdit={canEdit}
-              onView={() => handleView(member.id, member.name)}
-              onEdit={() => handleEdit(member.id)}
-              onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
-            />
-          ))}
+        <div className="flex flex-col">
+          {members.map((member, index) => {
+            const isFirst = index === 0;
+            const isLast = index === members.length - 1;
+            const listPosition =
+              isFirst && isLast ? 'single' : isFirst ? 'first' : isLast ? 'last' : 'middle';
+
+            return (
+              <MemberCard
+                key={member.id}
+                member={member}
+                canEdit={canEdit}
+                listPosition={listPosition}
+                onView={() => handleView(member.id, member.name)}
+                onEdit={() => handleEdit(member.id)}
+                onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
+              />
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
