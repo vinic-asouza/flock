@@ -1,12 +1,9 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { ChevronDown, Filter, ArrowUpDown, Loader } from 'lucide-react';
+import { ChevronDown, Filter, ArrowUpDown } from 'lucide-react';
 import { MemberFilters } from '@/app/(main)/members/page';
-import { useFiltersData } from '@/hooks/useFiltersData';
-import { Congregation } from '@/types/congregation';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { getCongregationDisplayName } from '@/utils/congregation';
 import { MEMBER_SITUATION_LABELS, MEMBER_SITUATIONS, MemberSituationFilter } from '@/lib/memberSituation';
 
 interface MemberFiltersBarProps {
@@ -19,39 +16,26 @@ interface MemberFiltersBarProps {
     sort_order: 'asc' | 'desc';
   };
   onSortingChange: (sorting: { sort_by: string; sort_order: 'asc' | 'desc' }) => void;
-  /** Quando passado pela página de membros, evita carregamento separado */
-  congregations?: Congregation[];
-  filtersLoading?: boolean;
-  filtersError?: string | null;
 }
 
-export function MemberFiltersBar({ 
-  filters, 
-  onChange, 
-  onShowAdvanced, 
-  showAdvanced, 
-  sorting, 
+export function MemberFiltersBar({
+  filters,
+  onChange,
+  onShowAdvanced,
+  showAdvanced,
+  sorting,
   onSortingChange,
-  congregations: congregationsProp,
-  filtersLoading: filtersLoadingProp,
-  filtersError: filtersErrorProp,
 }: MemberFiltersBarProps) {
-  const fromHook = useFiltersData();
-  const congregations = congregationsProp !== undefined ? congregationsProp : fromHook.congregations;
-  const filtersLoading = filtersLoadingProp !== undefined ? filtersLoadingProp : fromHook.loading;
-  const error = filtersErrorProp !== undefined ? filtersErrorProp : fromHook.error;
   const [openSelect, setOpenSelect] = useState<string | null>(null);
   const [showSortingDropdown, setShowSortingDropdown] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownPortalRef = useRef<HTMLDivElement>(null);
   const statusTriggerRef = useRef<HTMLButtonElement>(null);
-  const congregationTriggerRef = useRef<HTMLButtonElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const [dropdownPlacement, setDropdownPlacement] = useState<{ top: number; left: number; width: number } | null>(null);
 
-  // Posicionar dropdown sobreposto (portal)
-  const activeDropdown = openSelect === 'status' ? 'status' : openSelect === 'congregation' ? 'congregation' : showSortingDropdown ? 'sorting' : null;
-  const triggerRef = activeDropdown === 'status' ? statusTriggerRef : activeDropdown === 'congregation' ? congregationTriggerRef : sortTriggerRef;
+  const activeDropdown = openSelect === 'status' ? 'status' : showSortingDropdown ? 'sorting' : null;
+  const triggerRef = activeDropdown === 'status' ? statusTriggerRef : sortTriggerRef;
 
   const updateDropdownPlacement = useCallback(() => {
     if (!activeDropdown || !triggerRef?.current) return;
@@ -76,7 +60,6 @@ export function MemberFiltersBar({
     updateDropdownPlacement();
   }, [activeDropdown, openSelect, showSortingDropdown, triggerRef, updateDropdownPlacement]);
 
-  // Atualizar posição do dropdown ao rolar ou redimensionar (mantém alinhado ao seletor)
   useEffect(() => {
     if (!activeDropdown) return;
     window.addEventListener('scroll', updateDropdownPlacement, true);
@@ -87,7 +70,6 @@ export function MemberFiltersBar({
     };
   }, [activeDropdown, updateDropdownPlacement]);
 
-  // Fechar dropdowns quando clicar fora (barra ou portal do dropdown)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -101,23 +83,6 @@ export function MemberFiltersBar({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-
-  if (filtersLoading) {
-    return (
-      <div className="flex items-center gap-2 text-muted">
-        <Loader className="animate-spin" size={16} />
-        Carregando filtros...
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-red-500 text-sm">
-        Erro ao carregar filtros: {error}
-      </div>
-    );
-  }
 
   const handleSortingChange = (sortBy: string, sortOrder: 'asc' | 'desc') => {
     onSortingChange({ sort_by: sortBy, sort_order: sortOrder });
@@ -137,7 +102,6 @@ export function MemberFiltersBar({
 
   return (
     <div ref={containerRef} className="flex flex-wrap gap-2 items-end overflow-visible">
-      {/* Status */}
       <div className="flex flex-col gap-1 overflow-visible min-w-[8.5rem] flex-1 sm:flex-initial">
         <label className="block text-xs font-medium text-muted">Situação</label>
         <div className="relative overflow-visible">
@@ -152,40 +116,14 @@ export function MemberFiltersBar({
                 ? 'Todos'
                 : MEMBER_SITUATION_LABELS[filters.status as keyof typeof MEMBER_SITUATION_LABELS] || 'Ativo'}
             </span>
-            <ChevronDown 
-              size={16} 
+            <ChevronDown
+              size={16}
               className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
       </div>
-      
-      {/* Congregação */}
-      <div className="flex flex-col gap-1 overflow-visible min-w-[10rem] flex-1 sm:flex-initial sm:min-w-[12rem]">
-        <label className="block text-xs font-medium text-muted">Congregação</label>
-        <div className="relative overflow-visible">
-          <button
-            ref={congregationTriggerRef}
-            type="button"
-            onClick={() => setOpenSelect(openSelect === 'congregation' ? null : 'congregation')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={filtersLoading}
-          >
-            <span>
-              {filters.congregationId 
-                ? getCongregationDisplayName(congregations.find(c => c.id === filters.congregationId)) || 'Congregação selecionada'
-                : filtersLoading ? 'Carregando...' : 'Todas as congregações'
-              }
-            </span>
-            <ChevronDown 
-              size={16} 
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
-      </div>
-      
-      {/* Ordenar */}
+
       <div className="flex flex-col gap-1 overflow-visible min-w-[9rem] flex-1 sm:flex-initial">
         <label className="block text-xs font-medium text-muted">Ordenar por</label>
         <div className="relative overflow-visible">
@@ -201,8 +139,7 @@ export function MemberFiltersBar({
           </button>
         </div>
       </div>
-      
-      {/* Mais opções */}
+
       <div className="flex flex-col gap-1 overflow-visible min-w-[9rem] flex-1 sm:flex-initial">
         <label className="block text-xs font-medium text-muted opacity-0 sm:opacity-0">Ações</label>
         <button
@@ -216,7 +153,6 @@ export function MemberFiltersBar({
         </button>
       </div>
 
-      {/* Portal: dropdowns sobrepostos */}
       {dropdownPlacement && activeDropdown && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownPortalRef}
@@ -239,27 +175,6 @@ export function MemberFiltersBar({
                   className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.status === value ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {value === 'all' ? 'Todos' : MEMBER_SITUATION_LABELS[value]}
-                </button>
-              ))}
-            </>
-          )}
-          {activeDropdown === 'congregation' && (
-            <>
-              <button
-                type="button"
-                onClick={() => { onChange({ congregationId: '' }); setOpenSelect(null); }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.congregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-              >
-                Todas as congregações
-              </button>
-              {!filtersLoading && congregations.map(cong => (
-                <button
-                  key={cong.id}
-                  type="button"
-                  onClick={() => { onChange({ congregationId: cong.id }); setOpenSelect(null); }}
-                  className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.congregationId === cong.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-                >
-                  {getCongregationDisplayName(cong)}
                 </button>
               ))}
             </>

@@ -3,8 +3,8 @@ type: modulo
 nome: membros
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-10-01
-versao: "1.10"
+ultima_atualizacao: 2026-12-01
+versao: "1.12"
 owner: (não identificado no código)
 tags: [módulo, membros]
 depende_de: [auth, igreja-config, billing, congregacoes, grupos]
@@ -216,6 +216,8 @@ Capability de autocadastro.
 
 ### UI — lista de membros (`/members`)
 
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Dados Gerais** | igrejas). Só aparece com ≥2 congregações acessíveis (`hideWhenSingleCongregation`). Default = Dados Gerais. Deep link `?congregation_id=` hidrata o sticky. O filtro de congregação **não** fica no corpo da filter bar/chips — só situação, ordenação, busca e avançados.
+
 | Ação | Visibilidade | Descrição |
 | --- | --- | --- |
 | **Ficha de Cadastro** | reader+ | Baixa PDF em branco via `GET /api/export/members/registration-form/pdf` (handler em [[04_modulos/relatorios]]). Template A4 para impressão: pessoais, família, contato/endereço, **Informações de Recebimento** (sem questionário eclesiástico). |
@@ -226,7 +228,7 @@ Entre o título da página e a busca. Visível para reader+ (quem já abre o hub
 
 - Mês corrente ao entrar; setas trocam mês e ano.
 - Contagem e lista usam `GET /api/members/birthdays/count` e `/list` ([[BR-REL-004]]): só membros ativos com data de nascimento.
-- `congregation_id` enviado = filtro de congregação da lista. Busca, status e filtros avançados da lista não entram na consulta.
+- `congregation_id` enviado = escopo da sticky (não filtro no corpo). Busca, status e filtros avançados da lista não entram na consulta.
 - Contagem maior que zero: **Ver** abre o modal do mês. Clique no nome vai para `/members/[id]`.
 - O Calendário mantém o próprio card e modal ([[04_modulos/calendario]]).
 
@@ -597,6 +599,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.12 | Sticky de escopo (Dados Gerais \| igrejas) no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-10-19 | 1.11 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |
 | 2026-10-01 | 1.10 | Ficha: iniciais no header; coluna esquerda com Informações Eclesiásticas e Contatos; recebimento sai de Dados; batismo fora da UI | DEV-132 |
 | 2026-10-01 | 1.9 | Faixa de aniversariantes no hub `/members` (mês, congregação da lista, nome abre a ficha). Calendário permanece | DEV-131 |

@@ -4,7 +4,7 @@ nome: integracao
 status: Ativo
 complexidade: Alta
 ultima_atualizacao: 2026-12-01
-versao: "1.6"
+versao: "1.7"
 owner: (não identificado no código)
 tags: [módulo, integracao]
 depende_de: [auth, igreja-config, membros, congregacoes]
@@ -374,6 +374,8 @@ stateDiagram-v2
 
 ### UI — hub e detalhe (`/integration`, `/integration/[id]`)
 
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Dados Gerais** | igrejas). Só com ≥2 congregações acessíveis. Filtra a listagem por `expected_congregation_id`. O controle “Congregação prevista” **não** aparece mais no corpo da filter bar (permanece nos formulários/detalhe).
+
 **Form autenticado (`IntegrationForm`):** três seções na ordem — Informações pessoais → Informações eclesiásticas (questionário + tipo de recebimento previsto + congregação prevista) → Acompanhamento (mentor, status na edição, observações). Create/Edit/Convert em `Modal` `xl`; CTAs no footer sticky.
 
 **Form público (`PublicIntegrationForm`):** duas seções — pessoais e eclesiásticas (questionário + congregação prevista). Sem mentor, tipo de recebimento previsto, observações nem status. Copy de `time_attending` usa o nome da igreja do link.
@@ -520,6 +522,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.7 | Sticky de escopo no hub; remove filtro de congregação prevista do corpo | DEV-209 |
 | 2026-12-01 | 1.6 | Detalhe: iniciais no header; aside Contatos + CTAs sem identidade duplicada; Tel/WA só em Contatos | DEV-195 |
 | 2026-09-21 | 1.5 | Update de integrante sempre exclui o próprio id na unicidade de nome (BR-INT-002); suite unitária | DEV-127 |
 | 2026-09-17 | 1.4 | Aside alinhado a Membros (ContactRow); admission type na Ficha; grid ≥1920px | DEV-124 |

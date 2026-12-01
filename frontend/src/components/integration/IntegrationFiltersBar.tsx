@@ -4,14 +4,10 @@ import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { IntegrationFilters } from '@/types';
-import { getCongregationDisplayName } from '@/utils/congregation';
 
 interface IntegrationFiltersBarProps {
   filters: IntegrationFilters;
   onChange: (changes: Partial<IntegrationFilters>) => void;
-  congregations: { id: string; name: string }[];
-  filtersLoading?: boolean;
-  filtersError?: string | null;
 }
 
 const statusLabels: Record<NonNullable<IntegrationFilters['status']>, string> = {
@@ -31,25 +27,23 @@ const statusOptions: Array<NonNullable<IntegrationFilters['status']>> = [
 export function IntegrationFiltersBar({
   filters,
   onChange,
-  congregations,
 }: IntegrationFiltersBarProps) {
   const [openSelect, setOpenSelect] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownPortalRef = useRef<HTMLDivElement>(null);
   const statusTriggerRef = useRef<HTMLButtonElement>(null);
-  const congregationTriggerRef = useRef<HTMLButtonElement>(null);
   const [dropdownPlacement, setDropdownPlacement] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const activeDropdown = openSelect;
-  const triggerRef = activeDropdown === 'status' ? statusTriggerRef : activeDropdown === 'congregation' ? congregationTriggerRef : null;
+  const triggerRef = activeDropdown === 'status' ? statusTriggerRef : null;
 
   const updateDropdownPlacement = useCallback(() => {
     if (!activeDropdown || !triggerRef?.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const width = activeDropdown === 'congregation' ? 240 : 192;
+    const width = 192;
     setDropdownPlacement({
       top: rect.bottom + 4,
-      left: rect.right - width, // alinhar dropdown à direita do seletor
+      left: rect.right - width,
       width,
     });
   }, [activeDropdown, triggerRef]);
@@ -62,7 +56,6 @@ export function IntegrationFiltersBar({
     updateDropdownPlacement();
   }, [activeDropdown, openSelect, triggerRef, updateDropdownPlacement]);
 
-  // Atualizar posição do dropdown ao rolar ou redimensionar (mantém alinhado ao seletor)
   useEffect(() => {
     if (!activeDropdown) return;
     window.addEventListener('scroll', updateDropdownPlacement, true);
@@ -110,29 +103,6 @@ export function IntegrationFiltersBar({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 w-full min-w-0 sm:w-auto sm:min-w-[14rem] overflow-visible">
-        <label className="block text-xs font-medium text-muted">Congregação prevista</label>
-        <div className="relative overflow-visible">
-          <button
-            ref={congregationTriggerRef}
-            type="button"
-            onClick={() => handleToggle('congregation')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer"
-          >
-            <span className="truncate">
-              {filters.expectedCongregationId
-                ? getCongregationDisplayName(congregations.find(c => c.id === filters.expectedCongregationId)) || 'Congregação selecionada'
-                : 'Todas as congregações'}
-            </span>
-            <ChevronDown
-              size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* Portal: dropdowns sobrepostos */}
       {dropdownPlacement && activeDropdown && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownPortalRef}
@@ -158,33 +128,6 @@ export function IntegrationFiltersBar({
                   className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${currentStatus === option ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {statusLabels[option]}
-                </button>
-              ))}
-            </>
-          )}
-          {activeDropdown === 'congregation' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange({ expectedCongregationId: '' });
-                  setOpenSelect(null);
-                }}
-                className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.expectedCongregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-              >
-                Todas as congregações
-              </button>
-              {congregations.map(congregation => (
-                <button
-                  key={congregation.id}
-                  type="button"
-                  onClick={() => {
-                    onChange({ expectedCongregationId: congregation.id });
-                    setOpenSelect(null);
-                  }}
-                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.expectedCongregationId === congregation.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-                >
-                  {getCongregationDisplayName(congregation)}
                 </button>
               ))}
             </>

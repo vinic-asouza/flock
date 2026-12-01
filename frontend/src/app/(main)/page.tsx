@@ -7,6 +7,7 @@ import { MemberReports, ReportFilters } from '@/types';
 import { Loader, RefreshCw, Download } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { PageHeader } from '@/components/ui/PageHeader';
 import toast from 'react-hot-toast';
 
 import { SummaryCards } from '@/components/reports/SummaryCards';
@@ -179,15 +180,17 @@ export default function HomePage() {
   );
 
   const pageHeader = (
-    <div className="min-w-0 pt-4">
-      <h1 className="text-xl font-semibold tracking-tight text-primary">Relatórios</h1>
-      <p className="mt-1 break-words text-sm text-muted">
-        Análise detalhada dos membros da igreja
-        {lastUpdated && (
-          <span className="block sm:ml-2 sm:inline">• Atualizado em {lastUpdated}</span>
-        )}
-      </p>
-    </div>
+    <PageHeader
+      title="Relatórios"
+      subtitle={
+        <>
+          Análise detalhada dos membros da igreja
+          {lastUpdated ? (
+            <span className="block sm:ml-2 sm:inline">• Atualizado em {lastUpdated}</span>
+          ) : null}
+        </>
+      }
+    />
   );
 
   if (showInitialSkeleton) {
@@ -232,7 +235,7 @@ export default function HomePage() {
       )}
 
       {(showDashboardContent || reportsData) && (
-        <div className="mt-4 space-y-6">
+        <div className="mt-6 space-y-6">
           {loading && reportsData ? (
             <ReportsSkeleton />
           ) : (

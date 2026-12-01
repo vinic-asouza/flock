@@ -31,9 +31,9 @@ import { RegistrationLinksModal } from '@/components/members/RegistrationLinksMo
 import { MembersProvider, useMembers } from '@/context/MembersContext';
 import { useAuth } from '@/context/AuthContext';
 import { useViewMode } from '@/hooks/useViewMode';
-import { useFiltersData } from '@/hooks/useFiltersData';
 import { apiService } from '@/services/api';
 import { Member } from '@/types';
+import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
 
 export type MemberFilters = {
@@ -118,7 +118,6 @@ function MembersPageContent() {
 
   const { canEdit } = useAuth();
   const { loadMembers, addMemberOptimistic, updateMemberOptimistic, removeMemberOptimistic } = useMembers();
-  const { congregations, loading: filtersLoading, error: filtersError } = useFiltersData();
 
   // Função para atualizar o limite de membros
   const updateMemberLimit = useCallback(async (force = false) => {
@@ -228,9 +227,18 @@ function MembersPageContent() {
   }, [handleFilterChange]);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters(initialFilters);
+    setFilters((prev) => ({
+      ...initialFilters,
+      congregationId: prev.congregationId,
+    }));
     setSorting(initialSorting);
   }, []);
+
+  const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    handleFilterChange({
+      congregationId: view === 'congregation' && congregationId ? congregationId : '',
+    });
+  }, [handleFilterChange]);
 
   // Handlers dos modais
   const handleViewMember = useCallback((id: string) => {
@@ -441,14 +449,23 @@ function MembersPageContent() {
     }
   }, [filters, sorting]);
 
-  // Mostrar skeleton até membros, filtros (congregações) e viewMode estarem prontos
-  const isPageReady = !isInitializing && !filtersLoading && isLoaded;
+  // Mostrar skeleton até membros e viewMode estarem prontos
+  const isPageReady = !isInitializing && isLoaded;
   if (!isPageReady) {
     return <MembersSkeleton />;
   }
 
+  const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
+
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <ActiveViewStickyBar
+        viewMode={scopeViewMode}
+        selectedCongregationId={filters.congregationId || undefined}
+        onScopeChange={handleScopeChange}
+        hideWhenSingleCongregation
+      />
+      <div className="flex flex-col gap-6">
       <PageHeader
         title="Membros"
         subtitle="Visualize, cadastre e gerencie os membros da igreja."
@@ -560,9 +577,6 @@ function MembersPageContent() {
             showAdvanced={showAdvanced}
             sorting={sorting}
             onSortingChange={handleSortingChange}
-            congregations={congregations}
-            filtersLoading={filtersLoading}
-            filtersError={filtersError}
           />
         </div>
       </div>
@@ -576,7 +590,6 @@ function MembersPageContent() {
         sorting={sorting}
         onRemoveSorting={() => setSorting(initialSorting)}
         defaultSorting={initialSorting}
-        congregations={congregations}
       />
       <MemberList 
         filters={filters} 
@@ -652,7 +665,8 @@ function MembersPageContent() {
         onClose={() => setRegistrationLinksModalOpen(false)}
         canEdit={canEdit}
       />
-    </div>
+      </div>
+    </>
   );
 }
 
