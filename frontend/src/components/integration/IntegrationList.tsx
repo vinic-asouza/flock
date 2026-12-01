@@ -91,16 +91,16 @@ export function IntegrationList({
 
   return (
     <div className="flex flex-col gap-2 min-w-0">
-      <div className="flex flex-col gap-2 mb-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 mb-2 sm:flex-row sm:items-center sm:justify-between min-w-0">
         {typeof pagination?.total === 'number' && (
-          <div className="text-muted text-sm">{pagination.total} integrantes encontrados</div>
+          <div className="text-muted text-sm shrink-0">{pagination.total} integrantes encontrados</div>
         )}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-1 min-h-11 px-3 py-2 rounded text-xs font-medium transition-colors bg-white text-brand-700 shadow-sm hover:bg-accent-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1 min-h-9 px-3 py-1.5 rounded text-xs font-medium transition-colors bg-white text-brand-700 shadow-sm hover:bg-accent-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCcw size={12} className={loading ? 'animate-spin' : ''} />
             Atualizar
@@ -109,7 +109,7 @@ export function IntegrationList({
             type="button"
             onClick={onExport}
             disabled={isExporting}
-            className="inline-flex items-center justify-center gap-1 min-h-11 px-3 py-2 rounded text-xs font-medium transition-colors bg-primary text-white hover:bg-brand-900 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1 min-h-9 px-3 py-1.5 rounded text-xs font-medium transition-colors bg-primary text-white hover:bg-brand-900 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isExporting ? (
               <>
@@ -119,8 +119,8 @@ export function IntegrationList({
             ) : (
               <>
                 <Download size={12} />
-                <span className="hidden sm:inline">Exportar lista</span>
-                <span className="sm:hidden">Exportar</span>
+                <span className="hidden xs:inline sm:inline">Exportar PDF</span>
+                <span className="sm:hidden">PDF</span>
               </>
             )}
           </button>
