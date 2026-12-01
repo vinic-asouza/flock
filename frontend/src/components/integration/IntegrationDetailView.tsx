@@ -39,7 +39,7 @@ interface IntegrationDetailViewProps {
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <div className="min-w-0 overflow-hidden border-b border-gray-200">
+    <div className="min-w-0 overflow-hidden border-b border-primary/10">
       <h2 className="-mb-px inline-flex min-h-11 items-center border-b-2 border-primary py-2 text-sm font-medium text-primary">
         {children}
       </h2>
@@ -50,8 +50,8 @@ function SectionTitle({ children }: { children: string }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm font-medium text-gray-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-gray-900">{children}</dd>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export function IntegrationDetailView({
               {hasContact ? (
                 <ContactRowsList labeled phone={member.phone} whatsapp={member.whatsapp} />
               ) : (
-                <p className="text-sm text-gray-600">Nenhum contato informado.</p>
+                <p className="text-sm text-muted">Nenhum contato informado.</p>
               )}
             </Card>
           </section>
@@ -132,7 +132,7 @@ export function IntegrationDetailView({
             </dl>
 
             {showActions ? (
-              <div className="flex flex-col gap-2 border-t border-gray-200 pt-4">
+              <div className="flex flex-col gap-2 border-t border-primary/10 pt-4">
                 {inProgress ? (
                   <>
                     <Button
@@ -195,13 +195,13 @@ export function IntegrationDetailView({
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {activeTab === 'ficha' ? (
           <div className={DETAIL_GRID}>
             <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                <User className="h-4 w-4 text-gray-400" />
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <User className="h-4 w-4 text-brand-500" />
                 Informações pessoais
               </h3>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -221,8 +221,8 @@ export function IntegrationDetailView({
 
             {ecclesiasticalItems.length > 0 ? (
               <Card className="space-y-4">
-                <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                  <Clipboard className="h-4 w-4 text-gray-400" />
+                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Clipboard className="h-4 w-4 text-brand-500" />
                   Informações eclesiásticas
                 </h3>
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -239,8 +239,8 @@ export function IntegrationDetailView({
 
         {activeTab === 'acompanhamento' ? (
           <Card className="space-y-4">
-            <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-              <Info className="h-4 w-4 text-gray-400" />
+            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Info className="h-4 w-4 text-brand-500" />
               Acompanhamento
             </h3>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -251,8 +251,8 @@ export function IntegrationDetailView({
               <Field label="Status">{statusLabels[member.status] ?? member.status}</Field>
             </dl>
             <div>
-              <dt className="text-sm font-medium text-gray-500">Observações</dt>
-              <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-900">
+              <dt className="text-sm font-medium text-muted">Observações</dt>
+              <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-foreground">
                 {member.notes || 'Nenhuma anotação registrada'}
               </dd>
             </div>

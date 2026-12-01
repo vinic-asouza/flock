@@ -242,7 +242,7 @@ function IntegrationPageContent() {
 
       <div className="flex flex-col gap-3 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1 flex flex-col gap-1">
-          <label htmlFor="integration-search" className="block text-xs font-medium text-gray-600">
+          <label htmlFor="integration-search" className="block text-xs font-medium text-muted">
             Busca
           </label>
           <MemberSearchInput

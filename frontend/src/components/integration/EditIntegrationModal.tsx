@@ -85,7 +85,7 @@ export function EditIntegrationModal({
     >
       <div className="flex flex-col min-h-0 p-4 sm:p-6 space-y-4">
         {error && (
-          <div className="flex-shrink-0 p-4 bg-red-50 border border-red-200 rounded-md">
+          <div className="flex-shrink-0 p-4 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm font-medium text-red-600 break-words">{error}</p>
           </div>
         )}

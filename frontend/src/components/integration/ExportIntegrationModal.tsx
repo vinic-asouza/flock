@@ -136,8 +136,8 @@ export function ExportIntegrationModal({ isOpen, onClose, onExport }: ExportInte
     >
       <div className="p-4 sm:p-6">
         <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-gray-600">
-            <span className="font-medium text-gray-900">{selectedFields.length}</span> campos selecionados
+          <div className="text-sm text-muted">
+            <span className="font-medium text-foreground">{selectedFields.length}</span> campos selecionados
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -152,7 +152,7 @@ export function ExportIntegrationModal({ isOpen, onClose, onExport }: ExportInte
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-sm text-gray-600 hover:text-gray-800 font-medium transition-colors min-h-9 px-2"
+              className="text-sm text-muted hover:text-gray-800 font-medium transition-colors min-h-9 px-2"
               disabled={exporting}
             >
               Limpar seleção
@@ -163,14 +163,14 @@ export function ExportIntegrationModal({ isOpen, onClose, onExport }: ExportInte
         <div className="space-y-6">
           {(Object.keys(CATEGORIES) as Array<FieldOption['category']>).map(category => (
             <div key={category}>
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">{CATEGORIES[category]}</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">{CATEGORIES[category]}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {getFieldsByCategory(category).map(field => (
                   <label
                     key={field.id}
                     className={`
                       flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all min-h-11
-                      ${selectedFields.includes(field.id) ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300 bg-white'}
+                      ${selectedFields.includes(field.id) ? 'border-primary bg-primary/5' : 'border-primary/10 hover:border-primary/15 bg-white'}
                       ${exporting ? 'opacity-50 cursor-not-allowed' : ''}
                     `}
                   >
@@ -179,9 +179,9 @@ export function ExportIntegrationModal({ isOpen, onClose, onExport }: ExportInte
                       checked={selectedFields.includes(field.id)}
                       onChange={() => handleToggleField(field.id)}
                       disabled={exporting}
-                      className="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                      className="w-4 h-4 text-primary border-primary/15 rounded focus:ring-accent-500 focus:ring-2"
                     />
-                    <span className="text-sm font-medium text-gray-700">{field.label}</span>
+                    <span className="text-sm font-medium text-brand-700">{field.label}</span>
                   </label>
                 ))}
               </div>
