@@ -134,7 +134,7 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-primary/40 transition-opacity"
         onClick={closeOnOverlayClick ? onClose : undefined}
       />
       
@@ -142,27 +142,27 @@ export function Modal({
       <div
         ref={modalRef}
         className={clsx(
-          'relative bg-white shadow-xl w-full overflow-hidden flex flex-col',
+          'relative bg-white shadow-sm w-full overflow-hidden flex flex-col',
           'max-h-full sm:max-h-[min(90dvh,90%)]',
-          'rounded-t-xl sm:rounded-lg',
+          'rounded-t-xl sm:rounded-xl',
           'mx-0 sm:mx-auto',
           sizeClasses[size]
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 shrink-0 px-4 py-4 sm:p-6 border-b border-gray-200">
+        <div className="flex items-start justify-between gap-3 shrink-0 px-4 py-4 sm:p-6 border-b border-primary/10">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-gray-900 break-words">{title}</h2>
+            <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
             {description ? (
-              <div className="text-sm text-gray-500 mt-1">{description}</div>
+              <div className="text-sm text-muted mt-1">{description}</div>
             ) : null}
           </div>
           {showCloseButton && (
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-brand-500 hover:text-primary hover:bg-accent-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
               aria-label="Fechar modal"
             >
               <X size={20} />
@@ -182,7 +182,7 @@ export function Modal({
         </div>
 
         {footer ? (
-          <div className="shrink-0 border-t border-gray-200 bg-gray-50">
+          <div className="shrink-0 border-t border-primary/10 bg-canvas">
             {footer}
           </div>
         ) : null}

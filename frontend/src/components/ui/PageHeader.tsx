@@ -12,8 +12,8 @@ interface PageHeaderProps {
 
 /**
  * Componente PageHeader padronizado para títulos de páginas
- * Padroniza: text-2xl font-bold text-gray-900 para título
- * Padroniza: text-sm text-gray-600 mt-1 para subtítulo
+ * Padroniza: text-2xl font-semibold tracking-tight text-primary para título
+ * Padroniza: text-sm text-muted mt-1 para subtítulo
  */
 export function PageHeader({
   title,
@@ -29,9 +29,9 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">{title}</h1>
         {subtitle && (
-          <p className="text-sm text-gray-600 mt-1">{subtitle}</p>
+          <p className="text-sm text-muted mt-1">{subtitle}</p>
         )}
       </div>
       {actions && (

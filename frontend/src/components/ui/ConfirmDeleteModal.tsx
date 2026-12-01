@@ -62,7 +62,7 @@ export function ConfirmDeleteModal({
       <div className="flex flex-col">
         <div className="p-6">
           {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
+            <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
               <p className="text-sm font-medium text-red-600">{error}</p>
             </div>
           )}
@@ -84,7 +84,7 @@ export function ConfirmDeleteModal({
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t border-gray-200 bg-gray-50 p-6">
+        <div className="flex-shrink-0 border-t border-primary/10 bg-canvas p-6">
           <div className="flex justify-end space-x-3">
             <Button
               variant="secondary"
