@@ -6,6 +6,7 @@ import { apiService, formatApiError } from '@/services/api';
 import { MemberReports, ReportFilters } from '@/types';
 import { Loader, RefreshCw, Download } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Alert } from '@/components/ui/Alert';
 import toast from 'react-hot-toast';
 
 import { SummaryCards } from '@/components/reports/SummaryCards';
@@ -150,7 +151,7 @@ export default function HomePage() {
         type="button"
         onClick={handleRefresh}
         disabled={loading || exportBlocked}
-        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium touch-manipulation transition-colors ${
+        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium touch-manipulation transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
           loading || exportBlocked
             ? 'cursor-not-allowed bg-white/50 text-primary/40'
             : 'bg-white/70 text-primary hover:bg-white'
@@ -165,10 +166,10 @@ export default function HomePage() {
         onClick={handleExportPDF}
         disabled={exporting || loading || exportBlocked}
         title={exportBlocked ? 'Selecione uma igreja para exportar' : undefined}
-        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium touch-manipulation transition-colors ${
+        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium touch-manipulation transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
           exporting || loading || exportBlocked
             ? 'cursor-not-allowed bg-primary/40 text-white'
-            : 'bg-primary text-white hover:bg-primary/90'
+            : 'bg-primary text-white hover:bg-brand-900'
         }`}
       >
         {exporting ? <Loader size={12} className="animate-spin" /> : <Download size={12} />}
@@ -179,8 +180,8 @@ export default function HomePage() {
 
   const pageHeader = (
     <div className="min-w-0 pt-4">
-      <h1 className="text-xl font-semibold text-gray-900">Relatórios</h1>
-      <p className="mt-1 break-words text-sm text-gray-500">
+      <h1 className="text-xl font-semibold tracking-tight text-primary">Relatórios</h1>
+      <p className="mt-1 break-words text-sm text-muted">
         Análise detalhada dos membros da igreja
         {lastUpdated && (
           <span className="block sm:ml-2 sm:inline">• Atualizado em {lastUpdated}</span>
@@ -215,15 +216,12 @@ export default function HomePage() {
       {pageHeader}
 
       {reportsError && !reportsData && (
-        <div className="py-6">
-          <div className="max-w-lg rounded-lg border border-red-200 bg-red-50 p-6">
-            <h3 className="mb-2 text-lg font-medium text-red-800">Erro ao carregar relatórios</h3>
-            <p className="mb-4 text-red-600">{reportsError}</p>
-            <Button onClick={handleRefresh} variant="secondary">
-              <RefreshCw size={16} className="mr-2" />
-              Tentar novamente
-            </Button>
-          </div>
+        <div className="max-w-lg space-y-4 py-6">
+          <Alert variant="error" title="Erro ao carregar relatórios" message={reportsError} />
+          <Button onClick={handleRefresh} variant="secondary">
+            <RefreshCw size={16} className="mr-2" />
+            Tentar novamente
+          </Button>
         </div>
       )}
 
@@ -248,7 +246,7 @@ export default function HomePage() {
                   integrationErrorMessage={reportsData.integrationMeta?.error}
                 />
 
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-primary/10" />
 
                 <TimelineCharts
                   data={reportsData.timeline}
@@ -259,7 +257,7 @@ export default function HomePage() {
                   integrationErrorMessage={reportsData.integrationMeta?.error}
                 />
 
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-primary/10" />
 
                 <DemographicsCharts
                   data={reportsData.demographics}
@@ -268,7 +266,7 @@ export default function HomePage() {
                   selectedCongregationId={selectedCongregationId}
                 />
 
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-primary/10" />
 
                 <GroupsCharts
                   loading={loading}
@@ -279,7 +277,7 @@ export default function HomePage() {
 
                 {viewMode !== 'congregation' && (
                   <>
-                    <div className="border-t border-gray-200" />
+                    <div className="border-t border-primary/10" />
 
                     <ChurchStructureCharts
                       data={reportsData.churchStructure}
@@ -288,7 +286,7 @@ export default function HomePage() {
                   </>
                 )}
 
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-primary/10" />
 
                 <GeographySection
                   cities={reportsData.demographics.cities}
@@ -298,7 +296,7 @@ export default function HomePage() {
                   selectedCongregationId={selectedCongregationId}
                 />
 
-                <div className="border-t border-gray-200" />
+                <div className="border-t border-primary/10" />
 
                 <OccupationsTable
                   data={reportsData.topOccupations}
