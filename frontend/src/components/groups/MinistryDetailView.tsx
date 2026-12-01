@@ -257,6 +257,7 @@ export function MinistryDetailView({
                   <MemberCardCompact
                     href={`/members/${member.id}`}
                     listPosition={getStackedListPosition(index, paginatedMembers.length)}
+                    showCongregation={false}
                     member={member as Parameters<typeof MemberCardCompact>[0]['member']}
                   />
                   {!readOnly ? (
