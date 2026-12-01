@@ -25,7 +25,7 @@ export function Button({
     secondary: 'bg-white border border-primary/10 text-foreground hover:bg-accent-50',
     ghost: 'text-primary hover:bg-primary/5',
     danger: 'bg-danger text-white hover:bg-danger/90',
-    accent: 'bg-accent-500 text-white hover:bg-accent-600',
+    accent: 'bg-accent-100 text-primary hover:bg-accent-500/20',
   };
 
   const sizes = {

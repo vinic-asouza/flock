@@ -126,7 +126,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
               onClick={onConvert}
               disabled={!canIntegrate || readOnly}
               className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${canIntegrate && !readOnly
-                ? 'bg-accent-500 text-white hover:bg-accent-600'
+                ? 'bg-accent-100 text-primary hover:bg-accent-500/20'
                 : 'bg-gray-200 text-brand-500 cursor-not-allowed'
                 }`}
             >
