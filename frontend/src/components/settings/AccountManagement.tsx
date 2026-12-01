@@ -425,7 +425,7 @@ export function AccountManagement() {
       {/* Card único com informações da conta */}
       <Card>
         <div className="p-4">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+          <h2 className="text-xl font-semibold text-foreground mb-6">
             Informações da Conta
           </h2>
           
@@ -434,9 +434,9 @@ export function AccountManagement() {
               {/* Email */}
               <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Mail className="shrink-0 text-gray-500" size={20} />
+                  <Mail className="shrink-0 text-muted" size={20} />
                   <div className="min-w-0">
-                    <p className="break-all font-medium text-gray-900">{accountData.email}</p>
+                    <p className="break-all font-medium text-foreground">{accountData.email}</p>
                   </div>
                 </div>
                 <Button
@@ -451,14 +451,14 @@ export function AccountManagement() {
               </div>
 
               {/* Linha divisória */}
-              <div className="border-t border-gray-200"></div>
+              <div className="border-t border-primary/10"></div>
 
               {/* Telefone - Desabilitado temporariamente */}
               <div className="flex flex-col gap-3 py-3 opacity-50 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Phone className="shrink-0 text-gray-400" size={20} />
+                  <Phone className="shrink-0 text-brand-500" size={20} />
                   <div className="min-w-0">
-                    <p className="break-all font-medium text-gray-500">
+                    <p className="break-all font-medium text-muted">
                       {accountData.phone ? formatPhone(accountData.phone) : 'Não informado'}
                     </p>
                   </div>

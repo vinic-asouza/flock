@@ -55,16 +55,16 @@ function formatUserScope(
 }
 
 function getRoleBadgeClass(role: string): string {
-  if (role === 'admin') return 'bg-blue-100 text-blue-700';
+  if (role === 'admin') return 'bg-accent-100 text-accent-600';
   if (role === 'editor') return 'bg-emerald-100 text-emerald-700';
-  if (role === 'reader') return 'bg-gray-100 text-gray-700';
+  if (role === 'reader') return 'bg-gray-100 text-brand-700';
   return 'bg-sky-100 text-sky-800';
 }
 
 function getStatusBadgeClass(status: string): string {
   return status === 'active'
     ? 'bg-green-50 text-green-700 border border-green-200'
-    : 'bg-gray-50 text-gray-600 border border-gray-200';
+    : 'bg-canvas text-muted border border-primary/10';
 }
 
 function UserIdentity({
@@ -80,23 +80,23 @@ function UserIdentity({
 
   return (
     <div className={`flex min-w-0 gap-3 ${isCard ? 'items-start' : 'items-center'}`}>
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-muted">
         {item.email?.[0]?.toUpperCase() ?? 'U'}
       </div>
       {isCard ? (
         <div className="min-w-0 flex-1">
-          <p className="break-all text-sm font-medium text-gray-900">{label}</p>
+          <p className="break-all text-sm font-medium text-foreground">{label}</p>
           {isOwner && (
-            <span className="mt-1 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+            <span className="mt-1 inline-flex rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-600">
               Conta Principal
             </span>
           )}
         </div>
       ) : (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-medium text-gray-900">{label}</span>
+          <span className="truncate text-sm font-medium text-foreground">{label}</span>
           {isOwner && (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">
+            <span className="rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-600">
               Conta Principal
             </span>
           )}
@@ -144,7 +144,7 @@ function UserRowActions({
 }) {
   if (item.role === 'owner') {
     return (
-      <span className="text-[11px] text-gray-400">Sem ações disponíveis</span>
+      <span className="text-[11px] text-brand-500">Sem ações disponíveis</span>
     );
   }
 
@@ -194,7 +194,7 @@ function CongregationScopePicker({
 }: CongregationScopePickerProps) {
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-medium text-gray-700">Congregações</label>
+      <label className="block text-sm font-medium text-brand-700">Congregações</label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2">
         <input
           type="checkbox"
@@ -204,28 +204,28 @@ function CongregationScopePicker({
             if (e.target.checked) onSelectedIdsChange([]);
           }}
           disabled={disabled || loading}
-          className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+          className="h-4 w-4 shrink-0 rounded border-primary/15 text-primary focus:ring-accent-500"
         />
-        <span className="text-sm text-gray-700">Todas as congregações</span>
+        <span className="text-sm text-brand-700">Todas as congregações</span>
       </label>
       {!accessAllCongregations && (
         <div className="space-y-2">
           {loading ? (
-            <div className="flex items-center gap-2 py-2 text-sm text-gray-500">
+            <div className="flex items-center gap-2 py-2 text-sm text-muted">
               <Loader2 size={16} className="animate-spin" />
               Carregando congregações...
             </div>
           ) : congregations.length === 0 ? (
-            <p className="text-sm text-gray-500">Nenhuma congregação cadastrada.</p>
+            <p className="text-sm text-muted">Nenhuma congregação cadastrada.</p>
           ) : (
-            <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-md p-2 space-y-1">
+            <div className="max-h-40 overflow-y-auto border border-primary/10 rounded-lg p-2 space-y-1">
               {congregations.map((cong) => {
                 const isSelected = selectedIds.includes(cong.id);
                 return (
                   <label
                     key={cong.id}
                     className={`flex min-h-11 items-center gap-2 rounded p-2 cursor-pointer transition-colors ${
-                      isSelected ? 'bg-primary/5' : 'hover:bg-gray-50'
+                      isSelected ? 'bg-primary/5' : 'hover:bg-accent-50'
                     } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     <input
@@ -239,9 +239,9 @@ function CongregationScopePicker({
                         );
                       }}
                       disabled={disabled}
-                      className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded flex-shrink-0"
+                      className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15 rounded flex-shrink-0"
                     />
-                    <span className="text-sm text-gray-900">
+                    <span className="text-sm text-foreground">
                       {getCongregationDisplayName(cong) || cong.name}
                     </span>
                   </label>
@@ -456,7 +456,7 @@ export function ChurchUsersManagement() {
   if (!canManage) {
     return (
       <Card className="p-6">
-        <p className="text-gray-600">
+        <p className="text-muted">
           Apenas administradores e o dono da igreja podem gerenciar usuários.
         </p>
       </Card>
@@ -468,25 +468,25 @@ export function ChurchUsersManagement() {
       <Card className="p-4 sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 space-y-2">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
               <UserPlus size={20} className="shrink-0" />
               Adicionar usuário
             </h3>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               Convide outros usuários para acessar a sua igreja com níveis de permissão diferentes.
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               O usuário convidado receberá um email informando o acesso. Se ainda não tiver conta, poderá definir a senha pela opção
               {' '}<span className="font-medium">&quot;Esqueci minha senha&quot;</span> na tela de login.
             </p>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">
+              <span className="rounded-full bg-gray-100 px-2 py-1 text-brand-700">
                 <span className="font-semibold">Leitor</span>: apenas visualiza dados e relatórios
               </span>
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">
+              <span className="rounded-full bg-gray-100 px-2 py-1 text-brand-700">
                 <span className="font-semibold">Editor</span>: pode cadastrar, editar e excluir dados
               </span>
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">
+              <span className="rounded-full bg-gray-100 px-2 py-1 text-brand-700">
                 <span className="font-semibold">Administrador</span>: tudo do editor + configurações e plano
               </span>
             </div>
@@ -504,7 +504,7 @@ export function ChurchUsersManagement() {
       </Card>
 
       <Card className="p-4 sm:p-6">
-        <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
           <Shield size={20} className="shrink-0" />
           Usuários da igreja
         </h3>
@@ -513,7 +513,7 @@ export function ChurchUsersManagement() {
             <Loader2 size={32} className="animate-spin text-primary" />
           </div>
         ) : sortedList.length === 0 ? (
-          <div className="py-8 text-center text-sm text-gray-500">
+          <div className="py-8 text-center text-sm text-muted">
             Nenhum usuário extra configurado ainda. Use o formulário acima para convidar alguém.
           </div>
         ) : (
@@ -526,14 +526,14 @@ export function ChurchUsersManagement() {
                   <li
                     key={item.id}
                     className={`rounded-lg border p-4 ${
-                      isOwner ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-white'
+                      isOwner ? 'border-accent-500/20 bg-accent-50' : 'border-primary/10 bg-white'
                     }`}
                   >
                     <UserIdentity item={item} layout="card" />
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <RoleBadge role={item.role} roleLabel={item.roleLabel} />
                       <StatusBadge status={item.status} />
-                      <span className="text-xs text-gray-600">Congregações: {scopeLabel}</span>
+                      <span className="text-xs text-muted">Congregações: {scopeLabel}</span>
                     </div>
                     <div className="mt-3">
                       <UserRowActions
@@ -551,7 +551,7 @@ export function ChurchUsersManagement() {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-separate border-spacing-y-1 text-sm">
                 <thead>
-                  <tr className="text-gray-500">
+                  <tr className="text-muted">
                     <th className="py-1 pr-4 text-center text-xs font-semibold uppercase tracking-wide">Usuário</th>
                     <th className="py-1 pr-4 text-center text-xs font-semibold uppercase tracking-wide">Papel</th>
                     <th className="py-1 pr-4 text-center text-xs font-semibold uppercase tracking-wide">Congregações</th>
@@ -566,7 +566,7 @@ export function ChurchUsersManagement() {
                     return (
                       <tr
                         key={item.id}
-                        className={`${isOwner ? 'border-blue-200 bg-blue-50' : 'border-gray-200 bg-white hover:border-primary/60'} rounded-lg border`}
+                        className={`${isOwner ? 'border-accent-500/20 bg-accent-50' : 'border-primary/10 bg-white hover:border-primary/60'} rounded-lg border`}
                       >
                         <td className="px-4 py-2 align-middle">
                           <UserIdentity item={item} layout="table" />
@@ -575,7 +575,7 @@ export function ChurchUsersManagement() {
                           <RoleBadge role={item.role} roleLabel={item.roleLabel} />
                         </td>
                         <td className="px-4 py-2 text-center align-middle">
-                          <span className="text-xs text-gray-600">{scopeLabel}</span>
+                          <span className="text-xs text-muted">{scopeLabel}</span>
                         </td>
                         <td className="px-4 py-2 text-center align-middle">
                           <StatusBadge status={item.status} />
@@ -629,7 +629,7 @@ export function ChurchUsersManagement() {
       >
         <form id={ADD_USER_FORM_ID} onSubmit={handleAdd} className="space-y-4 p-4 sm:p-6">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label className="block text-sm font-medium text-brand-700">Email</label>
             <Input
               type="email"
               value={email}
@@ -639,7 +639,7 @@ export function ChurchUsersManagement() {
             />
           </div>
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Papel</label>
+            <label className="block text-sm font-medium text-brand-700">Papel</label>
             <Select
               value={role}
               onChange={(value) => {
@@ -662,7 +662,7 @@ export function ChurchUsersManagement() {
               disabled={adding}
             />
           )}
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted">
             O convidado receberá um email informando o acesso. Se ainda não tiver conta, poderá definir a senha pela opção
             {' '}<span className="font-medium">&quot;Esqueci minha senha&quot;</span> na tela de login.
           </p>
@@ -709,20 +709,20 @@ export function ChurchUsersManagement() {
         <div className="space-y-4 p-4 sm:p-6">
           {editingUser && (
             <>
-              <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+              <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-accent-50 p-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-semibold text-accent-600">
                   {(editingUser.email ?? editingUser.user_id)?.[0]?.toUpperCase() ?? 'U'}
                 </div>
                 <div className="min-w-0 flex-col">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">Usuário</p>
-                  <p className="break-all text-sm font-medium text-gray-900">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-accent-600">Usuário</p>
+                  <p className="break-all text-sm font-medium text-foreground">
                     {editingUser.email ?? editingUser.user_id}
                   </p>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-gray-700">Papel</label>
+                  <label className="block text-sm font-medium text-brand-700">Papel</label>
                   <Select
                     value={editRole}
                     onChange={(value) => {
@@ -737,7 +737,7 @@ export function ChurchUsersManagement() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-gray-700">Status</label>
+                  <label className="block text-sm font-medium text-brand-700">Status</label>
                   <Select
                     value={editStatus}
                     onChange={(value) => setEditStatus(value)}
@@ -799,7 +799,7 @@ export function ChurchUsersManagement() {
         }
       >
         <div className="space-y-4 p-4 sm:p-6">
-          <p className="break-words text-sm text-gray-700">
+          <p className="break-words text-sm text-brand-700">
             Tem certeza de que deseja remover{' '}
             <span className="font-medium">
               {deletingUser?.email ?? 'este usuário'}

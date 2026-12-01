@@ -285,10 +285,10 @@ export function ChurchManagement() {
           {/* Header */}
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold text-gray-900">
+              <h2 className="text-xl font-semibold text-foreground">
                 Dados da Igreja
               </h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted mt-1">
                 Informações básicas da sua igreja
               </p>
             </div>
@@ -326,31 +326,31 @@ export function ChurchManagement() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Building2 className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Nome da Igreja</span>
+                    <Building2 className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Nome da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900 break-words">{formData.name || 'Não informado'}</p>
+                  <p className="text-base text-foreground break-words">{formData.name || 'Não informado'}</p>
                 </div>
                 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Building2 className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Denominação</span>
+                    <Building2 className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Denominação</span>
                   </div>
-                  <p className="text-base text-gray-900">{formData.denomination || 'Não informado'}</p>
+                  <p className="text-base text-foreground">{formData.denomination || 'Não informado'}</p>
                 </div>
               </div>
 
               {/* Endereço */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">Endereço</span>
+                  <MapPin className="w-5 h-5 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">Endereço</span>
                 </div>
-                <p className="text-base text-gray-900 break-words">
+                <p className="text-base text-foreground break-words">
                   {formData.address || 'Não informado'}
                   {formData.city && formData.state && (
-                    <span className="text-gray-600">
+                    <span className="text-muted">
                       {formData.address ? ', ' : ''}
                       {formData.city} - {formData.state}
                     </span>
@@ -361,40 +361,40 @@ export function ChurchManagement() {
               {/* CNPJ */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <FileText className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">CNPJ</span>
+                  <FileText className="w-5 h-5 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">CNPJ</span>
                 </div>
-                <p className="text-base text-gray-900">{formatCNPJ(formData.cnpj) || 'Não informado'}</p>
+                <p className="text-base text-foreground">{formatCNPJ(formData.cnpj) || 'Não informado'}</p>
               </div>
 
               {/* Contato */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Email da Igreja</span>
+                    <Mail className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Email da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900 break-all">{formData.email_church || 'Não informado'}</p>
+                  <p className="text-base text-foreground break-all">{formData.email_church || 'Não informado'}</p>
                 </div>
                 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Telefone da Igreja</span>
+                    <Phone className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Telefone da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900">
+                  <p className="text-base text-foreground">
                     {formData.phone_church ? formatPhone(formData.phone_church) : 'Não informado'}
                   </p>
                 </div>
               </div>
 
               {/* Plano */}
-              <div className="border-t border-gray-200 pt-4">
+              <div className="border-t border-primary/10 pt-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <CreditCard className="h-5 w-5 shrink-0 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">Plano Atual</span>
+                  <CreditCard className="h-5 w-5 shrink-0 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">Plano Atual</span>
                 </div>
-                <p className="break-words text-base text-gray-900">{planName}</p>
+                <p className="break-words text-base text-foreground">{planName}</p>
               </div>
             </div>
           ) : (
@@ -403,7 +403,7 @@ export function ChurchManagement() {
               {/* Informações básicas */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Nome da Igreja *
                   </label>
                   <Input
@@ -414,7 +414,7 @@ export function ChurchManagement() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Denominação *
                   </label>
                   <Select
@@ -428,7 +428,7 @@ export function ChurchManagement() {
 
               {/* Endereço */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-brand-700 mb-2">
                   Endereço *
                 </label>
                 <Input
@@ -442,7 +442,7 @@ export function ChurchManagement() {
               {/* Cidade e Estado */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Cidade *
                   </label>
                   <Input
@@ -454,7 +454,7 @@ export function ChurchManagement() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Estado *
                   </label>
                   <Select
@@ -468,8 +468,8 @@ export function ChurchManagement() {
 
               {/* CNPJ */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  CNPJ <span className="text-gray-400 font-normal">(opcional)</span>
+                <label className="block text-sm font-medium text-brand-700 mb-2">
+                  CNPJ <span className="text-brand-500 font-normal">(opcional)</span>
                 </label>
                 <Input
                   value={formatCNPJ(formData.cnpj)}
@@ -491,7 +491,7 @@ export function ChurchManagement() {
               {/* Contato */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Email da Igreja
                   </label>
                   <Input
@@ -504,7 +504,7 @@ export function ChurchManagement() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Telefone da Igreja
                   </label>
                   <Input
@@ -515,7 +515,7 @@ export function ChurchManagement() {
                 </div>
               </div>
 
-              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-gray-200 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-4 sm:shadow-none sm:pb-0">
+              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-primary/10 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-4 sm:shadow-none sm:pb-0">
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                   <Button
                     onClick={handleCancel}
