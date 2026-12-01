@@ -125,50 +125,50 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
         {step === 'upload' && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 Selecione o arquivo CSV
               </h3>
-              <p className="text-sm text-gray-600 mb-4">
+              <p className="text-sm text-muted mb-4">
                 Faça upload de um arquivo CSV com os dados dos membros que deseja importar.
               </p>
             </div>
 
             {/* Instruções e Planilha de Exemplo */}
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg overflow-hidden">
+            <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg overflow-hidden">
               <div className="flex items-start gap-3 min-w-0">
-                <FileText className="text-blue-600 flex-shrink-0 mt-0.5" size={20} />
+                <FileText className="text-accent-600 flex-shrink-0 mt-0.5" size={20} />
                 <div className="flex-1 min-w-0 space-y-3">
                   <div>
-                    <h4 className="text-sm font-semibold text-blue-900 mb-2">
+                    <h4 className="text-sm font-semibold text-accent-600 mb-2">
                       📋 Planilha de Exemplo
                     </h4>
-                    <p className="text-sm text-blue-800 mb-3 break-words">
+                    <p className="text-sm text-accent-600 mb-3 break-words">
                       Baixe o modelo CSV com as colunas do cadastro atual (incluindo Natural de, Data do Casamento, Número e se cônjuge/pai/mãe é membro) e uma linha de exemplo. Nacionalidade, CPF/Documento e Data de Batismo ficam no final só para migração de planilhas antigas.
                     </p>
                     <a
                       href="/templates/importacao-membros.csv"
                       download="importacao-membros.csv"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-brand-900 transition-colors text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
                     >
                       <FileText size={16} />
                       Baixar modelo CSV
                     </a>
                   </div>
                   
-                  <div className="pt-3 border-t border-blue-200">
-                    <h4 className="text-sm font-semibold text-blue-900 mb-2">
+                  <div className="pt-3 border-t border-accent-500/20">
+                    <h4 className="text-sm font-semibold text-accent-600 mb-2">
                       📝 Instruções
                     </h4>
-                    <ol className="text-sm text-blue-800 space-y-2 list-decimal list-inside break-words">
+                    <ol className="text-sm text-accent-600 space-y-2 list-decimal list-inside break-words">
                       <li>Clique no botão acima para baixar o modelo CSV</li>
                       <li>Abra o arquivo no Excel, Google Sheets ou editor de planilhas e preencha os dados dos membros (pode apagar a linha de exemplo)</li>
-                      <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-blue-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-blue-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-blue-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-blue-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-blue-100 px-1 rounded text-xs break-all">falecido</code>)</li>
-                      <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-blue-100 px-1 rounded text-xs break-all">Nome|Data|Sim</code> ou <code className="bg-blue-100 px-1 rounded text-xs break-all">Nome|Data|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-blue-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
+                      <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">falecido</code>)</li>
+                      <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
                       <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade, Status e Congregação de um CSV exportado são ignorados (a congregação é a selecionada acima).</li>
                       <li>Salve/exporte como CSV (valores separados por vírgula) e faça upload neste modal</li>
                     </ol>
-                    <div className="mt-3 p-3 bg-blue-100 rounded-md">
-                      <p className="text-xs text-blue-900 break-words">
+                    <div className="mt-3 p-3 bg-accent-100 rounded-lg">
+                      <p className="text-xs text-accent-600 break-words">
                         <strong>💡 Dica:</strong> Campos obrigatórios são: <strong>Nome</strong>, <strong>Data de Nascimento</strong>, <strong>Gênero</strong>, <strong>Estado Civil</strong>, <strong>Endereço</strong>, <strong>Cidade</strong>, <strong>Estado</strong>, <strong>Tipo de Recebimento</strong> e <strong>Data de Recebimento</strong>. Os demais campos são opcionais e podem ser deixados em branco.
                       </p>
                     </div>
@@ -192,16 +192,16 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
 
             {/* Upload de arquivo */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-brand-700 mb-2">
                 Arquivo CSV
               </label>
-              <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md hover:border-primary transition-colors">
+              <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-primary/15 border-dashed rounded-lg hover:border-primary transition-colors">
                 <div className="space-y-1 text-center">
-                  <Upload className="mx-auto h-12 w-12 text-gray-400" />
-                  <div className="flex text-sm text-gray-600">
+                  <Upload className="mx-auto h-12 w-12 text-brand-500" />
+                  <div className="flex text-sm text-muted">
                     <label
                       htmlFor="file-upload"
-                      className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-primary/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary"
+                      className="relative cursor-pointer bg-white rounded-lg font-medium text-primary hover:text-primary/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary"
                     >
                       <span>Selecione um arquivo</span>
                       <input
@@ -216,9 +216,9 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                     </label>
                     <p className="pl-1">ou arraste e solte</p>
                   </div>
-                  <p className="text-xs text-gray-500">CSV até 10MB</p>
+                  <p className="text-xs text-muted">CSV até 10MB</p>
                   {file && (
-                    <div className="mt-2 flex items-center justify-center gap-2 text-sm text-gray-700">
+                    <div className="mt-2 flex items-center justify-center gap-2 text-sm text-brand-700">
                       <FileText size={16} />
                       <span>{file.name}</span>
                       <button
@@ -234,7 +234,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             </div>
 
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
                   <div>
@@ -272,7 +272,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
           <div className="space-y-6">
             {/* Exibir erro se houver */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
                   <div className="flex-1">
@@ -302,29 +302,29 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             {validationResult && (
               <>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-3">
+                  <h3 className="text-lg font-medium text-foreground mb-3">
                     Resultado da Validação
                   </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg min-w-0">
-                  <List className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg min-w-0">
+                  <List className="h-5 w-5 text-accent-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Total de Linhas</p>
-                    <p className="text-lg font-semibold text-gray-900">{validationResult.totalRows}</p>
+                    <p className="text-xs text-muted">Total de Linhas</p>
+                    <p className="text-lg font-semibold text-foreground">{validationResult.totalRows}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg min-w-0">
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg min-w-0">
                   <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Válidas</p>
-                    <p className="text-lg font-semibold text-gray-900">{validationResult.validRows}</p>
+                    <p className="text-xs text-muted">Válidas</p>
+                    <p className="text-lg font-semibold text-foreground">{validationResult.validRows}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg min-w-0">
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg min-w-0">
                   <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Com Erros</p>
-                    <p className="text-lg font-semibold text-gray-900">{validationResult.invalidRows}</p>
+                    <p className="text-xs text-muted">Com Erros</p>
+                    <p className="text-lg font-semibold text-foreground">{validationResult.invalidRows}</p>
                   </div>
                 </div>
               </div>
@@ -333,29 +333,29 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             {/* Preview */}
             {validationResult.preview.length > 0 && (
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <h4 className="text-sm font-medium text-foreground mb-2">
                   Preview dos Dados ({validationResult.preview.length} {validationResult.preview.length === 1 ? 'linha válida' : 'linhas válidas'})
                 </h4>
-                <div className="max-h-60 overflow-auto border border-gray-200 rounded-md">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50 sticky top-0 z-10">
+                <div className="max-h-60 overflow-auto border border-primary/10 rounded-lg">
+                  <table className="min-w-full divide-y divide-primary/10">
+                    <thead className="bg-canvas sticky top-0 z-10">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted uppercase">
                           Nome
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted uppercase">
                           Data Nascimento
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                        <th className="px-3 py-2 text-left text-xs font-medium text-muted uppercase">
                           Gênero
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody className="bg-white divide-y divide-primary/10">
                       {validationResult.preview.map((member, index) => (
                         <tr key={index}>
-                          <td className="px-3 py-2 text-sm text-gray-900 uppercase">{formatMemberName(member.name)}</td>
-                          <td className="px-3 py-2 text-sm text-gray-500">
+                          <td className="px-3 py-2 text-sm text-foreground uppercase">{formatMemberName(member.name)}</td>
+                          <td className="px-3 py-2 text-sm text-muted">
                             {member.birth
                               ? (() => {
                                   const value = member.birth;
@@ -374,7 +374,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                                 })()
                               : '-'}
                           </td>
-                          <td className="px-3 py-2 text-sm text-gray-500">{member.gender || '-'}</td>
+                          <td className="px-3 py-2 text-sm text-muted">{member.gender || '-'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -386,13 +386,13 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             {/* Erros */}
             {validationResult.errors.length > 0 && (
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <h4 className="text-sm font-medium text-foreground mb-2">
                   Erros Encontrados:
                 </h4>
-                <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-md">
+                <div className="max-h-60 overflow-y-auto border border-primary/10 rounded-lg">
                   {/* Cabeçalho */}
-                  <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-2 py-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                  <div className="sticky top-0 bg-canvas border-b border-primary/10 px-2 py-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                       <span className="w-16">Linha</span>
                       <span>Erro</span>
                     </div>
@@ -401,10 +401,10 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                   {validationResult.errors.map((errorGroup, index) => (
                     <div
                       key={index}
-                      className="p-2 border-b border-gray-200 last:border-b-0 bg-red-50"
+                      className="p-2 border-b border-primary/10 last:border-b-0 bg-red-50"
                     >
                       {errorGroup.errors.map((err, errIndex) => (
-                        <div key={errIndex} className="text-sm text-gray-700 flex items-center gap-2">
+                        <div key={errIndex} className="text-sm text-brand-700 flex items-center gap-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-100 text-red-800 font-medium text-xs w-16 justify-center">
                             {errorGroup.row}
                           </span>
@@ -420,12 +420,12 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                 <label className="flex items-start gap-3 min-h-11 cursor-pointer">
                   <input
                     type="checkbox"
-                    className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
                     checked={communicationConsent}
                     disabled={importing}
                     onChange={(event) => setCommunicationConsent(event.target.checked)}
                   />
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     Esta importação tem consentimento de contato. O aceite vale para todos os membros importados com sucesso.
                   </span>
                 </label>
@@ -456,8 +456,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
         {step === 'importing' && (
           <div className="text-center py-8">
             <Loader2 className="animate-spin mx-auto text-primary mb-4" size={48} />
-            <p className="text-lg font-medium text-gray-900">Importando membros...</p>
-            <p className="text-sm text-gray-600 mt-2">Por favor, aguarde.</p>
+            <p className="text-lg font-medium text-foreground">Importando membros...</p>
+            <p className="text-sm text-muted mt-2">Por favor, aguarde.</p>
           </div>
         )}
 
@@ -470,42 +470,42 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               ) : (
                 <AlertCircle className="mx-auto text-yellow-600 mb-4" size={48} />
               )}
-              <h3 className="text-lg font-medium text-gray-900 mb-3">
+              <h3 className="text-lg font-medium text-foreground mb-3">
                 {importResult.success ? 'Importação Concluída!' : 'Importação Parcial'}
               </h3>
             </div>
 
             <div>
-              <h4 className="text-sm font-medium text-gray-900 mb-3">
+              <h4 className="text-sm font-medium text-foreground mb-3">
                 Resultado da Importação
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
-                  <Users className="h-5 w-5 text-blue-600 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg">
+                  <Users className="h-5 w-5 text-accent-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Total Processado</p>
-                    <p className="text-lg font-semibold text-gray-900">{importResult.totalRows}</p>
+                    <p className="text-xs text-muted">Total Processado</p>
+                    <p className="text-lg font-semibold text-foreground">{importResult.totalRows}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg">
                   <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Importados</p>
-                    <p className="text-lg font-semibold text-gray-900">{importResult.importedRows}</p>
+                    <p className="text-xs text-muted">Importados</p>
+                    <p className="text-lg font-semibold text-foreground">{importResult.importedRows}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg">
                   <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Com Erros</p>
-                    <p className="text-lg font-semibold text-gray-900">{importResult.errorRows}</p>
+                    <p className="text-xs text-muted">Com Erros</p>
+                    <p className="text-lg font-semibold text-foreground">{importResult.errorRows}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg">
+                <div className="flex items-center gap-3 p-3 border border-primary/10 rounded-lg">
                   <SkipForward className="h-5 w-5 text-yellow-600 flex-shrink-0" />
                   <div>
-                    <p className="text-xs text-gray-500">Ignorados</p>
-                    <p className="text-lg font-semibold text-gray-900">{importResult.skippedRows}</p>
+                    <p className="text-xs text-muted">Ignorados</p>
+                    <p className="text-lg font-semibold text-foreground">{importResult.skippedRows}</p>
                   </div>
                 </div>
               </div>
@@ -514,13 +514,13 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             {/* Erros */}
             {importResult.errors.length > 0 && (
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <h4 className="text-sm font-medium text-foreground mb-2">
                   Erros Encontrados:
                 </h4>
-                <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-md">
+                <div className="max-h-60 overflow-y-auto border border-primary/10 rounded-lg">
                   {/* Cabeçalho */}
-                  <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-2 py-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                  <div className="sticky top-0 bg-canvas border-b border-primary/10 px-2 py-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                       <span className="w-16">Linha</span>
                       <span>Erro</span>
                     </div>
@@ -529,10 +529,10 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                   {importResult.errors.map((errorGroup, index) => (
                     <div
                       key={index}
-                      className="p-2 border-b border-gray-200 last:border-b-0 bg-red-50"
+                      className="p-2 border-b border-primary/10 last:border-b-0 bg-red-50"
                     >
                       {errorGroup.errors.map((err, errIndex) => (
-                        <div key={errIndex} className="text-sm text-gray-700 flex items-center gap-2">
+                        <div key={errIndex} className="text-sm text-brand-700 flex items-center gap-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-100 text-red-800 font-medium text-xs w-16 justify-center">
                             {errorGroup.row}
                           </span>
@@ -547,10 +547,10 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
 
             {(importResult.warnings?.length ?? 0) > 0 && (
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <h4 className="text-sm font-medium text-foreground mb-2">
                   Avisos:
                 </h4>
-                <div className="max-h-60 overflow-y-auto border border-yellow-200 rounded-md bg-yellow-50">
+                <div className="max-h-60 overflow-y-auto border border-yellow-200 rounded-lg bg-yellow-50">
                   {importResult.warnings?.map((warning, index) => (
                     <div key={index} className="p-2 border-b border-yellow-200 last:border-b-0 text-sm text-yellow-800 flex items-start gap-2">
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-yellow-100 text-yellow-800 font-medium text-xs w-16 justify-center">
@@ -566,13 +566,13 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
             {/* Duplicatas ignoradas */}
             {importResult.skipped.length > 0 && (
               <div>
-                <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <h4 className="text-sm font-medium text-foreground mb-2">
                   Membros Ignorados (Duplicatas):
                 </h4>
-                <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-md">
+                <div className="max-h-60 overflow-y-auto border border-primary/10 rounded-lg">
                   {/* Cabeçalho */}
-                  <div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-2 py-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                  <div className="sticky top-0 bg-canvas border-b border-primary/10 px-2 py-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                       <span className="w-16">Linha</span>
                       <span>Motivo</span>
                     </div>
@@ -581,9 +581,9 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                   {importResult.skipped.map((skip, index) => (
                     <div
                       key={index}
-                      className="p-2 border-b border-gray-200 last:border-b-0 bg-yellow-50"
+                      className="p-2 border-b border-primary/10 last:border-b-0 bg-yellow-50"
                     >
-                      <div className="text-sm text-gray-700 flex items-center gap-2">
+                      <div className="text-sm text-brand-700 flex items-center gap-2">
                         <span className="inline-flex items-center px-2 py-0.5 rounded bg-yellow-100 text-yellow-800 font-medium text-xs w-16 justify-center">
                           {skip.row}
                         </span>

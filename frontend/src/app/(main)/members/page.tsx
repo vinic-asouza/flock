@@ -518,7 +518,7 @@ function MembersPageContent() {
               className={`text-sm italic px-3 py-2 rounded-lg border max-w-full break-words ${
                 memberLimit.isPastDue
                   ? 'text-yellow-800 bg-yellow-50 border-yellow-200'
-                  : 'text-gray-500 bg-gray-50 border-gray-200'
+                  : 'text-muted bg-canvas border-primary/10'
               }`}
             >
               {memberLimit.message ||
@@ -542,7 +542,7 @@ function MembersPageContent() {
       />
       <div className="flex flex-col gap-3 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1 flex flex-col gap-1">
-          <label htmlFor="members-search" className="block text-xs font-medium text-gray-600">
+          <label htmlFor="members-search" className="block text-xs font-medium text-muted">
             Busca
           </label>
           <MemberSearchInput

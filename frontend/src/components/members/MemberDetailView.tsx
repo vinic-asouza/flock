@@ -73,7 +73,7 @@ const DETAIL_GRID =
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <div className="min-w-0 overflow-hidden border-b border-gray-200">
+    <div className="min-w-0 overflow-hidden border-b border-primary/10">
       <h2 className="-mb-px inline-flex min-h-11 items-center border-b-2 border-primary py-2 text-sm font-medium text-primary">
         {children}
       </h2>
@@ -84,8 +84,8 @@ function SectionTitle({ children }: { children: string }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm font-medium text-gray-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-gray-900">{children}</dd>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -140,7 +140,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                   email={member.email}
                 />
               ) : (
-                <p className="text-sm text-gray-600">Nenhum contato informado.</p>
+                <p className="text-sm text-muted">Nenhum contato informado.</p>
               )}
             </Card>
           </section>
@@ -158,13 +158,13 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {activeTab === 'dados' ? (
           <div className={DETAIL_GRID}>
             <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                <User className="h-4 w-4 text-gray-400" />
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <User className="h-4 w-4 text-brand-500" />
                 Informações pessoais
               </h3>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -199,18 +199,18 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
             </Card>
 
             <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                <Home className="h-4 w-4 text-gray-400" />
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Home className="h-4 w-4 text-brand-500" />
                 Endereço
               </h3>
-              <div className="space-y-1 text-sm text-gray-900">
+              <div className="space-y-1 text-sm text-foreground">
                 {member.address ? (
                   <p>
                     {member.address}
                     {member.address_number ? `, ${member.address_number}` : ''}
                   </p>
                 ) : (
-                  <p className="text-gray-500">Não informado</p>
+                  <p className="text-muted">Não informado</p>
                 )}
                 {member.complement ? <p>{member.complement}</p> : null}
                 {(member.neighborhood || member.city || member.state) && (
@@ -226,15 +226,15 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
 
             {hasFamily ? (
               <Card className="space-y-4">
-                <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                  <Users className="h-4 w-4 text-gray-400" />
+                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Users className="h-4 w-4 text-brand-500" />
                   Família
                 </h3>
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {member.spouse ? (
                     <Field label="Cônjuge">
                       {member.spouse}{' '}
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-muted">
                         {memberFlag(member.spouse_is_member)}
                       </span>
                     </Field>
@@ -242,7 +242,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                   {member.father_name ? (
                     <Field label="Pai">
                       {member.father_name}{' '}
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-muted">
                         {memberFlag(member.father_is_member)}
                       </span>
                     </Field>
@@ -250,7 +250,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                   {member.mother_name ? (
                     <Field label="Mãe">
                       {member.mother_name}{' '}
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-muted">
                         {memberFlag(member.mother_is_member)}
                       </span>
                     </Field>
@@ -258,15 +258,15 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                 </dl>
                 {member.children && member.children.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-500">Filhos</p>
+                    <p className="text-sm font-medium text-muted">Filhos</p>
                     <ul className="space-y-2">
                       {member.children.map((child, index) => {
                         const age = child.birth ? calculateAge(child.birth) : null;
                         return (
-                          <li key={`${child.name}-${index}`} className="text-sm text-gray-900">
+                          <li key={`${child.name}-${index}`} className="text-sm text-foreground">
                             {child.name}
                             {age !== null ? (
-                              <span className="ml-2 text-xs text-blue-700">
+                              <span className="ml-2 text-xs text-accent-600">
                                 {age} {age === 1 ? 'ano' : 'anos'}
                               </span>
                             ) : null}
@@ -279,10 +279,10 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
               </Card>
             ) : (
               <Card className="py-10 text-center">
-                <p className="text-sm font-medium text-gray-900">
+                <p className="text-sm font-medium text-foreground">
                   Nenhum vínculo familiar cadastrado.
                 </p>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-muted">
                   Cadastre cônjuge, pais ou filhos na edição do membro.
                 </p>
               </Card>
@@ -293,16 +293,16 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
         {activeTab === 'vinculos' ? (
           <div className={DETAIL_GRID}>
             <Card className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                <Church className="h-4 w-4 text-gray-400" />
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Church className="h-4 w-4 text-brand-500" />
                 Congregação
               </h3>
-              <p className="text-sm text-gray-900">{churchName}</p>
+              <p className="text-sm text-foreground">{churchName}</p>
             </Card>
             <Card className="space-y-3">
-              <h3 className="text-sm font-medium text-gray-900">Ministérios</h3>
+              <h3 className="text-sm font-medium text-foreground">Ministérios</h3>
               {activeGroups.length === 0 && inactiveGroups.length === 0 ? (
-                <p className="text-sm text-gray-500">Nenhum ministério vinculado.</p>
+                <p className="text-sm text-muted">Nenhum ministério vinculado.</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {activeGroups.map((group) => (
@@ -318,7 +318,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                     <Link
                       key={group.id}
                       href={`/ministries/${group.id}`}
-                      className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600 opacity-80"
+                      className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-muted opacity-80"
                     >
                       {group.name} (inativo)
                     </Link>

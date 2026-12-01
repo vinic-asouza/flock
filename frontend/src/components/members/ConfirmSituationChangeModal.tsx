@@ -76,20 +76,20 @@ export function ConfirmSituationChangeModal({
       <div className="flex flex-col">
         <div className="p-6 space-y-4">
           <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 mb-4">
-              <RefreshCw className="h-6 w-6 text-blue-600" />
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-accent-100 mb-4">
+              <RefreshCw className="h-6 w-6 text-accent-600" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Situação do membro</h3>
-            <p className="text-sm text-gray-500">
+            <h3 className="text-lg font-medium text-foreground mb-2">Situação do membro</h3>
+            <p className="text-sm text-muted">
               Alterar a situação de <strong>{memberName}</strong> de{' '}
               <strong>{MEMBER_SITUATION_LABELS[currentSituation]}</strong> para:
             </p>
           </div>
 
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-brand-700">
             Nova situação
             <select
-              className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800"
+              className="mt-1 h-11 w-full rounded-lg border border-primary/10 bg-white px-3 text-sm text-foreground"
               value={nextSituation}
               onChange={(e) => setNextSituation(e.target.value as MemberSituation)}
               disabled={busy}
@@ -108,13 +108,13 @@ export function ConfirmSituationChangeModal({
             </p>
           )}
           {becomingActive && (
-            <p className="text-sm text-blue-700 bg-blue-50 rounded-lg px-3 py-2">
+            <p className="text-sm text-accent-600 bg-accent-50 rounded-lg px-3 py-2">
               A reativação respeita o limite de membros ativos do plano.
             </p>
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-gray-200 p-6">
+        <div className="flex-shrink-0 border-t border-primary/10 p-6">
           <div className="flex justify-end space-x-3">
             <Button variant="secondary" onClick={handleClose} disabled={busy}>
               Cancelar

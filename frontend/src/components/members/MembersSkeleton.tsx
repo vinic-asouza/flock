@@ -34,7 +34,7 @@ export function MembersSkeleton() {
       {/* Members Grid Skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {Array.from({ length: 8 }).map((_, index) => (
-          <div key={index} className="bg-white rounded-lg border border-gray-200 p-4 animate-pulse">
+          <div key={index} className="bg-white rounded-lg border border-primary/10 p-4 animate-pulse">
             <div className="flex items-center space-x-3 mb-3">
               <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
               <div className="space-y-2 flex-1">

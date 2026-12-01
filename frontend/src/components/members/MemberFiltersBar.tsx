@@ -104,7 +104,7 @@ export function MemberFiltersBar({
 
   if (filtersLoading) {
     return (
-      <div className="flex items-center gap-2 text-gray-500">
+      <div className="flex items-center gap-2 text-muted">
         <Loader className="animate-spin" size={16} />
         Carregando filtros...
       </div>
@@ -139,13 +139,13 @@ export function MemberFiltersBar({
     <div ref={containerRef} className="flex flex-wrap gap-2 items-end overflow-visible">
       {/* Status */}
       <div className="flex flex-col gap-1 overflow-visible min-w-[8.5rem] flex-1 sm:flex-initial">
-        <label className="block text-xs font-medium text-gray-600">Situação</label>
+        <label className="block text-xs font-medium text-muted">Situação</label>
         <div className="relative overflow-visible">
           <button
             ref={statusTriggerRef}
             type="button"
             onClick={() => setOpenSelect(openSelect === 'status' ? null : 'status')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-gray-200 rounded-lg bg-white text-gray-700 text-sm hover:bg-gray-50 hover:border-gray-300 transition-colors cursor-pointer"
+            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer"
           >
             <span>
               {filters.status === 'all'
@@ -154,7 +154,7 @@ export function MemberFiltersBar({
             </span>
             <ChevronDown 
               size={16} 
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
@@ -162,13 +162,13 @@ export function MemberFiltersBar({
       
       {/* Congregação */}
       <div className="flex flex-col gap-1 overflow-visible min-w-[10rem] flex-1 sm:flex-initial sm:min-w-[12rem]">
-        <label className="block text-xs font-medium text-gray-600">Congregação</label>
+        <label className="block text-xs font-medium text-muted">Congregação</label>
         <div className="relative overflow-visible">
           <button
             ref={congregationTriggerRef}
             type="button"
             onClick={() => setOpenSelect(openSelect === 'congregation' ? null : 'congregation')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-gray-200 rounded-lg bg-white text-gray-700 text-sm hover:bg-gray-50 hover:border-gray-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={filtersLoading}
           >
             <span>
@@ -179,7 +179,7 @@ export function MemberFiltersBar({
             </span>
             <ChevronDown 
               size={16} 
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
@@ -187,13 +187,13 @@ export function MemberFiltersBar({
       
       {/* Ordenar */}
       <div className="flex flex-col gap-1 overflow-visible min-w-[9rem] flex-1 sm:flex-initial">
-        <label className="block text-xs font-medium text-gray-600">Ordenar por</label>
+        <label className="block text-xs font-medium text-muted">Ordenar por</label>
         <div className="relative overflow-visible">
           <button
             ref={sortTriggerRef}
             type="button"
             onClick={() => setShowSortingDropdown(!showSortingDropdown)}
-            className="h-11 inline-flex items-center gap-2 px-3 border border-gray-200 rounded-lg text-sm font-medium bg-white text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors min-w-0 w-full sm:w-auto"
+            className="h-11 inline-flex items-center gap-2 px-3 border border-primary/10 rounded-lg text-sm font-medium bg-white text-muted hover:bg-accent-50 hover:border-primary/15 transition-colors min-w-0 w-full sm:w-auto"
           >
             <ArrowUpDown size={16} />
             {getSortingLabel()}
@@ -204,11 +204,11 @@ export function MemberFiltersBar({
       
       {/* Mais opções */}
       <div className="flex flex-col gap-1 overflow-visible min-w-[9rem] flex-1 sm:flex-initial">
-        <label className="block text-xs font-medium text-gray-600 opacity-0 sm:opacity-0">Ações</label>
+        <label className="block text-xs font-medium text-muted opacity-0 sm:opacity-0">Ações</label>
         <button
           type="button"
           onClick={onShowAdvanced}
-          className={`h-11 inline-flex items-center justify-center gap-2 px-3 border border-gray-200 rounded-lg text-sm font-medium bg-white text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors min-w-0 w-full sm:w-auto ${showAdvanced ? 'bg-gray-50 border-gray-300' : ''}`}
+          className={`h-11 inline-flex items-center justify-center gap-2 px-3 border border-primary/10 rounded-lg text-sm font-medium bg-white text-muted hover:bg-accent-50 hover:border-primary/15 transition-colors min-w-0 w-full sm:w-auto ${showAdvanced ? 'bg-canvas border-primary/15' : ''}`}
         >
           <Filter size={16} />
           Mais opções
@@ -220,7 +220,7 @@ export function MemberFiltersBar({
       {dropdownPlacement && activeDropdown && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownPortalRef}
-          className="bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
+          className="bg-white border border-primary/10 rounded-lg shadow-sm py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
           style={{
             position: 'fixed',
             top: dropdownPlacement.top,
@@ -236,7 +236,7 @@ export function MemberFiltersBar({
                   key={value}
                   type="button"
                   onClick={() => { onChange({ status: value }); setOpenSelect(null); }}
-                  className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${filters.status === value ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                  className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.status === value ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {value === 'all' ? 'Todos' : MEMBER_SITUATION_LABELS[value]}
                 </button>
@@ -248,7 +248,7 @@ export function MemberFiltersBar({
               <button
                 type="button"
                 onClick={() => { onChange({ congregationId: '' }); setOpenSelect(null); }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${!filters.congregationId ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.congregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 Todas as congregações
               </button>
@@ -257,7 +257,7 @@ export function MemberFiltersBar({
                   key={cong.id}
                   type="button"
                   onClick={() => { onChange({ congregationId: cong.id }); setOpenSelect(null); }}
-                  className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${filters.congregationId === cong.id ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                  className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.congregationId === cong.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {getCongregationDisplayName(cong)}
                 </button>
@@ -269,42 +269,42 @@ export function MemberFiltersBar({
               <button
                 type="button"
                 onClick={() => handleSortingChange('name', sorting.sort_by === 'name' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${sorting.sort_by === 'name' ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'name' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Nome</span>
-                {sorting.sort_by === 'name' && <span className="text-xs text-gray-500">{sorting.sort_order === 'asc' ? 'A-Z' : 'Z-A'}</span>}
+                {sorting.sort_by === 'name' && <span className="text-xs text-muted">{sorting.sort_order === 'asc' ? 'A-Z' : 'Z-A'}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => handleSortingChange('birth', sorting.sort_by === 'birth' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${sorting.sort_by === 'birth' ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'birth' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Idade</span>
-                {sorting.sort_by === 'birth' && <span className="text-xs text-gray-500">{sorting.sort_order === 'asc' ? 'Menor' : 'Maior'}</span>}
+                {sorting.sort_by === 'birth' && <span className="text-xs text-muted">{sorting.sort_order === 'asc' ? 'Menor' : 'Maior'}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => handleSortingChange('baptism_date', sorting.sort_by === 'baptism_date' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${sorting.sort_by === 'baptism_date' ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'baptism_date' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Batismo</span>
-                {sorting.sort_by === 'baptism_date' && <span className="text-xs text-gray-500">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
+                {sorting.sort_by === 'baptism_date' && <span className="text-xs text-muted">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => handleSortingChange('admission_date', sorting.sort_by === 'admission_date' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${sorting.sort_by === 'admission_date' ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'admission_date' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Recebimento</span>
-                {sorting.sort_by === 'admission_date' && <span className="text-xs text-gray-500">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
+                {sorting.sort_by === 'admission_date' && <span className="text-xs text-muted">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => handleSortingChange('created_at', sorting.sort_by === 'created_at' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between ${sorting.sort_by === 'created_at' ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'created_at' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Criação</span>
-                {sorting.sort_by === 'created_at' && <span className="text-xs text-gray-500">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
+                {sorting.sort_by === 'created_at' && <span className="text-xs text-muted">{sorting.sort_order === 'asc' ? 'Antiga' : 'Recente'}</span>}
               </button>
             </>
           )}
