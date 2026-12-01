@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X, Users, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import toast from 'react-hot-toast';
 
@@ -207,10 +208,11 @@ export function MembersModal({
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
           {members.length > 0 ? (
-            <div className="space-y-3">
-              {members.map((member) => (
+            <div className="flex flex-col">
+              {members.map((member, index) => (
                 <MemberCardCompact
                   key={member.id}
+                  listPosition={getStackedListPosition(index, members.length)}
                   member={member as Parameters<typeof MemberCardCompact>[0]['member']}
                 />
               ))}

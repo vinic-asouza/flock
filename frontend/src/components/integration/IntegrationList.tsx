@@ -5,6 +5,7 @@ import { IntegrationCard } from './IntegrationCard';
 import { Pagination } from '@/components/common/Pagination';
 import { useIntegration } from '@/context/IntegrationContext';
 import { Download, RefreshCcw } from 'lucide-react';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { Spinner } from '@/components/ui/Spinner';
 
 interface IntegrationListProps {
@@ -127,12 +128,13 @@ export function IntegrationList({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        {integrationMembers.map(member => (
+      <div className="flex flex-col">
+        {integrationMembers.map((member, index) => (
           <IntegrationCard
             key={member.id}
             member={member}
             canEdit={canEdit}
+            listPosition={getStackedListPosition(index, integrationMembers.length)}
             onEdit={() => onEdit(member)}
             onConvert={() => onConvert(member)}
             onDelete={() => onDelete(member)}

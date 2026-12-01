@@ -216,6 +216,8 @@ Capability de autocadastro.
 
 ### UI — lista de membros (`/members`)
 
+**Lista compacta empilhada (modo lista):** sem gap entre cards; `border-radius` só no primeiro/último da página (`single`/`first`/`middle`/`last` via `lib/stackedListPosition`); hover leve; clique no card abre `/members/[id]` (ações e contatos com `stopPropagation`). O mesmo padrão vale para listagens de pessoa em Integração, detalhe de congregação/ministério, modais de relatório/seleção e aniversariantes. Modo **card/grid** permanece com cards soltos.
+
 **Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só aparece com ≥2 congregações acessíveis (`hideWhenSingleCongregation`). Default = Todas as igrejas. Deep link `?congregation_id=` hidrata o sticky. O filtro de congregação **não** fica no corpo da filter bar/chips — só situação, ordenação, busca e avançados.
 
 | Ação | Visibilidade | Descrição |

@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
 import { formatPhone } from '@/utils';
@@ -211,11 +212,12 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
             </Button>
           </Card>
         ) : members.length > 0 ? (
-          <div className="space-y-3">
-            {members.map((member) => (
+          <div className="flex flex-col">
+            {members.map((member, index) => (
               <MemberCardCompact
                 key={member.id}
                 href={`/members/${member.id}`}
+                listPosition={getStackedListPosition(index, members.length)}
                 member={member as Parameters<typeof MemberCardCompact>[0]['member']}
               />
             ))}

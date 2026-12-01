@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { Tabs } from '@/components/ui/Tabs';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { GroupWithMembers } from '@/types';
 import { Member } from '@/types/reports';
@@ -348,17 +349,21 @@ export function MinistryDetailView({
             Carregando membros...
           </Card>
         ) : paginatedMembers.length > 0 ? (
-          <div className="space-y-3">
-            {paginatedMembers.map((member) => (
+          <div className="flex flex-col">
+            {paginatedMembers.map((member, index) => (
               <div key={member.id} className="group relative min-w-0">
                 <MemberCardCompact
                   href={`/members/${member.id}`}
+                  listPosition={getStackedListPosition(index, paginatedMembers.length)}
                   member={member as Parameters<typeof MemberCardCompact>[0]['member']}
                 />
                 {!readOnly ? (
                   <button
                     type="button"
-                    onClick={() => handleRemoveMember(member.id)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleRemoveMember(member.id);
+                    }}
                     className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                     title="Remover do ministério"
                     aria-label={`Remover ${formatMemberName(member.name)} do ministério`}

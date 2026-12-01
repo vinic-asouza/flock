@@ -1,6 +1,7 @@
 'use client';
 
-import { Eye, Edit, RefreshCw, Church, Users } from 'lucide-react';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { Edit, RefreshCw, Church, Users } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -13,8 +14,14 @@ import {
   memberSituationLabel,
   resolveMemberSituation,
 } from '@/lib/memberSituation';
+import {
+  STACKED_LIST_POSITION_CLASSES,
+  type StackedListPosition,
+} from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+
+export type MemberCardListPosition = StackedListPosition;
 
 interface MemberCardProps {
   member: {
@@ -37,17 +44,42 @@ interface MemberCardProps {
     email?: string | null;
   };
   canEdit?: boolean;
+  /** Posição na lista compacta: controla raio e bordas empilhadas. */
+  listPosition?: MemberCardListPosition;
   onView?: () => void;
   onEdit?: () => void;
   onChangeSituation?: () => void;
 }
 
-export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSituation }: MemberCardProps) {
+export function MemberCard({
+  member,
+  canEdit = true,
+  listPosition = 'single',
+  onView,
+  onEdit,
+  onChangeSituation,
+}: MemberCardProps) {
   const readOnly = canEdit === false;
   const idade = calculateAge(member.birth);
   const situation = resolveMemberSituation(member.situation, member.active);
+
+  const stopCardNavigation = (event: MouseEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+
   return (
-    <div className={`flex flex-col gap-0.5 sm:gap-1 border border-primary/10 rounded-xl px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={onView}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onView?.();
+        }
+      }}
+      className={`flex flex-col gap-0.5 sm:gap-1 px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 cursor-pointer transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${!member.active ? 'bg-gray-100 hover:bg-gray-200/40' : 'bg-white hover:bg-accent-50/40'}`}
+    >
       <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
         <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
         <div className="flex-1 min-w-0">
@@ -88,7 +120,11 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
             ]}
           />
           {/* Mobile: só contato (WhatsApp > telefone). Desktop: idade + contatos completos */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-muted mt-0.5 sm:mt-0">
+          <div
+            className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-muted mt-0.5 sm:mt-0"
+            onClick={stopCardNavigation}
+            onKeyDown={stopCardNavigation}
+          >
             <span className="hidden md:inline">{idade !== null ? `${idade} Anos` : '-'}</span>
             <ContactLinks
               whatsapp={member.whatsapp}
@@ -105,15 +141,11 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
         </div>
       </div>
       {/* Ações */}
-      <div className="flex flex-wrap gap-1 mt-2 sm:mt-3 md:mt-0 md:ml-4 shrink-0">
-        <button
-          type="button"
-          title="Visualizar"
-          onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
-        >
-          <Eye size={18} />
-        </button>
+      <div
+        className="flex flex-wrap gap-1 mt-2 sm:mt-3 md:mt-0 md:ml-4 shrink-0"
+        onClick={stopCardNavigation}
+        onKeyDown={stopCardNavigation}
+      >
         {member.active && (
           <button
             type="button"
