@@ -105,8 +105,14 @@ export function AddMemberToMinistryModal({
       description="Busque um membro ativo da congregação para vincular a este ministério."
       size="md"
       footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting} className="min-h-11">
+        <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            disabled={submitting}
+            className="min-h-11 w-full sm:w-auto"
+          >
             Cancelar
           </Button>
           <Button
@@ -114,7 +120,7 @@ export function AddMemberToMinistryModal({
             onClick={handleSubmit}
             disabled={!selectedMemberId || submitting || loading}
             isLoading={submitting}
-            className="min-h-11"
+            className="min-h-11 w-full sm:w-auto"
           >
             <UserPlus size={16} className="mr-2 shrink-0" />
             Vincular
@@ -122,10 +128,10 @@ export function AddMemberToMinistryModal({
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-4 p-4 sm:p-6">
         {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-2.5">
-            <p className="mb-2 break-words text-xs text-red-700">{error}</p>
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="mb-3 break-words text-xs text-red-700">{error}</p>
             <Button
               type="button"
               variant="secondary"
@@ -139,7 +145,7 @@ export function AddMemberToMinistryModal({
         ) : null}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted">
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
             <Loader2 size={18} className="animate-spin" />
             Carregando membros...
           </div>
