@@ -25,7 +25,7 @@ export function SidebarBrand({ trailing }: SidebarBrandProps) {
           <span className="text-base font-semibold text-white tracking-tight">Flock</span>
         </div>
         <h1
-          className="w-full max-w-[13.5rem] text-sm font-medium text-white/85 truncate leading-snug"
+          className="w-full max-w-[13.5rem] text-sm font-medium text-white/85 leading-snug text-balance break-words whitespace-normal"
           title={churchName}
         >
           {churchName}
