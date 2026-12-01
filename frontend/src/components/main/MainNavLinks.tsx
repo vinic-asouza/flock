@@ -109,7 +109,7 @@ export function MainNavLinks({ onNavigate, className }: MainNavLinksProps) {
 
   return (
     <nav
-      className={className ?? 'flex flex-1 flex-col min-h-0 px-2 py-4'}
+      className={className ?? 'flex flex-1 flex-col min-h-0 px-2 py-3'}
       aria-label="Navegação principal"
     >
       <div className="flex-1 min-h-0 overflow-y-auto space-y-1">{renderItems(NAV_PRIMARY_ITEMS)}</div>

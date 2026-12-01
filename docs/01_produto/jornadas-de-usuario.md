@@ -25,7 +25,7 @@ tags: [produto, UX, fluxos, jornadas]
 │   ├── /create-password
 │   └── /checkout              → Seleção/ativação de plano (AuthGuard especial)
 ├── /auth/callback             → Confirmação de e-mail / callback Auth
-├── (main)/                    → Shell: Header + nav (Sidebar ≥ md / drawer < md) + Footer
+├── (main)/                    → Shell: Sidebar/drawer (brand + nav + conta) + barra mínima mobile + Footer
 │   ├── /                      → Painel / Relatórios
 │   ├── /members
 │   ├── /members/[id]            → detalhe do membro (aside + abas)
@@ -82,21 +82,21 @@ Não usa o layout `(main)` do Painel. Sentry ainda não.
 
 ## 🧭 Arquitetura de Informação
 
-**Nav principal (shell autenticado):** Painel → Membros → Integração → Ministérios → Congregações → _(separador)_ → Configurações → Tutoriais.  
+**Nav principal (shell autenticado):** Painel → Membros → Integração → Ministérios → Congregações → _(rodapé)_ → Configurações → Tutoriais → conta (plano, e-mail, papel, Sair).  
 (**Calendário** fora da nav no MVP — DEV-128; rethink v1 via Eventos / DEV-102.)  
-Fonte única: `NAV_ITEMS` (`frontend/src/components/main/navItems.ts`), consumida por Sidebar e drawer mobile.
+Fonte única: `NAV_ITEMS` (`frontend/src/components/main/navItems.ts`), consumida por Sidebar e drawer mobile. Brand (logo + nome da igreja + `ChurchSwitcher`) no topo; conta no rodapé (DEV-198). Sem Header full.
 
-**Desktop (≥ `md` / 768px):** Sidebar fixa à esquerda.
+**Desktop (≥ `md` / 768px):** Sidebar primary fixa à esquerda (brand + nav + conta).
 
-**Mobile / tablet estreito (< `md`):** hamburger no Header abre drawer lateral (Headless UI) com os mesmos links; fecha ao navegar, Esc, overlay ou ao redimensionar para ≥ `md`.
+**Mobile / tablet estreito (< `md`):** barra mínima com hamburger abre drawer (Headless UI) com a mesma estrutura da sidebar; fecha ao navegar, Esc, overlay ou ao redimensionar para ≥ `md`.
 
 **Funil auth / onboarding (`(auth)` + `/subscription/*`):** layout próprio (não usa shell `(main)`). Em mobile, painel de formulário com scroll, safe-area e alvos touch; painel marketing do `(auth)` só a partir de **`lg` (1024px)**. Rotas: login, register, checkout, forgot/reset/create-password; retorno Stripe em `/subscription/success|cancel`.
 
 **Nav da landing (pública):** Recursos (`#features`) · Demonstração (`#demo`) · Planos (`#pricing`) · FAQ (`#faq`) · Contato (`#waitlist`). CTA primário **Começar grátis** → `/register?plan=100`. Header `fixed` (não sticky). Em `/waitlist`, os mesmos hashes viram `/#…` via `landingLinks.ts`.
 
-**Header:** igreja ativa / switcher, alerta de limite de membros ≥80% (oculto < `md`), badge de plano, papel, e-mail, logout; atalho para plano; hamburger só < `md`.
+**Chrome da conta (sidebar/drawer):** badge de plano, papel, e-mail, logout; chips de alerta (past_due / limite ≥80%); switcher multi-igreja no topo. Faixa crítica no topo do `main` se past_due ou limite 100%.
 
-**Quota de membros (DEV-159):** a aba Plano (`/settings?tab=payment`) exibe de forma persistente **\"X de N membros ativos\"** (N = teto do `plan_type`; sempre da igreja, não do filtro de congregação). O Painel (`/`) não mostra esse indicador. Abaixo de 80%: só o indicador na aba Plano. ≥80%: aviso no Header e na aba Plano + CTA \"Atualizar plano\" (admin/owner). Em 100%: mensagem de bloqueio de novas inclusões (cadastro/import/conversão/links públicos).
+**Quota de membros (DEV-159):** a aba Plano (`/settings?tab=payment`) exibe de forma persistente **\"X de N membros ativos\"** (N = teto do `plan_type`; sempre da igreja, não do filtro de congregação). O Painel (`/`) não mostra esse indicador. Abaixo de 80%: só o indicador na aba Plano. ≥80%: chip na sidebar/drawer e na aba Plano + CTA \"Atualizar plano\" (admin/owner). Em 100%: faixa no `main` + mensagem de bloqueio de novas inclusões (cadastro/import/conversão/links públicos).
 
 **Settings:** navegação por abas (`?tab=`); abas `payment`, `users`, `logs` só para `admin`/`owner`.
 
@@ -206,7 +206,7 @@ Estado vazio: “Nenhum dado disponível” quando não há membros.
 
 1. `/settings?tab=payment` (admin/owner)
 2. Upgrade/change-plan, portal Stripe, sync, ativar free
-3. Header mostra status/limite; e-mails de aviso ~80/90/100%
+3. Sidebar/drawer (chips) e faixa no main (crítico) mostram status/limite; e-mails de aviso ~80/90/100%
 
 **Mobile (Plano):** aba `/settings?tab=payment` (`PaymentManagement`) operável em ~375px — cards empilhados, CTAs full-width/`min-h-11`, histórico sem overflow. Modais Trocar de Plano e Confirmar usam `footer` sticky do `Modal`. Portal Stripe continua em nova aba (hosted). Sem migrar troca de plano para rota full-page. `/checkout` (onboarding) é layout `(auth)` próprio (DEV-27).
 
@@ -290,7 +290,7 @@ OAuth social: **não identificado** — auth é e-mail/senha + callback de confi
 | Admin OPS saúde | Never-ran: “Ainda não executou”; Atualizar com falha de rede: alerta + último payload |
 | Erros de formulário | Zod/Joi + toast (`react-hot-toast`) |
 | Sem permissão (reader) | botões disabled + tooltip de somente leitura |
-| Limite de membros | toast/API message + alerta no Header (≥80%) + indicador \"X de N\" na aba Plano |
+| Limite de membros | toast/API message + chip na sidebar (≥80%) / faixa no main (100%) + indicador \"X de N\" na aba Plano |
 
 ---
 
@@ -322,7 +322,7 @@ OAuth social: **não identificado** — auth é e-mail/senha + callback de confi
 ## Arquivos analisados
 
 - `frontend/src/app/**/page.tsx`, `layout.tsx` (árvore de rotas)
-- `frontend/src/components/main/Sidebar.tsx`, `Header.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `navItems.ts`
+- `frontend/src/components/main/Sidebar.tsx`, `SidebarBrand.tsx`, `SidebarAccount.tsx`, `MobileShellBar.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `AppAlertStrip.tsx`, `navItems.ts`
 - `frontend/src/components/AuthGuard.tsx`, `ProtectedRoute.tsx`
 - `frontend/src/app/(main)/layout.tsx`
 - `frontend/src/components/auth/ChurchSelectionGate.tsx`
