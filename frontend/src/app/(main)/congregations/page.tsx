@@ -26,7 +26,7 @@ export default function CongregationsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [search, setSearch] = useState('');
   const [exporting, setExporting] = useState(false);
-  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('card', {
+  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('list', {
     storageKey: 'flock_congregation_view_mode',
   });
 

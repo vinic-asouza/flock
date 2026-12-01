@@ -282,7 +282,7 @@ Hub autenticado em `frontend/src/app/(main)/congregations/page.tsx` + `component
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`CongregationDetailView` + `EntityDetailLayout`).
 
-- **Hub — modos de visualização:** `ViewModeSelector` (Compacto / Detalhado) na summary bar; preferência em `flock_congregation_view_mode` via `useViewMode`. **Detalhado:** grid de cards (ícone, Principal/abreviação, líder, hover `accent-50/40`, contagem + facepile quando `activeMembersCount > 1`, sem Eye; Edit/Delete com `stopPropagation`). **Compacto:** lista empilhada (`CongregationCardCompact`) com líder + cidade/UF, facepile `inline` e as mesmas ações.
+- **Hub — modos de visualização:** `ViewModeSelector` (Compacto / Detalhado) na summary bar; default **Compacto** (`list`); preferência em `flock_congregation_view_mode` via `useViewMode`. **Detalhado:** grid de cards (ícone, Principal/abreviação, líder, hover `accent-50/40`, contagem + facepile quando `activeMembersCount > 1`, sem Eye; Edit/Delete com `stopPropagation`). **Compacto:** lista empilhada no padrão de Membros (`CardHeader`, `text-sm`, padding/`gap` iguais) com líder + cidade/UF, facepile `inline` e Editar/Excluir.
 - **Detalhe:** aside polishado (nome/abreviação, endereço, telefone, líder, badge de qtd. membros) + aba **Membros** (`?tab=membros`, default). Ações no header: **Exportar lista** (reader+, disabled se 0 ativos) + Editar/Excluir. Nested modal de campos (`ExportCongregationMembersModal`); o PDF ignora busca/paginação da lista (BR-REL-012). Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário), mitigando teclado virtual.
 - **Export PDF do hub:** botão **Exportar PDF** na summary bar gera a **lista de congregações** (não o rol de uma unidade; BR-CON-014 nome completo). Sem CTA de membros nos cards.
@@ -398,6 +398,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.7 | Compacto default; tipografia alinhada a Membros | DEV-216 |
 | 2026-12-01 | 1.6 | Hub: modos Compacto/Detalhado (lista empilhada + preferência local) | DEV-216 |
 | 2026-12-01 | 1.5 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; aside polish | DEV-216 |
 | 2026-09-17 | 1.4 | Detalhe em página `/congregations/[id]` (aside + aba Membros); remove modal de view | DEV-122 |

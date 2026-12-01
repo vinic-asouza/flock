@@ -1,20 +1,37 @@
 'use client';
 
-import { MapPin, Users } from 'lucide-react';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { Edit, MapPin, Trash2, Users } from 'lucide-react';
 import { Group } from '@/types';
 import { MemberAvatarFacepile } from '@/components/members/MemberAvatarFacepile';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { getCongregationDisplayName } from '@/utils/congregation';
 
+const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+
 interface GroupCardProps {
   group: Group;
+  canEdit?: boolean;
   onClick?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
-export function GroupCard({ group, onClick }: GroupCardProps) {
+export function GroupCard({
+  group,
+  canEdit = true,
+  onClick,
+  onEdit,
+  onDelete,
+}: GroupCardProps) {
+  const readOnly = canEdit === false;
   const inactive = !group.status;
   const memberCount = group.memberCount ?? 0;
   const congregationName = getCongregationDisplayName(group.congregations);
+
+  const stopCardNavigation = (event: MouseEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
 
   return (
     <div
@@ -33,8 +50,34 @@ export function GroupCard({ group, onClick }: GroupCardProps) {
           : 'bg-white hover:bg-accent-50/40'
       }`}
     >
-      <div className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Users size={18} aria-hidden />
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Users size={18} aria-hidden />
+        </span>
+        <div
+          className="flex gap-0.5"
+          onClick={stopCardNavigation}
+          onKeyDown={stopCardNavigation}
+        >
+          <button
+            type="button"
+            title={readOnly ? READER_TOOLTIP : 'Editar'}
+            onClick={onEdit}
+            disabled={readOnly}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Edit size={18} />
+          </button>
+          <button
+            type="button"
+            title={readOnly ? READER_TOOLTIP : 'Excluir'}
+            onClick={onDelete}
+            disabled={readOnly}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
       </div>
 
       <div className="min-w-0 flex-1">

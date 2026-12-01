@@ -32,7 +32,7 @@ export function CongregationList({
   onExport,
   exporting = false,
   refreshTrigger,
-  viewMode = 'card',
+  viewMode = 'list',
   viewModeSelector,
 }: CongregationListProps) {
   const [congregations, setCongregations] = useState<Congregation[]>([]);

@@ -9,6 +9,9 @@ import { GroupCardCompact } from './GroupCardCompact';
 interface GroupListProps {
   groups: Group[];
   onGroupClick: (id: string) => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (group: Group) => void;
+  canEdit?: boolean;
   hasActiveFilters?: boolean;
   onClearFilters?: () => void;
   viewMode?: ViewMode;
@@ -17,9 +20,12 @@ interface GroupListProps {
 export function GroupList({
   groups,
   onGroupClick,
+  onEdit,
+  onDelete,
+  canEdit = true,
   hasActiveFilters = false,
   onClearFilters,
-  viewMode = 'card',
+  viewMode = 'list',
 }: GroupListProps) {
   if (groups.length === 0) {
     return (
@@ -53,8 +59,11 @@ export function GroupList({
           <GroupCardCompact
             key={group.id}
             group={group}
+            canEdit={canEdit}
             listPosition={getStackedListPosition(index, groups.length)}
             onClick={() => onGroupClick(group.id)}
+            onEdit={onEdit ? () => onEdit(group.id) : undefined}
+            onDelete={onDelete ? () => onDelete(group) : undefined}
           />
         ))}
       </div>
@@ -67,7 +76,10 @@ export function GroupList({
         <GroupCard
           key={group.id}
           group={group}
+          canEdit={canEdit}
           onClick={() => onGroupClick(group.id)}
+          onEdit={onEdit ? () => onEdit(group.id) : undefined}
+          onDelete={onDelete ? () => onDelete(group) : undefined}
         />
       ))}
     </div>

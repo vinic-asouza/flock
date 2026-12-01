@@ -13,9 +13,9 @@ import { GroupSummaryBar } from '@/components/groups/GroupSummaryBar';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { Group, GroupPayload, GroupFilters, GroupSorting } from '@/types';
-import { apiService } from '@/services/api';
+import apiService, { formatApiError } from '@/services/api';
 import { useViewMode } from '@/hooks/useViewMode';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus, Loader2, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
@@ -51,9 +51,12 @@ export default function MinistriesPage() {
   const [sorting, setSorting] = useState<GroupSorting>(initialSorting);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExportingGroups, setIsExportingGroups] = useState(false);
-  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('card', {
+  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('list', {
     storageKey: 'flock_ministry_view_mode',
   });
 
@@ -135,6 +138,50 @@ export default function MinistriesPage() {
     router.push(`/ministries/${id}`);
   }, [router]);
 
+  const handleEditGroupOpen = useCallback((id: string) => {
+    const group = groups.find((item) => item.id === id) ?? null;
+    setSelectedGroup(group);
+    setEditModalOpen(Boolean(group));
+  }, [groups]);
+
+  const handleDeleteGroupOpen = useCallback((group: Group) => {
+    setSelectedGroup(group);
+    setDeleteModalOpen(true);
+  }, []);
+
+  const handleEditGroup = async (data: GroupFormData) => {
+    if (!selectedGroup) return;
+    try {
+      setIsSubmitting(true);
+      await apiService.updateGroup(selectedGroup.id, data as Partial<GroupPayload>);
+      toast.success('Ministério atualizado com sucesso!');
+      setEditModalOpen(false);
+      setSelectedGroup(null);
+      await loadGroups();
+    } catch (err: unknown) {
+      toast.error(formatApiError(err));
+      throw err;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteGroup = async () => {
+    if (!selectedGroup) return;
+    try {
+      setIsSubmitting(true);
+      await apiService.deleteGroup(selectedGroup.id);
+      toast.success('Ministério excluído com sucesso!');
+      setDeleteModalOpen(false);
+      setSelectedGroup(null);
+      await loadGroups();
+    } catch (err: unknown) {
+      toast.error(formatApiError(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleExportGroups = useCallback(async () => {
     try {
       setIsExportingGroups(true);
@@ -169,6 +216,7 @@ export default function MinistriesPage() {
     sorting.sort_order !== initialSorting.sort_order;
 
   const createFormId = 'create-ministry-form';
+  const editFormId = 'edit-ministry-form';
   const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
 
   return (
@@ -251,6 +299,9 @@ export default function MinistriesPage() {
           <GroupList
             groups={groups}
             onGroupClick={handleViewGroup}
+            onEdit={handleEditGroupOpen}
+            onDelete={handleDeleteGroupOpen}
+            canEdit={canEdit !== false}
             hasActiveFilters={hasActiveFilters}
             onClearFilters={handleClearAllFilters}
             viewMode={viewMode}
@@ -273,6 +324,102 @@ export default function MinistriesPage() {
         }
       >
         <GroupForm formId={createFormId} showActions={false} mode="create" onSubmit={handleCreateGroup} onCancel={() => setCreateModalOpen(false)} isLoading={isSubmitting} selectedCongregationId={filters.congregationId} />
+      </Modal>
+
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => {
+          setEditModalOpen(false);
+          setSelectedGroup(null);
+        }}
+        title="Editar Ministério"
+        size="lg"
+        closeOnOverlayClick={!isSubmitting}
+        closeOnEscape={!isSubmitting}
+        footer={
+          <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setEditModalOpen(false);
+                setSelectedGroup(null);
+              }}
+              disabled={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={editFormId}
+              isLoading={isSubmitting}
+              disabled={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Salvar Alterações
+            </Button>
+          </div>
+        }
+      >
+        {selectedGroup ? (
+          <GroupForm
+            formId={editFormId}
+            showActions={false}
+            mode="edit"
+            group={selectedGroup}
+            onSubmit={handleEditGroup}
+            onCancel={() => {
+              setEditModalOpen(false);
+              setSelectedGroup(null);
+            }}
+            isLoading={isSubmitting}
+          />
+        ) : null}
+      </Modal>
+
+      <Modal
+        isOpen={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setSelectedGroup(null);
+        }}
+        title="Excluir Ministério"
+        size="md"
+        closeOnOverlayClick={!isSubmitting}
+        closeOnEscape={!isSubmitting}
+        footer={
+          <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDeleteModalOpen(false);
+                setSelectedGroup(null);
+              }}
+              disabled={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleDeleteGroup}
+              isLoading={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              <Trash2 size={16} className="mr-2 shrink-0" />
+              Excluir ministério
+            </Button>
+          </div>
+        }
+      >
+        <div className="p-4 sm:p-6">
+          <p className="break-words text-brand-700">
+            Tem certeza que deseja excluir o ministério{' '}
+            <strong>{selectedGroup?.name}</strong>? Os membros deixarão de estar vinculados a este
+            ministério. Esta ação não pode ser desfeita.
+          </p>
+        </div>
       </Modal>
 
       </div>
