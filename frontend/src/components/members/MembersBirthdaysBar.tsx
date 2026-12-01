@@ -97,15 +97,15 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
   return (
     <>
       <section
-        aria-label="Aniversariantes"
-        className="bg-white rounded-xl border border-primary/10 px-3 py-2 sm:px-4"
+        aria-label="Aniversariantes do mês"
+        className="bg-accent-50 rounded-xl border border-accent-500/20 px-3 py-2 sm:px-4"
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2 min-w-0 flex-wrap" aria-live="polite">
-            <div className="p-1 rounded-lg bg-pink-100 shrink-0" aria-hidden>
-              <Cake size={14} className="text-pink-700" />
+            <div className="p-1 rounded-lg bg-accent-100 shrink-0" aria-hidden>
+              <Cake size={18} className="text-accent-600" />
             </div>
-            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes:</span>
+            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes do mês:</span>
             {loading ? (
               <span className="inline-block h-4 w-6 rounded bg-primary/10 animate-pulse shrink-0" aria-hidden />
             ) : (
@@ -123,7 +123,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
               <button
                 type="button"
                 onClick={() => void loadList()}
-                className="min-h-11 px-3 text-xs font-medium text-pink-700 bg-pink-100 hover:bg-pink-200 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                className="h-7 px-2.5 text-xs font-medium text-accent-600 bg-accent-100 hover:bg-accent-500/20 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                 aria-label="Ver aniversariantes"
                 title="Ver aniversariantes"
               >
@@ -146,7 +146,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-500/20 bg-accent-100 text-brand-700 hover:bg-accent-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Mês anterior"
             >
               <ChevronLeft size={20} />
@@ -157,7 +157,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-500/20 bg-accent-100 text-brand-700 hover:bg-accent-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Próximo mês"
             >
               <ChevronRight size={20} />

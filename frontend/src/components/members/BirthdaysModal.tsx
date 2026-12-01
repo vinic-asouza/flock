@@ -82,7 +82,7 @@ function BirthdayCard({
     <div
       className={
         highlight
-          ? 'border rounded-lg px-2.5 py-1.5 bg-pink-50 border-pink-300'
+          ? 'border rounded-lg px-2.5 py-1.5 bg-accent-50 border-accent-500/30'
           : 'border rounded-lg px-2.5 py-1.5 bg-white border-primary/10'
       }
     >
@@ -105,7 +105,7 @@ function BirthdayCard({
           <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] truncate">
             {getCongregationDisplayName(birthday.congregation) || '—'}
           </span>
-          <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-pink-100 text-pink-700 shrink-0">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-accent-100 text-accent-600 shrink-0">
             <Cake size={12} />
             {String(birthday.birthDay).padStart(2, '0')}/{String(birthday.birthMonth).padStart(2, '0')}
             {highlight ? ' 🎉' : null}
@@ -221,7 +221,7 @@ export function BirthdaysModal({
             {todayBirthdays.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Cake size={14} className="text-pink-600" />
+                  <Cake size={14} className="text-accent-600" />
                   Aniversariantes do dia
                 </h3>
                 {todayBirthdays.map((birthday) => (
