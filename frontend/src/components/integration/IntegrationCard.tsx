@@ -5,6 +5,7 @@ import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { CardHeader } from '@/components/ui/CardHeader';
 import { ContactLinks } from '@/components/ui/ContactLinks';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { getCongregationDisplayName } from '@/utils/congregation';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -48,42 +49,45 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
       className={`flex flex-col gap-1 sm:gap-2 border border-primary/10 rounded-xl px-3 py-3 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between ${statusBackground[member.status] ?? 'bg-white'
         }`}
     >
-      <div className="flex-1 min-w-0">
-        <CardHeader
-          title={formatMemberName(member.name)}
-          titleClassName="text-base break-words"
-          badges={[
-            <IntegrationStatusBadge key="status" status={member.status} />,
-            <span key="congregation" className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700 max-w-[12rem] truncate">
-              {getCongregationDisplayName(member.expected_congregation) || 'Não definida'}
-            </span>,
-            ...(admissionLabel
-              ? [
-                  <span
-                    key="admission"
-                    className="px-2 py-0.5 rounded-full text-xs font-medium bg-accent-100 text-accent-600"
-                  >
-                    {admissionLabel}
-                  </span>,
-                ]
-              : []),
-          ]}
-        />
-
-        {/* Detalhes extras só no desktop; mobile: nome + selos + ações */}
-        <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-          <div className="flex items-center gap-1">
-            <span>{age !== null ? `${age} anos` : 'Idade não informada'}</span>
-          </div>
-
-          {member.gender && (
-            <span>{member.gender === 'masculino' ? 'Masculino' : member.gender === 'feminino' ? 'Feminino' : member.gender}</span>
-          )}
-
-          <ContactLinks
-            whatsapp={member.whatsapp}
-            phone={member.phone}
+      <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
+        <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
+        <div className="flex-1 min-w-0">
+          <CardHeader
+            title={formatMemberName(member.name)}
+            titleClassName="text-base break-words"
+            badges={[
+              <IntegrationStatusBadge key="status" status={member.status} />,
+              <span key="congregation" className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700 max-w-[12rem] truncate">
+                {getCongregationDisplayName(member.expected_congregation) || 'Não definida'}
+              </span>,
+              ...(admissionLabel
+                ? [
+                    <span
+                      key="admission"
+                      className="px-2 py-0.5 rounded-full text-xs font-medium bg-accent-100 text-accent-600"
+                    >
+                      {admissionLabel}
+                    </span>,
+                  ]
+                : []),
+            ]}
           />
+
+          {/* Detalhes extras só no desktop; mobile: nome + selos + ações */}
+          <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            <div className="flex items-center gap-1">
+              <span>{age !== null ? `${age} anos` : 'Idade não informada'}</span>
+            </div>
+
+            {member.gender && (
+              <span>{member.gender === 'masculino' ? 'Masculino' : member.gender === 'feminino' ? 'Feminino' : member.gender}</span>
+            )}
+
+            <ContactLinks
+              whatsapp={member.whatsapp}
+              phone={member.phone}
+            />
+          </div>
         </div>
       </div>
 
