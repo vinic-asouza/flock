@@ -65,7 +65,7 @@ export function MemberCard({
   const idade = calculateAge(member.birth);
   const situation = resolveMemberSituation(member.situation, member.active);
   return (
-    <div className={`flex flex-col gap-0.5 sm:gap-1 px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 ${LIST_POSITION_CLASSES[listPosition]} ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
+    <div className={`flex flex-col gap-0.5 sm:gap-1 px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 transition-colors ${LIST_POSITION_CLASSES[listPosition]} ${!member.active ? 'bg-gray-100 hover:bg-gray-200/70' : 'bg-white hover:bg-accent-50/80'}`}>
       <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
         <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
         <div className="flex-1 min-w-0">
