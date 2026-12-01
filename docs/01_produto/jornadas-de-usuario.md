@@ -200,7 +200,7 @@ Readers só consultam; writers mutam (estrutura operacional restante).
 
 Estado vazio: “Nenhum dado disponível” quando não há membros.
 
-**Mobile (Relatórios / Painel):** hub `/` (sticky fixo de escopo Dados Gerais/igreja, Atualizar, Exportar PDF) e seções (cards, timeline, demografia, grupos, estrutura, geografia, ocupações) usam layout responsivo e CTAs touch. Drill-downs (`MembersModal`, `MemberModalWithSelect`) abrem em sheet/`dvh` no mobile; no `MembersModal` com sideLayout (demografia), categorias viram chips horizontais scrolláveis em `<md` e sidebar em `md+`. Sem migrar drill-downs para rotas full-page.
+**Mobile (Relatórios / Painel):** hub `/` (sticky fixo de escopo Todas as igrejas/congregação, Atualizar, Exportar PDF) e seções (cards, timeline, demografia, grupos, estrutura, geografia, ocupações) usam layout responsivo e CTAs touch. Drill-downs (`MembersModal`, `MemberModalWithSelect`) abrem em sheet/`dvh` no mobile; no `MembersModal` com sideLayout (demografia), categorias viram chips horizontais scrolláveis em `<md` e sidebar em `md+`. Sem migrar drill-downs para rotas full-page.
 
 ### J10 — Billing em conta existente
 

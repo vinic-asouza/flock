@@ -28,7 +28,7 @@ Resolve a necessidade de indicadores e extratos imprimíveis/compartilháveis se
 No sistema é **consumidor read-only** dos módulos de domínio; a Home do frontend (`app/(main)/page.tsx`) é a UI principal do painel.  
 Produto: [[01_produto/visao-do-produto]].
 
-**Hub escopo (`ActiveViewStickyBar`):** sem card Visualização. Faixa sticky **fixa** no topo (wash azul-navy `#d8dcf0` + blur): texto “Visualizando” + Select (**Dados Gerais** | igrejas com `Nome (SIGLA)`); CTAs Atualizar / PDF à direita. Default = Dados Gerais. Conta com uma só igreja: força o filtro e omite o Select.
+**Hub escopo (`ActiveViewStickyBar`):** sem card Visualização. Faixa sticky **fixa** no topo (wash azul-navy `#d8dcf0` + blur): texto “Visualizando” + Select (**Todas as igrejas** | congregações com `Nome (SIGLA)`); CTAs Atualizar / PDF à direita. Default = Todas as igrejas. Conta com uma só igreja: força o filtro e omite o Select.
 
 **Responsividade (mobile/tablet):** sticky e CTAs tocáveis (label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
@@ -576,6 +576,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.11 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 1.10 | Sticky fixo de escopo (Dados Gerais \| igrejas); remove bloco Visualização / ViewSelector do hub | DEV-196 |
 | 2026-09-30 | 1.9 | Superfície de aniversariantes no hub de Membros; endpoints count/list permanecem | DEV-129 |
 | 2026-08-31 | 1.8 | Ficha em branco e ficha de membro sem questionário; ficha de integrante inclui o bloco | DEV-91 |
