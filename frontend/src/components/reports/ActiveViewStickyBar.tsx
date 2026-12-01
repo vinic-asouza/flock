@@ -20,7 +20,7 @@ interface ActiveViewStickyBarProps {
 
 /**
  * Faixa sticky no topo do Painel: escopo (Dados Gerais | igrejas) + ações.
- * Ocupa altura no fluxo (sem h-0) para não sobrepor o título; fundo cinza claro.
+ * Ocupa altura no fluxo; -mt cancela o padding do main para colar no topo antes do scroll.
  */
 export function ActiveViewStickyBar({
   viewMode,
@@ -81,7 +81,7 @@ export function ActiveViewStickyBar({
 
   return (
     <div
-      className="sticky top-0 z-20 -mx-4 bg-gray-100/95 px-4 py-2 shadow-sm backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-10 md:px-10"
+      className="sticky top-0 z-20 -mx-4 -mt-4 bg-gray-100/95 px-4 py-2 shadow-sm backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 md:-mx-10 md:-mt-10 md:px-10"
       aria-live="polite"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
