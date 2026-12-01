@@ -136,7 +136,7 @@ export function IntegrationDetailView({
                 {inProgress ? (
                   <>
                     <Button
-                      variant="primary"
+                      variant="accent"
                       onClick={onConvert}
                       disabled={readOnly}
                       title={readOnly ? READER_TOOLTIP : undefined}
