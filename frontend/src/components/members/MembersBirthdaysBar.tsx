@@ -146,7 +146,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-500/20 bg-accent-100 text-brand-700 hover:bg-accent-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Mês anterior"
             >
               <ChevronLeft size={20} />
@@ -157,7 +157,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-accent-500/20 bg-accent-100 text-brand-700 hover:bg-accent-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Próximo mês"
             >
               <ChevronRight size={20} />
