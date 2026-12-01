@@ -3,8 +3,8 @@ type: modulo
 nome: relatorios
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-09-30
-versao: "1.9"
+ultima_atualizacao: 2026-12-01
+versao: "1.10"
 owner: (não identificado no código)
 tags: [módulo, relatorios]
 depende_de: [auth, igreja-config, membros, integracao, congregacoes, grupos]
@@ -28,7 +28,9 @@ Resolve a necessidade de indicadores e extratos imprimíveis/compartilháveis se
 No sistema é **consumidor read-only** dos módulos de domínio; a Home do frontend (`app/(main)/page.tsx`) é a UI principal do painel.  
 Produto: [[01_produto/visao-do-produto]].
 
-**Responsividade (mobile/tablet):** hub com `ViewSelector` e CTAs Atualizar / Exportar PDF tocáveis (`min-h-11`; label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
+**Hub escopo (`ActiveViewStickyBar`):** sem card Visualização. Faixa sticky **fixa** no topo (wash azul-navy `#d8dcf0` + blur): texto “Visualizando” + Select (**Dados Gerais** | igrejas com `Nome (SIGLA)`); CTAs Atualizar / PDF à direita. Default = Dados Gerais. Conta com uma só igreja: força o filtro e omite o Select.
+
+**Responsividade (mobile/tablet):** sticky e CTAs tocáveis (label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
 - **`MembersModal` (sideLayout — demografia):** em `<md`, categorias como chips horizontais scrolláveis; em `md+`, sidebar `w-80` (layout desktop).
 - **`MemberModalWithSelect` (geografia / ocupações):** filtros stack + lista scrollável; CTAs Exportar/Fechar tocáveis.
@@ -574,6 +576,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.10 | Sticky fixo de escopo (Dados Gerais \| igrejas); remove bloco Visualização / ViewSelector do hub | DEV-196 |
 | 2026-09-30 | 1.9 | Superfície de aniversariantes no hub de Membros; endpoints count/list permanecem | DEV-129 |
 | 2026-08-31 | 1.8 | Ficha em branco e ficha de membro sem questionário; ficha de integrante inclui o bloco | DEV-91 |
 | 2026-08-25 | 1.7 | POST `/export/congregation/members/list` + BR-REL-012 (rol ativo no modal) | DEV-47 |
