@@ -141,13 +141,13 @@ export function ConvertIntegrationModal({
     >
       <div className="flex flex-col min-h-0">
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 mx-4 sm:mx-6 mt-4 rounded-md text-sm break-words">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 mx-4 sm:mx-6 mt-4 rounded-lg text-sm break-words">
             {error}
           </div>
         )}
 
         {integrationMember && (
-          <div className="bg-blue-50 border-b border-blue-200 text-blue-800 px-4 sm:px-6 py-3 text-sm">
+          <div className="bg-accent-50 border-b border-accent-500/20 text-accent-600 px-4 sm:px-6 py-3 text-sm">
             <p className="font-medium">
               Os campos abaixo foram preenchidos com as informações fornecidas durante a integração. Complete os dados obrigatórios para concluir o cadastro.
             </p>

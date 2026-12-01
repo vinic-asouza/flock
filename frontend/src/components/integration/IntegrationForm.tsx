@@ -364,7 +364,7 @@ export function IntegrationForm({
   return (
     <form id={formId} onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações pessoais
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -426,7 +426,7 @@ export function IntegrationForm({
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações eclesiásticas
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -460,7 +460,7 @@ export function IntegrationForm({
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Acompanhamento
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -489,13 +489,13 @@ export function IntegrationForm({
         </div>
 
         <div>
-          <label htmlFor="integration_notes" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="integration_notes" className="block text-sm font-medium text-brand-700 mb-2">
             Observações
           </label>
           <textarea
             id="integration_notes"
             {...register('notes')}
-            className="w-full min-h-[100px] rounded-md border border-gray-300 bg-white px-3 py-2 text-[16px] md:text-[15px] text-[#222] placeholder-[#888] focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none transition-colors"
+            className="w-full min-h-[100px] rounded-lg border border-primary/15 bg-white px-3 py-2 text-[16px] md:text-[15px] text-[#222] placeholder-[#888] focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none transition-colors"
             placeholder="Anotações sobre o acompanhamento deste integrante"
             disabled={isLoading}
           />

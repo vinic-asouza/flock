@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { CheckCircle2, Loader, XCircle, ArrowRight, Clock } from 'lucide-react';
 import apiService, { formatApiError } from '@/services/api';
@@ -125,11 +126,11 @@ function SubscriptionSuccessContent() {
 
   if (isAuthLoading || isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-gray-50 overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-dvh flex items-center justify-center bg-canvas overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="text-center min-w-0">
           <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-base sm:text-lg font-medium text-gray-900 mb-2">Processando sua assinatura...</p>
-          <p className="text-sm text-gray-500">Aguarde enquanto confirmamos seu pagamento</p>
+          <p className="text-base sm:text-lg font-medium text-foreground mb-2">Processando sua assinatura...</p>
+          <p className="text-sm text-muted">Aguarde enquanto confirmamos seu pagamento</p>
           <div className="mt-6">
             <Button onClick={() => router.push('/')} className="w-full min-h-11">
               Ir para o Sistema
@@ -150,19 +151,19 @@ function SubscriptionSuccessContent() {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-gray-50 overflow-x-hidden px-4 sm:px-6 lg:px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-[max(3rem,env(safe-area-inset-top))] sm:pb-[max(3rem,env(safe-area-inset-bottom))]">
-      <div className="max-w-md w-full min-w-0 bg-white rounded-lg shadow-lg p-4 sm:p-6 md:p-8">
+    <div className="min-h-dvh flex items-center justify-center bg-canvas overflow-x-hidden px-4 sm:px-6 lg:px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-[max(3rem,env(safe-area-inset-top))] sm:pb-[max(3rem,env(safe-area-inset-bottom))]">
+      <div className="max-w-md w-full min-w-0 bg-white rounded-xl border border-primary/10 shadow-sm p-4 sm:p-6 md:p-8">
 
         <div className="text-center mb-6 sm:mb-8">
           {missingSessionId ? (
             <>
-              <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-gray-100 mb-4">
-                <XCircle className="h-8 w-8 text-gray-600" />
+              <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-primary/5 mb-4">
+                <XCircle className="h-8 w-8 text-muted" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-primary mb-2">
                 Sessão de pagamento não encontrada
               </h1>
-              <p className="text-sm sm:text-base text-gray-600">
+              <p className="text-sm sm:text-base text-muted">
                 Não foi possível validar seu pagamento nesta página. Verifique sua assinatura nas configurações.
               </p>
             </>
@@ -171,10 +172,10 @@ function SubscriptionSuccessContent() {
               <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-yellow-100 mb-4">
                 <Clock className="h-8 w-8 text-yellow-600" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-primary mb-2">
                 Verificação Pendente
               </h1>
-              <p className="text-sm sm:text-base text-gray-600">
+              <p className="text-sm sm:text-base text-muted">
                 Seu pagamento pode ter sido recebido, mas a confirmação automática está demorando.
               </p>
             </>
@@ -183,13 +184,13 @@ function SubscriptionSuccessContent() {
               <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-primary mb-2">
                 Pagamento Confirmado!
               </h1>
-              <p className="text-sm sm:text-base text-gray-600">
+              <p className="text-sm sm:text-base text-muted">
                 Sua assinatura foi ativada com sucesso
               </p>
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-sm text-muted mt-2">
                 Você será levado ao sistema em alguns segundos.
               </p>
             </>
@@ -197,23 +198,21 @@ function SubscriptionSuccessContent() {
         </div>
 
         {(error || missingSessionId) && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <div className="flex items-start">
-              <XCircle className="h-5 w-5 text-red-600 mr-2 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-red-800">
-                  {missingSessionId
-                    ? 'Acesse Configurações → Plano para sincronizar ou confirmar sua assinatura.'
-                    : error}
-                </p>
-              </div>
-            </div>
+          <div className="mb-6">
+            <Alert
+              variant="error"
+              message={
+                missingSessionId
+                  ? 'Acesse Configurações → Plano para sincronizar ou confirmar sua assinatura.'
+                  : error || 'Não foi possível confirmar o pagamento.'
+              }
+            />
           </div>
         )}
 
         {refreshWarning && (
-          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-            <p className="text-sm text-amber-800">{refreshWarning}</p>
+          <div className="mb-6">
+            <Alert variant="warning" message={refreshWarning} />
           </div>
         )}
 
@@ -242,11 +241,11 @@ function SubscriptionSuccessContent() {
           )}
 
           {!error && !missingSessionId && (
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <p className="text-sm text-blue-800">
+            <div className="p-4 bg-accent-50 rounded-lg">
+              <p className="text-sm text-accent-600">
                 <strong>Próximos passos:</strong>
               </p>
-              <ul className="text-sm text-blue-700 mt-2 space-y-1 list-disc list-inside">
+              <ul className="text-sm text-accent-600 mt-2 space-y-1 list-disc list-inside">
                 <li>Acesse sua conta para começar a usar o sistema</li>
                 <li>Configure sua igreja e adicione seus membros</li>
                 <li>Explore os recursos disponíveis no seu plano</li>
@@ -268,7 +267,7 @@ function SubscriptionSuccessContent() {
         </div>
 
         <div className="mt-6 text-center">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted">
             Precisa de ajuda? Entre em contato com nosso suporte.
           </p>
         </div>
@@ -281,10 +280,10 @@ export default function SubscriptionSuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center bg-gray-50 overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-dvh flex items-center justify-center bg-canvas overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="text-center">
             <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-base sm:text-lg font-medium text-gray-900 mb-2">Carregando...</p>
+            <p className="text-base sm:text-lg font-medium text-foreground mb-2">Carregando...</p>
           </div>
         </div>
       }

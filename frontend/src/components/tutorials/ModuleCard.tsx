@@ -47,19 +47,19 @@ export function ModuleCard({
   return (
     <div
       id={`module-${moduleId}`}
-      className={`bg-white rounded-lg border p-5 transition-shadow ${
+      className={`bg-white rounded-xl border p-5 shadow-none ${
         highlighted
-          ? 'border-primary ring-2 ring-primary/20'
-          : 'border-gray-200 hover:shadow-sm'
+          ? 'border-primary ring-2 ring-accent-500/25'
+          : 'border-primary/10 '
       }`}
     >
       <div className="flex items-start gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-gray-50">
-          <Icon size={20} className="text-gray-600" />
+        <div className="p-2 rounded-lg bg-canvas">
+          <Icon size={20} className="text-muted" />
         </div>
         <div>
-          <h3 className="font-semibold text-gray-900">{label}</h3>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h3 className="font-semibold text-foreground">{label}</h3>
+          <p className="text-xs text-muted mt-0.5">
             {guides.length} {guides.length === 1 ? 'tutorial' : 'tutoriais'}
           </p>
         </div>
@@ -71,14 +71,14 @@ export function ModuleCard({
             <button
               type="button"
               onClick={() => onOpenGuide(guide.slug)}
-              className="text-sm text-left text-gray-700 hover:text-primary transition-colors w-full"
+              className="text-sm text-left text-brand-700 hover:text-primary transition-colors w-full"
             >
               {guide.title}
             </button>
           </li>
         ))}
         {!expanded && remaining > 0 && (
-          <li className="text-xs text-gray-400">+{remaining} mais</li>
+          <li className="text-xs text-brand-500">+{remaining} mais</li>
         )}
       </ul>
 

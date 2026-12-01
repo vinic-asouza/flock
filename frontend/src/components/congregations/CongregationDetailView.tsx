@@ -14,6 +14,7 @@ import {
 import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { apiService, formatApiError } from '@/services/api';
@@ -115,33 +116,33 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
         <Card className="space-y-4">
           {congregation.abbreviation?.trim() ? (
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-500">Nome completo</p>
-              <p className="mt-0.5 break-words text-sm text-gray-900">{congregation.name}</p>
+              <p className="text-sm font-medium text-muted">Nome completo</p>
+              <p className="mt-0.5 break-words text-sm text-foreground">{congregation.name}</p>
             </div>
           ) : null}
 
           <div>
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <Users size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <Users size={16} className="shrink-0 text-brand-500" />
               Quantidade
             </p>
-            <p className="text-sm text-gray-900">{activeMembersCount} membro(s)</p>
+            <p className="text-sm text-foreground">{activeMembersCount} membro(s)</p>
           </div>
 
           <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <MapPin size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <MapPin size={16} className="shrink-0 text-brand-500" />
               Endereço
             </p>
-            <p className="break-words text-sm text-gray-900">{fullAddress || '—'}</p>
+            <p className="break-words text-sm text-foreground">{fullAddress || '—'}</p>
           </div>
 
           <div>
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <Phone size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <Phone size={16} className="shrink-0 text-brand-500" />
               Contato
             </p>
-            <p className="text-sm text-gray-900">
+            <p className="text-sm text-foreground">
               {congregation.phone ? (
                 <a
                   href={`tel:${congregation.phone.replace(/\D/g, '')}`}
@@ -156,11 +157,11 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
           </div>
 
           <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <User size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <User size={16} className="shrink-0 text-brand-500" />
               Líder
             </p>
-            <p className="break-words text-sm text-gray-900">{congregation.leader || '—'}</p>
+            <p className="break-words text-sm text-foreground">{congregation.leader || '—'}</p>
           </div>
         </Card>
       }
@@ -176,32 +177,29 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="shrink-0 text-sm font-medium text-gray-900">
+          <h3 className="shrink-0 text-sm font-medium text-foreground">
             {searchDebounced
               ? `Resultados (${pagination?.total ?? 0})`
               : `Membros (${activeMembersCount})`}
           </h3>
-          <div className="relative w-full min-w-0 sm:max-w-sm">
-            <Search
-              size={18}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
+          <div className="w-full min-w-0 sm:max-w-sm">
+            <Input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar membros por nome..."
               aria-label="Buscar membros da congregação"
-              className="h-11 w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+              icon={<Search size={18} />}
+              className="h-11 min-h-11 text-sm"
             />
           </div>
         </div>
 
         {loadingMembers ? (
-          <Card className="flex items-center justify-center py-10 text-gray-500">
+          <Card className="flex items-center justify-center py-10 text-muted">
             <Loader2 size={20} className="mr-2 animate-spin" />
             Carregando membros...
           </Card>
@@ -223,43 +221,45 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
             ))}
 
             {totalPages > 1 ? (
-              <div className="flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm text-gray-600">
+              <div className="flex flex-col gap-3 border-t border-primary/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm text-muted">
                   Mostrando {(page - 1) * MEMBERS_PER_PAGE + 1} a{' '}
                   {Math.min(page * MEMBERS_PER_PAGE, totalMembers)} de {totalMembers} membro(s)
                 </div>
                 <div className="flex items-center gap-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                     disabled={!hasPrevPage}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-300 text-sm font-medium transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:opacity-50"
+                    className="min-h-11 min-w-11 px-0"
                     title="Página anterior"
                   >
-                    <ChevronLeft size={16} className="text-gray-600" />
-                  </button>
+                    <ChevronLeft size={16} />
+                  </Button>
                   <div className="flex items-center gap-1 px-2">
-                    <span className="text-sm font-medium text-gray-700">{page}</span>
-                    <span className="text-sm text-gray-400">de</span>
-                    <span className="text-sm font-medium text-gray-700">{totalPages}</span>
+                    <span className="text-sm font-medium text-brand-700">{page}</span>
+                    <span className="text-sm text-brand-500">de</span>
+                    <span className="text-sm font-medium text-brand-700">{totalPages}</span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
                     onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
                     disabled={!hasNextPage}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-300 text-sm font-medium transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:opacity-50"
+                    className="min-h-11 min-w-11 px-0"
                     title="Próxima página"
                   >
-                    <ChevronRight size={16} className="text-gray-600" />
-                  </button>
+                    <ChevronRight size={16} />
+                  </Button>
                 </div>
               </div>
             ) : null}
           </div>
         ) : (
           <Card className="py-10 text-center">
-            <Users size={48} className="mx-auto mb-2 text-gray-300" />
-            <p className="text-sm text-gray-600">
+            <Users size={48} className="mx-auto mb-2 text-brand-500" />
+            <p className="text-sm text-muted">
               {searchDebounced
                 ? `Nenhum membro encontrado para “${searchDebounced}”.`
                 : 'Nenhum membro vinculado a esta congregação'}

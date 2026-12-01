@@ -62,24 +62,24 @@ export function TutorialHub({ moduleFilter, onOpenGuide }: TutorialHubProps) {
       )}
 
       {showEmptySearch ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+        <div className="bg-white rounded-xl border border-primary/10 p-12 text-center">
           <Search size={40} className="mx-auto text-gray-300 mb-4" />
-          <p className="text-gray-600 font-medium">Nenhum tutorial encontrado</p>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-muted font-medium">Nenhum tutorial encontrado</p>
+          <p className="text-sm text-muted mt-1">
             Tente: membros, integração, ministérios ou csv
           </p>
         </div>
       ) : hasActiveSearch ? (
-        <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-100">
+        <div className="bg-white rounded-xl border border-primary/10 divide-y divide-primary/10">
           {filteredGuides.map((guide) => (
             <button
               key={guide.slug}
               type="button"
               onClick={() => onOpenGuide(guide.slug)}
-              className="w-full text-left px-5 py-4 hover:bg-gray-50 transition-colors"
+              className="w-full text-left px-5 py-4 hover:bg-accent-50 transition-colors"
             >
-              <p className="text-sm font-medium text-gray-900">{guide.title}</p>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-sm font-medium text-foreground">{guide.title}</p>
+              <p className="text-xs text-muted mt-0.5">
                 {TUTORIAL_MODULES.find((m) => m.id === guide.module)?.label}
                 {guide.trailOrder != null ? ' · Primeiros passos' : ''}
               </p>
@@ -108,7 +108,7 @@ export function TutorialHub({ moduleFilter, onOpenGuide }: TutorialHubProps) {
       )}
 
       {!hasActiveSearch && (
-        <div className="flex items-center gap-2 text-xs text-gray-400 pt-2">
+        <div className="flex items-center gap-2 text-xs text-brand-500 pt-2">
           <BookOpen size={14} />
           <span>
             {TUTORIAL_MODULES.reduce(

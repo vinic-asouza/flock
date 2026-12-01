@@ -93,31 +93,31 @@ export function IntegrationFiltersBar({
   return (
     <div ref={containerRef} className="flex flex-col gap-2 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end overflow-visible">
       <div className="flex flex-col gap-1 w-full min-w-0 sm:w-auto sm:min-w-[10rem] overflow-visible">
-        <label className="block text-xs font-medium text-gray-600">Status</label>
+        <label className="block text-xs font-medium text-muted">Status</label>
         <div className="relative overflow-visible">
           <button
             ref={statusTriggerRef}
             type="button"
             onClick={() => handleToggle('status')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-gray-200 rounded-lg bg-white text-gray-700 text-sm hover:bg-gray-50 hover:border-gray-300 transition-colors cursor-pointer"
+            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer"
           >
             <span className="truncate">{statusLabels[currentStatus]}</span>
             <ChevronDown
               size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
       </div>
 
       <div className="flex flex-col gap-1 w-full min-w-0 sm:w-auto sm:min-w-[14rem] overflow-visible">
-        <label className="block text-xs font-medium text-gray-600">Congregação prevista</label>
+        <label className="block text-xs font-medium text-muted">Congregação prevista</label>
         <div className="relative overflow-visible">
           <button
             ref={congregationTriggerRef}
             type="button"
             onClick={() => handleToggle('congregation')}
-            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-gray-200 rounded-lg bg-white text-gray-700 text-sm hover:bg-gray-50 hover:border-gray-300 transition-colors cursor-pointer"
+            className="h-11 inline-flex items-center justify-between w-full min-w-0 px-3 pr-10 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm hover:bg-accent-50 hover:border-primary/15 transition-colors cursor-pointer"
           >
             <span className="truncate">
               {filters.expectedCongregationId
@@ -126,7 +126,7 @@ export function IntegrationFiltersBar({
             </span>
             <ChevronDown
               size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
@@ -136,7 +136,7 @@ export function IntegrationFiltersBar({
       {dropdownPlacement && activeDropdown && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownPortalRef}
-          className="bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
+          className="bg-white border border-primary/10 rounded-lg shadow-sm py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
           style={{
             position: 'fixed',
             top: dropdownPlacement.top,
@@ -155,7 +155,7 @@ export function IntegrationFiltersBar({
                     onChange({ status: option });
                     setOpenSelect(null);
                   }}
-                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-gray-50 ${currentStatus === option ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${currentStatus === option ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {statusLabels[option]}
                 </button>
@@ -170,7 +170,7 @@ export function IntegrationFiltersBar({
                   onChange({ expectedCongregationId: '' });
                   setOpenSelect(null);
                 }}
-                className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-gray-50 ${!filters.expectedCongregationId ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.expectedCongregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 Todas as congregações
               </button>
@@ -182,7 +182,7 @@ export function IntegrationFiltersBar({
                     onChange({ expectedCongregationId: congregation.id });
                     setOpenSelect(null);
                   }}
-                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-gray-50 ${filters.expectedCongregationId === congregation.id ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.expectedCongregationId === congregation.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   {getCongregationDisplayName(congregation)}
                 </button>

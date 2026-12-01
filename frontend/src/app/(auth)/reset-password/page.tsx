@@ -7,6 +7,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -144,8 +145,8 @@ export default function ResetPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Verificando Link</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Verificando Link</h1>
+          <p className="mt-2 text-muted">
             Verificando se o link de recuperação é válido...
           </p>
         </div>
@@ -163,12 +164,12 @@ export default function ResetPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Link Inválido</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Link Inválido</h1>
+          <p className="mt-2 text-muted">
             {error}
           </p>
           {errorDetails && (
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-muted">
               {errorDetails}
             </p>
           )}
@@ -195,8 +196,8 @@ export default function ResetPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Senha Redefinida!</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Senha Redefinida!</h1>
+          <p className="mt-2 text-muted">
             Sua senha foi redefinida com sucesso! Você será redirecionado para o login em alguns segundos...
           </p>
         </div>
@@ -218,8 +219,8 @@ export default function ResetPasswordPage() {
     <div className="space-y-8">
       {/* Header */}
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Redefinir Senha</h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="text-3xl font-semibold tracking-tight text-primary">Redefinir Senha</h1>
+        <p className="mt-2 text-muted">
           Digite sua nova senha
         </p>
       </div>
@@ -227,12 +228,11 @@ export default function ResetPasswordPage() {
       {/* Formulário */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm font-medium text-red-600">{error}</p>
-            {errorDetails && (
-              <p className="text-sm text-red-500 mt-1">{errorDetails}</p>
-            )}
-          </div>
+          <Alert
+            variant="error"
+            title={errorDetails ? error : undefined}
+            message={errorDetails || error}
+          />
         )}
 
         <Input
@@ -264,7 +264,7 @@ export default function ResetPasswordPage() {
 
       {/* Links */}
       <div className="text-center">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted">
           Lembrou sua senha?{' '}
           <Link
             href="/login"

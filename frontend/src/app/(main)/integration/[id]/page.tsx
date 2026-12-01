@@ -112,7 +112,7 @@ function IntegrationDetailContent() {
           backLabel="Voltar à integração"
           title="Integrante"
         />
-        <p className="text-sm text-gray-600">Não foi possível carregar este integrante.</p>
+        <p className="text-sm text-muted">Não foi possível carregar este integrante.</p>
       </div>
     );
   }
@@ -126,7 +126,7 @@ function IntegrationDetailContent() {
           member ? (
             <span className="inline-flex min-w-0 items-center gap-3">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-400 text-sm font-semibold text-gray-900"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-400 text-sm font-semibold text-foreground"
                 aria-hidden
               >
                 {getNameInitials(member.name)}
@@ -141,7 +141,7 @@ function IntegrationDetailContent() {
           member ? (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                statusClasses[member.status] ?? 'bg-gray-100 text-gray-700'
+                statusClasses[member.status] ?? 'bg-gray-100 text-brand-700'
               }`}
             >
               {statusLabels[member.status] ?? member.status}
@@ -189,7 +189,7 @@ function IntegrationDetailContent() {
       />
 
       {loading || !member ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>
@@ -271,7 +271,7 @@ export default function IntegrationDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>

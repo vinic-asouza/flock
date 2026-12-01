@@ -98,18 +98,18 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
     <>
       <section
         aria-label="Aniversariantes"
-        className="bg-white rounded-lg border border-[#090725]/10 px-3 py-2 sm:px-4"
+        className="bg-white rounded-xl border border-primary/10 px-3 py-2 sm:px-4"
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2 min-w-0 flex-wrap" aria-live="polite">
-            <div className="p-1 rounded-md bg-pink-100 shrink-0" aria-hidden>
+            <div className="p-1 rounded-lg bg-pink-100 shrink-0" aria-hidden>
               <Cake size={14} className="text-pink-700" />
             </div>
-            <span className="text-sm font-medium text-[#090725] whitespace-nowrap">Aniversariantes:</span>
+            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes:</span>
             {loading ? (
-              <span className="inline-block h-4 w-6 rounded bg-[#090725]/10 animate-pulse shrink-0" aria-hidden />
+              <span className="inline-block h-4 w-6 rounded bg-primary/10 animate-pulse shrink-0" aria-hidden />
             ) : (
-              <span className="text-sm font-bold text-[#090725] tabular-nums leading-none shrink-0">
+              <span className="text-sm font-bold text-primary tabular-nums leading-none shrink-0">
                 {error ? '—' : (count ?? 0).toLocaleString('pt-BR')}
               </span>
             )}
@@ -117,13 +117,13 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
               <span className="text-xs text-amber-700 whitespace-nowrap">Falha ao carregar</span>
             )}
             {!loading && !error && count === 0 && (
-              <span className="text-xs text-gray-500 whitespace-nowrap">Nenhum neste mês</span>
+              <span className="text-xs text-muted whitespace-nowrap">Nenhum neste mês</span>
             )}
             {showVer && (
               <button
                 type="button"
                 onClick={() => void loadList()}
-                className="min-h-11 px-3 text-xs font-medium text-pink-700 bg-pink-100 hover:bg-pink-200 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-h-11 px-3 text-xs font-medium text-pink-700 bg-pink-100 hover:bg-pink-200 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                 aria-label="Ver aniversariantes"
                 title="Ver aniversariantes"
               >
@@ -135,7 +135,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
               <button
                 type="button"
                 onClick={() => void loadCount()}
-                className="min-h-11 px-3 text-xs font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 rounded shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-h-11 px-3 text-xs font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 rounded shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               >
                 Tentar
               </button>
@@ -146,18 +146,18 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Mês anterior"
             >
               <ChevronLeft size={20} />
             </button>
-            <span className="min-w-[7.75rem] text-center text-xs sm:text-sm font-medium text-[#090725] whitespace-nowrap">
+            <span className="min-w-[7.75rem] text-center text-xs sm:text-sm font-medium text-primary whitespace-nowrap">
               {monthLabel(month, year)}
             </span>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/10 bg-white text-brand-700 hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               aria-label="Próximo mês"
             >
               <ChevronRight size={20} />

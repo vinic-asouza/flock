@@ -18,13 +18,13 @@ export function Button({
   className,
   ...props
 }: ButtonProps) {
-  const baseClasses = 'inline-flex items-center justify-center rounded-md font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+  const baseClasses = 'inline-flex items-center justify-center rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
   const variants = {
-    primary: 'bg-primary text-white hover:opacity-90 shadow-md hover:shadow-lg',
-    secondary: 'bg-white border border-gray-100 text-gray-900 hover:opacity-90 shadow-sm hover:shadow-md',
-    ghost: 'text-primary hover:opacity-90 hover:shadow-sm',
-    danger: 'bg-red-600 text-white hover:opacity-90 shadow-md hover:shadow-lg',
+    primary: 'bg-primary text-white hover:bg-brand-900',
+    secondary: 'bg-white border border-primary/10 text-foreground hover:bg-accent-50',
+    ghost: 'text-primary hover:bg-primary/5',
+    danger: 'bg-danger text-white hover:bg-danger/90',
   };
 
   const sizes = {

@@ -30,14 +30,14 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
   return (
     <div
       onClick={onView}
-      className="relative flex flex-col bg-white border border-gray-200 rounded-lg px-4 sm:px-6 py-4 h-full min-w-0 cursor-pointer transition-all hover:shadow-md hover:border-primary"
+      className="relative flex flex-col bg-white border border-primary/10 rounded-xl px-4 sm:px-6 py-4 h-full min-w-0 cursor-pointer hover:border-primary"
     >
       <button
         onClick={(e) => {
           e.stopPropagation();
           onView?.();
         }}
-        className="absolute top-3 right-3 inline-flex items-center justify-center min-h-11 min-w-11 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-md transition-colors"
+        className="absolute top-3 right-3 inline-flex items-center justify-center min-h-11 min-w-11 text-brand-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
         title="Ver detalhes"
       >
         <Eye size={18} />
@@ -45,7 +45,7 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
 
       <div className="flex-1 min-w-0 pr-10">
         <div className="flex flex-wrap items-center gap-2 mb-2 min-w-0">
-          <span className="font-semibold text-gray-900 text-base truncate min-w-0" title={congregation.name}>
+          <span className="font-semibold text-foreground text-base truncate min-w-0" title={congregation.name}>
             {displayName}
           </span>
           {congregation.is_primary && (
@@ -61,7 +61,7 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
         </div>
 
         {abbreviation && (
-          <p className="text-sm text-gray-500 truncate mb-2" title={abbreviation}>
+          <p className="text-sm text-muted truncate mb-2" title={abbreviation}>
             {abbreviation}
           </p>
         )}
@@ -94,7 +94,7 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1 sm:flex-row sm:gap-4 text-xs text-gray-400">
+        <div className="flex flex-col gap-1 sm:flex-row sm:gap-4 text-xs text-brand-500">
           <span>Criado em: {formatDate(congregation.created_at)}</span>
           {congregation.updated_at !== congregation.created_at && (
             <span>Atualizado em: {formatDate(congregation.updated_at)}</span>
@@ -108,7 +108,7 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
               onEdit?.();
             }}
             disabled={readOnly}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Edit size={18} />
           </button>
@@ -119,7 +119,7 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
               onDelete?.();
             }}
             disabled={deleteDisabled}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Trash2 size={18} />
           </button>

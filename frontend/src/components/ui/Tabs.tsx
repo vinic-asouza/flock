@@ -59,7 +59,7 @@ export function Tabs({
   };
 
   return (
-    <div className="min-w-0 overflow-hidden border-b border-gray-200">
+    <div className="min-w-0 overflow-hidden border-b border-primary/10">
       <nav
         className="-mb-px flex overflow-x-auto"
         role="tablist"
@@ -86,11 +86,11 @@ export function Tabs({
             className={`
               flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2
               text-sm font-medium transition-colors first:pl-1 last:pr-1
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary
+              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500
               ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  : 'border-transparent text-muted hover:text-brand-700 hover:border-primary/15'
               }
             `}
           >

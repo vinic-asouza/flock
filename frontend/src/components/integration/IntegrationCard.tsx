@@ -20,7 +20,7 @@ interface IntegrationCardProps {
 
 const statusBackground: Record<string, string> = {
   em_progresso: 'bg-white',
-  integrado: 'bg-gray-50',
+  integrado: 'bg-canvas',
   descartado: 'bg-gray-100'
 };
 
@@ -45,7 +45,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
 
   return (
     <div
-      className={`flex flex-col gap-1 sm:gap-2 border border-gray-200 rounded-lg px-3 py-3 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between transition-shadow hover:shadow-sm ${statusBackground[member.status] ?? 'bg-white'
+      className={`flex flex-col gap-1 sm:gap-2 border border-primary/10 rounded-xl px-3 py-3 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between ${statusBackground[member.status] ?? 'bg-white'
         }`}
     >
       <div className="flex-1 min-w-0">
@@ -54,14 +54,14 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
           titleClassName="text-base break-words"
           badges={[
             <IntegrationStatusBadge key="status" status={member.status} />,
-            <span key="congregation" className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 max-w-[12rem] truncate">
+            <span key="congregation" className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700 max-w-[12rem] truncate">
               {getCongregationDisplayName(member.expected_congregation) || 'Não definida'}
             </span>,
             ...(admissionLabel
               ? [
                   <span
                     key="admission"
-                    className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700"
+                    className="px-2 py-0.5 rounded-full text-xs font-medium bg-accent-100 text-accent-600"
                   >
                     {admissionLabel}
                   </span>,
@@ -71,7 +71,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
         />
 
         {/* Detalhes extras só no desktop; mobile: nome + selos + ações */}
-        <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600">
+        <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
           <div className="flex items-center gap-1">
             <span>{age !== null ? `${age} anos` : 'Idade não informada'}</span>
           </div>
@@ -92,7 +92,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
           type="button"
           title="Visualizar"
           onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors"
+          className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
         >
           <Eye size={18} />
         </button>
@@ -103,7 +103,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
               title={readOnly ? READER_TOOLTIP : 'Editar'}
               onClick={onEdit}
               disabled={readOnly}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Edit size={18} />
             </button>
@@ -112,7 +112,7 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
               title={readOnly ? READER_TOOLTIP : 'Descartar'}
               onClick={onDelete}
               disabled={!canDelete || readOnly}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Trash2 size={18} />
             </button>
@@ -121,9 +121,9 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
               title={readOnly ? READER_TOOLTIP : 'Integrar'}
               onClick={onConvert}
               disabled={!canIntegrate || readOnly}
-              className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-md text-sm font-medium transition-colors flex-1 sm:flex-initial ${canIntegrate && !readOnly
-                ? 'bg-primary text-white hover:bg-primary/90'
-                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+              className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${canIntegrate && !readOnly
+                ? 'bg-primary text-white hover:bg-brand-900'
+                : 'bg-gray-200 text-brand-500 cursor-not-allowed'
                 }`}
             >
               <UserPlus size={18} className="shrink-0" />

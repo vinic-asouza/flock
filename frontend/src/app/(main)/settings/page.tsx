@@ -83,9 +83,9 @@ function SettingsPageContent() {
                                 key={section.id}
                                 type="button"
                                 onClick={() => handleSectionChange(section.id)}
-                                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-all duration-200 ${activeSection === section.id
+                                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${activeSection === section.id
                                         ? 'bg-primary text-white shadow-sm'
-                                        : 'bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900 border border-gray-200'
+                                        : 'bg-white text-brand-700 hover:bg-accent-50 hover:text-foreground border border-primary/10'
                                     }`}
                             >
                                 <IconComponent size={16} className="shrink-0" />

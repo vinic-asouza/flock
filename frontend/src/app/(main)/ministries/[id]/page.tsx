@@ -97,7 +97,7 @@ function MinistryDetailContent() {
           backLabel="Voltar aos ministérios"
           title="Ministério"
         />
-        <p className="text-sm text-gray-600">Não foi possível carregar este ministério.</p>
+        <p className="text-sm text-muted">Não foi possível carregar este ministério.</p>
       </div>
     );
   }
@@ -114,7 +114,7 @@ function MinistryDetailContent() {
           group ? (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                group.status ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+                group.status ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-muted'
               }`}
             >
               {group.status ? 'Ativo' : 'Inativo'}
@@ -165,7 +165,7 @@ function MinistryDetailContent() {
       />
 
       {loading || !group ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>
@@ -246,7 +246,7 @@ function MinistryDetailContent() {
             }
           >
             <div className="p-4 sm:p-6">
-              <p className="break-words text-gray-700">
+              <p className="break-words text-brand-700">
                 Tem certeza que deseja excluir o ministério <strong>{group.name}</strong>? Os
                 membros deixarão de estar vinculados a este ministério. Esta ação não pode ser
                 desfeita.
@@ -283,7 +283,7 @@ export default function MinistryDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>

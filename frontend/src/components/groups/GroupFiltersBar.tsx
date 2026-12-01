@@ -108,7 +108,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
 
   if (filtersLoading) {
     return (
-      <div className="flex items-center gap-2 text-gray-500">
+      <div className="flex items-center gap-2 text-muted">
         <Loader className="animate-spin" size={16} />
         Carregando filtros...
       </div>
@@ -126,13 +126,13 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
   return (
     <div ref={containerRef} className="flex flex-wrap items-end gap-2 overflow-visible">
       <div className="flex min-w-[8.5rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[12rem]">
-        <label className="block text-xs font-medium text-gray-600">Congregação</label>
+        <label className="block text-xs font-medium text-muted">Congregação</label>
         <div className="relative overflow-visible">
           <button
             ref={congregationTriggerRef}
             type="button"
             onClick={() => handleToggle('congregation')}
-            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-gray-200 bg-white px-3 pr-10 text-sm text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-primary/10 bg-white px-3 pr-10 text-sm text-brand-700 transition-colors hover:border-primary/15 hover:bg-accent-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
             disabled={filtersLoading}
           >
             <span>
@@ -142,38 +142,38 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
             </span>
             <ChevronDown
               size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
       </div>
 
       <div className="flex min-w-[7rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[9rem]">
-        <label className="block text-xs font-medium text-gray-600">Status</label>
+        <label className="block text-xs font-medium text-muted">Status</label>
         <div className="relative overflow-visible">
           <button
             ref={statusTriggerRef}
             type="button"
             onClick={() => handleToggle('status')}
-            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-gray-200 bg-white px-3 pr-10 text-sm text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 cursor-pointer"
+            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-primary/10 bg-white px-3 pr-10 text-sm text-brand-700 transition-colors hover:border-primary/15 hover:bg-accent-50 cursor-pointer"
           >
             <span>{statusLabels[filters.status]}</span>
             <ChevronDown
               size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'status' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
       </div>
 
       <div className="flex min-w-[8.5rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[10rem]">
-        <label className="block text-xs font-medium text-gray-600">Ordenar por</label>
+        <label className="block text-xs font-medium text-muted">Ordenar por</label>
         <div className="relative overflow-visible">
           <button
             ref={sortTriggerRef}
             type="button"
             onClick={() => handleToggle('sorting')}
-            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-gray-200 bg-white px-3 pr-10 text-sm text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 cursor-pointer"
+            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-primary/10 bg-white px-3 pr-10 text-sm text-brand-700 transition-colors hover:border-primary/15 hover:bg-accent-50 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 min-w-0 truncate">
               <ArrowUpDown size={16} className="shrink-0" />
@@ -181,7 +181,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
             </span>
             <ChevronDown
               size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none transition-transform duration-200 ${openSelect === 'sorting' ? 'rotate-180' : ''}`}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'sorting' ? 'rotate-180' : ''}`}
             />
           </button>
         </div>
@@ -193,7 +193,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
         createPortal(
           <div
             ref={dropdownPortalRef}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
+            className="bg-white border border-primary/10 rounded-lg shadow-sm py-1 min-w-[12rem] max-h-[min(20rem,80vh)] overflow-y-auto"
             style={{
               position: 'fixed',
               top: dropdownPlacement.top,
@@ -210,7 +210,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
                     onChange({ congregationId: '' });
                     setOpenSelect(null);
                   }}
-                  className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${!filters.congregationId ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                  className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.congregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                 >
                   Todas as congregações
                 </button>
@@ -222,7 +222,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
                       onChange({ congregationId: cong.id });
                       setOpenSelect(null);
                     }}
-                    className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${filters.congregationId === cong.id ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                    className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.congregationId === cong.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                   >
                     {getCongregationDisplayName(cong)}
                   </button>
@@ -239,7 +239,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
                       onChange({ status: option });
                       setOpenSelect(null);
                     }}
-                    className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${filters.status === option ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                    className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.status === option ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                   >
                     {statusLabels[option]}
                   </button>
@@ -258,11 +258,11 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
                         sorting.sort_by === field && sorting.sort_order === 'desc' ? 'asc' : 'desc'
                       )
                     }
-                    className={`flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 ${sorting.sort_by === field ? 'bg-gray-50 text-gray-900' : 'text-gray-700'}`}
+                    className={`flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-accent-50 ${sorting.sort_by === field ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
                   >
                     <span>{SORT_LABELS[field]}</span>
                     {sorting.sort_by === field && (
-                      <span className="text-xs text-gray-500">{getOrderHint(field, sorting.sort_order)}</span>
+                      <span className="text-xs text-muted">{getOrderHint(field, sorting.sort_order)}</span>
                     )}
                   </button>
                 ))}

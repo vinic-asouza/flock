@@ -43,7 +43,7 @@ export function MemberSearchInput({ id, value, onChange, isLoading = false, plac
 
   return (
     <div className="relative w-full h-10">
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none">
         {isSearching || isLoading ? (
           <Loader className="animate-spin" size={18} />
         ) : (
@@ -53,7 +53,7 @@ export function MemberSearchInput({ id, value, onChange, isLoading = false, plac
       <input
         id={id}
         type="text"
-        className="h-10 pl-10 pr-4 w-full border border-gray-200 rounded-lg bg-white text-gray-700 text-sm placeholder-gray-400 focus:outline-none focus:ring-0 hover:border-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed box-border"
+        className="h-10 pl-10 pr-4 w-full border border-primary/10 rounded-lg bg-white text-brand-700 text-sm placeholder:text-brand-500 focus:outline-none focus:ring-0 hover:border-primary/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed box-border"
         placeholder={placeholder}
         value={input}
         onChange={e => setInput(e.target.value)}

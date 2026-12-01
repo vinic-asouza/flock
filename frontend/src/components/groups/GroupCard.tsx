@@ -15,8 +15,8 @@ export function GroupCard({ group, onClick }: GroupCardProps) {
   return (
     <div
       onClick={onClick}
-      className={`relative flex h-full min-w-0 cursor-pointer flex-col rounded-lg border bg-white px-4 py-4 transition-all hover:shadow-md sm:px-6 ${
-        !group.status ? 'border-gray-200 bg-gray-50 opacity-75' : 'border-gray-200 hover:border-primary'
+      className={`relative flex h-full min-w-0 cursor-pointer flex-col rounded-xl border bg-white px-4 py-4 sm:px-6 ${
+        !group.status ? 'border-primary/10 bg-canvas opacity-75' : 'border-primary/10 hover:border-primary'
       }`}
     >
       <button
@@ -24,7 +24,7 @@ export function GroupCard({ group, onClick }: GroupCardProps) {
           e.stopPropagation();
           onClick?.();
         }}
-        className="absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-primary/10 hover:text-primary"
+        className="absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-brand-500 transition-colors hover:bg-primary/10 hover:text-primary"
         title="Ver detalhes"
       >
         <Eye size={18} />
@@ -33,7 +33,7 @@ export function GroupCard({ group, onClick }: GroupCardProps) {
       <div className="min-w-0 flex-1">
         <div className="mb-2 pr-12">
           <div className="mb-2">
-            <span className="block truncate text-base font-semibold text-gray-900" title={group.name}>
+            <span className="block truncate text-base font-semibold text-foreground" title={group.name}>
               {group.name}
             </span>
           </div>
@@ -60,7 +60,7 @@ export function GroupCard({ group, onClick }: GroupCardProps) {
         )}
 
         {group.description && (
-          <div className="mb-3 text-sm text-gray-600 line-clamp-2">
+          <div className="mb-3 text-sm text-muted line-clamp-2">
             {group.description}
           </div>
         )}

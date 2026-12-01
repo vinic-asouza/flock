@@ -40,19 +40,19 @@ export function TutorialGuideView({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
       >
         <ArrowLeft size={16} />
         Voltar aos tutoriais
       </button>
 
       <div className="space-y-2">
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           {moduleLabel} · {guide.title}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <RoleBadge role={guide.role} />
-          <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+          <span className="inline-flex items-center gap-1 text-xs text-muted">
             <Clock size={14} />
             ~{guide.estimatedMinutes} min
           </span>
@@ -66,7 +66,7 @@ export function TutorialGuideView({
         />
       )}
 
-      <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6">
+      <div className="bg-white rounded-xl border border-primary/10 p-6 space-y-6">
         <GuideStepList steps={guide.steps} />
 
         <Button
@@ -121,16 +121,16 @@ export function TutorialGuideNotFound({ slug, onBack }: TutorialGuideNotFoundPro
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
       >
         <ArrowLeft size={16} />
         Voltar aos tutoriais
       </button>
-      <div className="bg-white rounded-lg border border-gray-200 p-8 text-center space-y-4">
-        <p className="text-gray-900 font-medium">
+      <div className="bg-white rounded-xl border border-primary/10 p-8 text-center space-y-4">
+        <p className="text-foreground font-medium">
           {guideExists ? 'Erro ao carregar tutorial' : 'Tutorial não encontrado'}
         </p>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           {guideExists
             ? 'Não foi possível exibir este tutorial.'
             : `Não existe um tutorial com o identificador "${slug}".`}

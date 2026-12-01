@@ -37,10 +37,10 @@ const variantStyles: Record<AlertVariant, {
     iconComponent: CheckCircle2,
   },
   info: {
-    container: 'bg-blue-50',
-    border: 'border-blue-200',
-    text: 'text-blue-600',
-    icon: 'text-blue-600',
+    container: 'bg-accent-50',
+    border: 'border-accent-500/20',
+    text: 'text-accent-600',
+    icon: 'text-accent-600',
     iconComponent: Info,
   },
   warning: {
@@ -70,7 +70,7 @@ export function Alert({
   return (
     <div
       className={clsx(
-        'p-4 border rounded-md',
+        'p-4 border rounded-xl',
         styles.container,
         styles.border,
         className
@@ -96,12 +96,8 @@ export function Alert({
               type="button"
               onClick={onClose}
               className={clsx(
-                'inline-flex rounded-md p-1.5 focus:outline-none focus:ring-2 focus:ring-offset-2',
-                styles.text,
-                variant === 'error' && 'focus:ring-red-500',
-                variant === 'success' && 'focus:ring-green-500',
-                variant === 'info' && 'focus:ring-blue-500',
-                variant === 'warning' && 'focus:ring-yellow-500'
+                'inline-flex rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent-500',
+                styles.text
               )}
             >
               <X className="h-4 w-4" />

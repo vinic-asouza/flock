@@ -132,7 +132,7 @@ function RadioSimNao({
 }) {
   return (
     <div className="space-y-2" role="radiogroup" aria-label={label}>
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: true, l: 'Sim' }, { v: false, l: 'Não' }].map(({ v, l }) => (
           <label key={l} className="flex items-center gap-2 cursor-pointer min-h-11">
@@ -143,9 +143,9 @@ function RadioSimNao({
               checked={value === v}
               onChange={() => onChange(v)}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -220,7 +220,7 @@ export function EcclesiasticalQuestionnaire<T extends FieldValues>({
 
         {isBaptized && (
           <div className="pl-4 border-l-2 border-primary/30 space-y-3">
-            <p className="text-sm font-medium text-gray-700">Selecione uma opção:</p>
+            <p className="text-sm font-medium text-brand-700">Selecione uma opção:</p>
             {BAPTISM_TYPE_OPTIONS.map(({ value, label }) => (
               <label key={value} className="flex items-start gap-3 cursor-pointer group min-h-11">
                 <input
@@ -234,9 +234,9 @@ export function EcclesiasticalQuestionnaire<T extends FieldValues>({
                     setValue('previous_church_active' as Path<T>, undefined as T[Path<T>]);
                   }}
                   disabled={isLoading}
-                  className="mt-0.5 h-4 w-4 text-primary focus:ring-primary border-gray-300 flex-shrink-0"
+                  className="mt-0.5 h-4 w-4 text-primary focus:ring-accent-500 border-primary/15 flex-shrink-0"
                 />
-                <span className="text-sm text-gray-700 group-hover:text-gray-900">{label}</span>
+                <span className="text-sm text-brand-700 group-hover:text-foreground">{label}</span>
               </label>
             ))}
 
@@ -278,12 +278,12 @@ export function EcclesiasticalQuestionnaire<T extends FieldValues>({
       )}
 
       <div>
-        <label htmlFor="reason_joining" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="reason_joining" className="block text-sm font-medium text-brand-700 mb-1">
           Descreva o(s) motivo(s) de ter decidido tornar-se membro de nossa Igreja
         </label>
         <textarea
           id="reason_joining"
-          className="w-full border border-gray-300 rounded-md px-3 py-2 text-[16px] md:text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+          className="w-full border border-primary/15 rounded-lg px-3 py-2 text-[16px] md:text-sm text-foreground placeholder:text-brand-500 focus:outline-none focus:ring-2 focus:ring-accent-500/25 focus:border-accent-500 resize-none"
           rows={3}
           placeholder="Escreva aqui..."
           disabled={isLoading}
@@ -330,12 +330,12 @@ export function EcclesiasticalQuestionnaire<T extends FieldValues>({
         />
         {weeklyActivities && (
           <div className="pl-4 border-l-2 border-primary/30">
-            <label htmlFor="weekly_activities_which" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="weekly_activities_which" className="block text-sm font-medium text-brand-700 mb-1">
               Quais atividades?
             </label>
             <textarea
               id="weekly_activities_which"
-              className="w-full border border-gray-300 rounded-md px-3 py-2 text-[16px] md:text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+              className="w-full border border-primary/15 rounded-lg px-3 py-2 text-[16px] md:text-sm text-foreground placeholder:text-brand-500 focus:outline-none focus:ring-2 focus:ring-accent-500/25 focus:border-accent-500 resize-none"
               rows={2}
               placeholder="Descreva as atividades..."
               disabled={isLoading}

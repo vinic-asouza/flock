@@ -182,10 +182,10 @@ export function Select({
     <div
       ref={dropdownRef}
       style={dropdownStyle}
-      className="bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-hidden"
+      className="bg-white border border-primary/15 rounded-lg shadow-sm max-h-60 overflow-hidden"
     >
       {searchable && (
-        <div className="p-2 border-b border-gray-200">
+        <div className="p-2 border-b border-primary/10">
           <input
             ref={searchInputRef}
             type="text"
@@ -203,7 +203,7 @@ export function Select({
                 setFocusedIndex(-1);
               }
             }}
-            className="w-full px-2 py-1 text-[15px] text-[#222] border border-gray-200 rounded-md focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none"
+            className="w-full px-2 py-1 text-[15px] text-foreground placeholder:text-brand-500 border border-primary/15 rounded-lg focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           />
         </div>
@@ -220,15 +220,15 @@ export function Select({
               key={option.value}
               type="button"
               onClick={() => handleOptionClick(option.value)}
-              className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-gray-50 transition-colors ${
-                value === option.value ? 'bg-blue-50 text-blue-700' : 'text-gray-900'
+              className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-accent-50 transition-colors ${
+                value === option.value ? 'bg-accent-50 text-accent-600' : 'text-foreground'
               } ${
-                focusedIndex === index ? 'bg-gray-100' : ''
+                focusedIndex === index ? 'bg-accent-50' : ''
               }`}
             >
               <div className="flex items-center gap-2">
                 {value === option.value && (
-                  <Check size={14} className="text-blue-600 flex-shrink-0" />
+                  <Check size={14} className="text-accent-600 flex-shrink-0" />
                 )}
                 <span className="truncate">{option.label}</span>
               </div>
@@ -252,7 +252,7 @@ export function Select({
   return (
     <div className={`relative space-y-2 ${className}`} ref={selectRef}>
       {label && (
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-brand-700">
           {label}
         </label>
       )}
@@ -263,13 +263,13 @@ export function Select({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        className={`w-full flex items-center justify-between px-3 py-2 text-[15px] text-[#222] border border-gray-300 rounded-md bg-white hover:bg-gray-50 focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none transition-colors ${
+        className={`w-full flex items-center justify-between px-3 py-2 text-[15px] text-foreground border border-primary/15 rounded-lg bg-white hover:bg-accent-50 focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none transition-colors ${
           disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         } ${
-          error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''
+          error ? 'border-danger focus:border-danger focus:ring-danger/20' : ''
         }`}
       >
-        <span className={selectedOption ? 'text-[#222] truncate' : 'text-[#888] truncate'}>
+        <span className={selectedOption ? 'text-foreground truncate' : 'text-brand-500 truncate'}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
@@ -281,10 +281,10 @@ export function Select({
       {dropdown}
 
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p className="text-sm text-danger">{error}</p>
       )}
       {helperText && !error && (
-        <p className="text-sm text-gray-500">{helperText}</p>
+        <p className="text-sm text-muted">{helperText}</p>
       )}
     </div>
   );

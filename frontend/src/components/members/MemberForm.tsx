@@ -118,7 +118,7 @@ const calcularIdade = (birth: string): number | null => {
 function RadioSimNao({ label, value, onChange, disabled }: { label: string; value?: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: true, l: 'Sim' }, { v: false, l: 'Não' }].map(({ v, l }) => (
           <label key={l} className="flex items-center gap-2 cursor-pointer">
@@ -127,9 +127,9 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
               checked={value === v}
               onChange={() => onChange(v)}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -140,7 +140,7 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
 function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: string; value?: 'sim' | 'nao' | 'falecido'; onChange: (v: 'sim' | 'nao' | 'falecido') => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: 'sim', l: 'Sim' }, { v: 'nao', l: 'Não' }, { v: 'falecido', l: 'Falecido(a)' }].map(({ v, l }) => (
           <label key={v} className="flex items-center gap-2 cursor-pointer">
@@ -149,9 +149,9 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
               checked={value === v}
               onChange={() => onChange(v as 'sim' | 'nao' | 'falecido')}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -566,7 +566,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -687,7 +687,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── FAMÍLIA ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Família
         </h3>
 
@@ -721,8 +721,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           />
         </div>
 
-        <div className="flex items-center justify-between border-b border-gray-200 pb-2 pt-2">
-          <h4 className="text-base font-medium text-gray-900">Filhos</h4>
+        <div className="flex items-center justify-between border-b border-primary/10 pb-2 pt-2">
+          <h4 className="text-base font-medium text-foreground">Filhos</h4>
           <Button
             type="button"
             variant="secondary"
@@ -735,13 +735,13 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         </div>
 
         {children.length === 0 ? (
-          <p className="text-sm text-gray-500">Nenhum filho adicionado</p>
+          <p className="text-sm text-muted">Nenhum filho adicionado</p>
         ) : (
           <div className="space-y-4">
             {children.map((child, index) => (
-              <div key={index} className="p-4 border border-gray-200 rounded-lg space-y-4">
+              <div key={index} className="p-4 border border-primary/10 rounded-lg space-y-4">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-gray-700">Filho {index + 1}</h4>
+                  <h4 className="text-sm font-medium text-brand-700">Filho {index + 1}</h4>
                   <Button
                     type="button"
                     variant="ghost"
@@ -798,7 +798,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                     {child.birth && (() => {
                       const iso = formatDateToISO(child.birth);
                       const age = iso ? calcularIdade(iso) : null;
-                      return age !== null ? <p className="text-xs text-gray-500 mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
+                      return age !== null ? <p className="text-xs text-muted mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
                     })()}
                   </div>
                   <div className="md:col-span-1">
@@ -823,11 +823,11 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── CONTATO E ENDEREÇO ─── */}
       <div className="space-y-4" ref={contactSectionRef}>
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Contato e Endereço
         </h3>
         {mode === 'create' && (
-          <p className="text-sm text-gray-600">Informe ao menos um contato.</p>
+          <p className="text-sm text-muted">Informe ao menos um contato.</p>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -869,7 +869,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
               disabled={isLoading}
               checked={Boolean(watch('minor_without_own_contact'))}
               onChange={(event) => {
@@ -878,19 +878,19 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               }}
             />
             <span>
-              <span className="block text-sm font-medium text-gray-900">Menor de 18 anos sem contato próprio</span>
-              <span className="block text-sm text-gray-500">Dispensa telefone, WhatsApp e e-mail neste cadastro.</span>
+              <span className="block text-sm font-medium text-foreground">Menor de 18 anos sem contato próprio</span>
+              <span className="block text-sm text-muted">Dispensa telefone, WhatsApp e e-mail neste cadastro.</span>
             </span>
           </label>
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
               disabled={isLoading}
               checked={Boolean(watch('communication_consent'))}
               onChange={(event) => setValue('communication_consent', event.target.checked)}
             />
-            <span className="text-sm text-gray-900">A igreja obteve consentimento para entrar em contato com esta pessoa.</span>
+            <span className="text-sm text-foreground">A igreja obteve consentimento para entrar em contato com esta pessoa.</span>
           </label>
           {contactError && (
             <Alert variant="error" message={contactError} />
@@ -968,12 +968,12 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── INFORMAÇÕES DE RECEBIMENTO ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações de Recebimento
         </h3>
 
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-md space-y-1">
-          <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+        <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg space-y-1">
+          <ul className="text-sm text-accent-600 space-y-1 list-disc list-inside">
             <li>Informe a forma e a data de recebimento na igreja.</li>
             <li>Para <strong>crianças</strong> sem profissão de fé, selecione a opção abaixo.</li>
           </ul>
@@ -984,12 +984,12 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             <input
               type="checkbox"
               id="isInfantMember"
-              className="rounded border-gray-300 text-primary focus:ring-primary/20"
+              className="rounded border-primary/15 text-primary focus:ring-accent-500/25"
               disabled={isLoading}
               checked={isInfantMember}
               onChange={(e) => { setIsInfantMember(e.target.checked); setValue('admission', ''); }}
             />
-            <label htmlFor="isInfantMember" className="text-sm font-medium text-gray-700">
+            <label htmlFor="isInfantMember" className="text-sm font-medium text-brand-700">
               Membro Infantil (Criança / Sem Profissão de Fé)
             </label>
           </div>
@@ -1027,8 +1027,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             />
           </div>
 
-          <div className="col-span-full p-4 bg-blue-50 border border-blue-200 rounded-md min-w-0">
-            <p className="text-sm text-blue-800 break-words">
+          <div className="col-span-full p-4 bg-accent-50 border border-accent-500/20 rounded-lg min-w-0">
+            <p className="text-sm text-accent-600 break-words">
               Informe a <strong>congregação</strong> a qual o membro pertence.
             </p>
           </div>
@@ -1058,7 +1058,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               <button
                 type="button"
                 onClick={() => { void reloadFilters(); }}
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-900"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary/10 bg-white px-4 text-sm font-medium text-foreground"
               >
                 Tentar novamente
               </button>
@@ -1068,15 +1068,15 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
         {/* Ministérios */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Ministérios</label>
-          <div className="border border-gray-300 rounded-md p-3 bg-gray-50 max-h-80 overflow-y-auto">
+          <label className="block text-sm font-medium text-brand-700 mb-2">Ministérios</label>
+          <div className="border border-primary/15 rounded-lg p-3 bg-canvas max-h-80 overflow-y-auto">
             {loadingGroups ? (
               <div className="flex items-center justify-center py-8">
-                <p className="text-sm text-gray-500">Carregando ministérios...</p>
+                <p className="text-sm text-muted">Carregando ministérios...</p>
               </div>
             ) : availableGroups.length === 0 ? (
               <div className="flex items-center justify-center py-8">
-                <p className="text-sm text-gray-500">Nenhum ministério disponível para esta congregação</p>
+                <p className="text-sm text-muted">Nenhum ministério disponível para esta congregação</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1085,20 +1085,20 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                   return (
                     <label
                       key={group.id}
-                      className={`relative flex items-start gap-2 p-3 border rounded-md cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`relative flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-primary/10 bg-white hover:border-primary/15 hover:shadow-sm'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={(e) => setSelectedGroups(e.target.checked ? [...selectedGroups, group.id] : selectedGroups.filter(id => id !== group.id))}
                         disabled={isLoading}
-                        className="mt-0.5 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded flex-shrink-0"
+                        className="mt-0.5 h-4 w-4 text-primary focus:ring-accent-500 border-primary/15 rounded flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         {group.congregations && (
-                          <span className="text-sm text-gray-500 block truncate">{getCongregationDisplayName(group.congregations)}</span>
+                          <span className="text-sm text-muted block truncate">{getCongregationDisplayName(group.congregations)}</span>
                         )}
-                        <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{group.name}</span>
+                        <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>{group.name}</span>
                       </div>
                     </label>
                   );
@@ -1153,13 +1153,13 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* Erro de API ou validação do formulário */}
       {(error || validationSummary) && (
-        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-md" role="alert">
+        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-lg" role="alert">
           <p className="text-sm font-medium text-red-600">{error || validationSummary}</p>
         </div>
       )}
 
       {/* Botões */}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-gray-200">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-primary/10">
         <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
         <Button type="submit" isLoading={isLoading} className="min-h-11 w-full sm:w-auto">
           {mode === 'create' ? 'Criar Membro' : 'Salvar Alterações'}

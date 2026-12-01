@@ -47,7 +47,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
   const idade = calculateAge(member.birth);
   const situation = resolveMemberSituation(member.situation, member.active);
   return (
-    <div className={`flex flex-col gap-0.5 sm:gap-1 border border-gray-200 rounded-lg px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
+    <div className={`flex flex-col gap-0.5 sm:gap-1 border border-primary/10 rounded-xl px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
       <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
         <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
         <div className="flex-1 min-w-0">
@@ -56,8 +56,8 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
             title={formatMemberName(member.name)}
             badges={[
               <StatusBadge key="status" variant={memberSituationBadgeVariant(situation)} label={memberSituationLabel(situation)} size="sm" />,
-              <span key="congregation" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 max-w-full">
-                <Church size={12} className="text-gray-600 shrink-0" />
+              <span key="congregation" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700 max-w-full">
+                <Church size={12} className="text-muted shrink-0" />
                 <span className="truncate">{getCongregationDisplayName(member.congregation) || '—'}</span>
               </span>,
               ...(member.groups && member.groups.length > 0
@@ -88,7 +88,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
             ]}
           />
           {/* Mobile: só contato (WhatsApp > telefone). Desktop: idade + contatos completos */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-gray-600 mt-0.5 sm:mt-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-muted mt-0.5 sm:mt-0">
             <span className="hidden md:inline">{idade !== null ? `${idade} Anos` : '-'}</span>
             <ContactLinks
               whatsapp={member.whatsapp}
@@ -110,7 +110,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
           type="button"
           title="Visualizar"
           onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors"
+          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
         >
           <Eye size={18} />
         </button>
@@ -120,7 +120,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}
             disabled={readOnly}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Edit size={18} />
           </button>
@@ -130,7 +130,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
           title={readOnly ? READER_TOOLTIP : 'Alterar situação'}
           onClick={onChangeSituation}
           disabled={readOnly}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-blue-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-accent-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <RefreshCw size={18} />
         </button>

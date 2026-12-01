@@ -369,7 +369,7 @@ export default function AuditLogs() {
         log.changes_after?.exportedRows ??
         null;
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           {log.action === 'export'
             ? 'Exportação de lista de membros'
             : 'Importação de lista de membros'}
@@ -383,7 +383,7 @@ export default function AuditLogs() {
     if (log.changes_after?.event === 'cancellation_scheduled') {
       const endDate = log.changes_after.subscription_end_date;
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           Cancelamento agendado
           {typeof endDate === 'string' && endDate
             ? ` até ${formatDate(endDate)}.`
@@ -393,12 +393,12 @@ export default function AuditLogs() {
     }
 
     if (log.changes_after?.event === 'subscription_renewed') {
-      return <p className="text-sm text-gray-700">Assinatura renovada. O cancelamento agendado foi desfeito.</p>;
+      return <p className="text-sm text-brand-700">Assinatura renovada. O cancelamento agendado foi desfeito.</p>;
     }
 
     if (log.changes_after?.event === 'plan_changed') {
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           Plano {String(log.changes_after.old_plan ?? '—')} → {String(log.changes_after.new_plan ?? '—')}.
         </p>
       );
@@ -406,14 +406,14 @@ export default function AuditLogs() {
 
     if (log.changes_after?.event === 'payment_recovered') {
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           Pagamento confirmado. A assinatura voltou de pagamento atrasado para ativa.
         </p>
       );
     }
 
     if (log.changes_after?.event === 'public_registration') {
-      return <p className="text-sm text-gray-700">Membro cadastrado pelo link público.</p>;
+      return <p className="text-sm text-brand-700">Membro cadastrado pelo link público.</p>;
     }
 
     if (realAction === 'create') {
@@ -426,14 +426,14 @@ export default function AuditLogs() {
         : [];
 
       if (entries.length === 0) {
-        return <p className="text-sm text-gray-500">Registro criado.</p>;
+        return <p className="text-sm text-muted">Registro criado.</p>;
       }
 
       return (
-        <ul className="space-y-1 text-sm text-gray-700">
+        <ul className="space-y-1 text-sm text-brand-700">
           {entries.map(({ field, value }) => (
             <li key={field}>
-              <span className="font-medium text-gray-800">{formatFieldName(field)}:</span>{' '}
+              <span className="font-medium text-foreground">{formatFieldName(field)}:</span>{' '}
               {formatFieldValue(value, field)}
             </li>
           ))}
@@ -445,7 +445,7 @@ export default function AuditLogs() {
       const before = log.changes_before;
       const name = before?.name ?? before?.title ?? before?.email;
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           Registro removido
           {name ? (
             <>
@@ -460,7 +460,7 @@ export default function AuditLogs() {
 
     if (realAction === 'activate' || realAction === 'deactivate') {
       return (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-brand-700">
           Status:{' '}
           <span className="font-medium">
             {realAction === 'activate' ? 'Ativo' : 'Inativo'}
@@ -471,19 +471,19 @@ export default function AuditLogs() {
 
     const changedFields = getChangedFields(log);
     if (changedFields.length === 0) {
-      return <p className="text-sm text-gray-500">Nenhuma alteração nos campos principais.</p>;
+      return <p className="text-sm text-muted">Nenhuma alteração nos campos principais.</p>;
     }
 
     return (
       <ul className="space-y-2">
         {changedFields.map((change) => (
-          <li key={change.field} className="text-sm text-gray-700">
-            <span className="font-medium text-gray-800">{formatFieldName(change.field)}:</span>{' '}
-            <span className="text-gray-500 line-through">
+          <li key={change.field} className="text-sm text-brand-700">
+            <span className="font-medium text-foreground">{formatFieldName(change.field)}:</span>{' '}
+            <span className="text-muted line-through">
               {formatFieldValue(change.before, change.field)}
             </span>
-            <span className="mx-1.5 text-gray-400">→</span>
-            <span className="font-medium text-gray-900">
+            <span className="mx-1.5 text-brand-500">→</span>
+            <span className="font-medium text-foreground">
               {formatFieldValue(change.after, change.field)}
             </span>
           </li>
@@ -499,14 +499,14 @@ export default function AuditLogs() {
   return (
     <Card>
       <div className="mb-4">
-        <h2 className="text-lg font-semibold text-gray-900">Histórico de atividades</h2>
-        <p className="mt-1 text-sm text-gray-500">
+        <h2 className="text-lg font-semibold text-foreground">Histórico de atividades</h2>
+        <p className="mt-1 text-sm text-muted">
           Acompanhe o que foi alterado e quem realizou cada ação.
         </p>
       </div>
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Filter className="hidden h-4 w-4 shrink-0 text-gray-400 sm:block" />
+        <Filter className="hidden h-4 w-4 shrink-0 text-brand-500 sm:block" />
         <Select
           value={filters.entity}
           onChange={(value) => handleFilterChange('entity', value)}
@@ -526,13 +526,13 @@ export default function AuditLogs() {
       {loading ? (
         <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 border-t border-gray-100 py-10">
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="text-sm text-gray-600">Carregando atividades...</span>
+          <span className="text-sm text-muted">Carregando atividades...</span>
         </div>
       ) : error ? (
         <div className="flex flex-col items-center gap-3 border-t border-gray-100 py-8 text-center">
           <AlertCircle className="h-10 w-10 text-red-500" />
           <div className="text-sm font-medium text-red-600">Erro ao carregar atividades</div>
-          <p className="max-w-md text-sm text-gray-500">{error}</p>
+          <p className="max-w-md text-sm text-muted">{error}</p>
           <Button
             onClick={() => fetchLogs(pagination.page || 1)}
             variant="secondary"
@@ -545,10 +545,10 @@ export default function AuditLogs() {
       ) : logs.length === 0 ? (
         <div className="border-t border-gray-100 py-10 text-center">
           <FileText className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm text-gray-500">Nenhuma atividade encontrada</p>
+          <p className="text-sm text-muted">Nenhuma atividade encontrada</p>
         </div>
       ) : (
-        <ul className="divide-y divide-gray-100 border-t border-gray-100">
+        <ul className="divide-y divide-primary/10 border-t border-gray-100">
           {logs.map((log) => {
             const isExpanded = expandedLogs.has(log.id);
             const preview = getChangedFieldsPreview(log);
@@ -563,17 +563,17 @@ export default function AuditLogs() {
               <li key={log.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-medium text-gray-900">
+                    <p className="break-words text-sm font-medium text-foreground">
                       {getSummaryLine(log)}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <span className="inline-flex min-w-0 items-center gap-1">
                         <User className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{getActorLabel(log)}</span>
                       </span>
                       <span>{formatDateTime(log.created_at)}</span>
                       {preview && !isExpanded && (
-                        <span className="text-gray-400">Alterou: {preview}</span>
+                        <span className="text-brand-500">Alterou: {preview}</span>
                       )}
                     </div>
                   </div>
@@ -599,7 +599,7 @@ export default function AuditLogs() {
                 </div>
 
                 {isExpanded && (
-                  <div className="mt-2 rounded-md bg-gray-50 px-3 py-2">
+                  <div className="mt-2 rounded-lg bg-canvas px-3 py-2">
                     {renderExpandedDetails(log)}
                   </div>
                 )}
@@ -611,7 +611,7 @@ export default function AuditLogs() {
 
       {pagination.totalPages > 1 && (
         <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted">
             {loading
               ? 'Carregando...'
               : `${rangeStart}–${rangeEnd} de ${pagination.total}`}
@@ -627,7 +627,7 @@ export default function AuditLogs() {
               <ChevronLeft className="h-4 w-4" />
               Anterior
             </Button>
-            <span className="inline-flex shrink-0 items-center gap-1 px-1 text-xs text-gray-500">
+            <span className="inline-flex shrink-0 items-center gap-1 px-1 text-xs text-muted">
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {pagination.page}/{pagination.totalPages}
             </span>

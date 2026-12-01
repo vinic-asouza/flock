@@ -78,13 +78,13 @@ export function GroupActiveFiltersChips({
       {activeChips.map(chip => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700"
+          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700"
         >
           {chip.label}
           <button
             type="button"
             onClick={() => onRemoveFilter(chip.key)}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-brand-500 hover:text-muted transition-colors"
           >
             <X size={14} />
           </button>
@@ -92,12 +92,12 @@ export function GroupActiveFiltersChips({
       ))}
 
       {hasActiveSorting && sortingLabel && onRemoveSorting && (
-        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700">
+        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700">
           Ordenação: {sortingLabel}
           <button
             type="button"
             onClick={onRemoveSorting}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-brand-500 hover:text-muted transition-colors"
           >
             <X size={14} />
           </button>
@@ -107,7 +107,7 @@ export function GroupActiveFiltersChips({
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-primary transition-colors"
+        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-primary transition-colors"
       >
         <RefreshCcw size={14} />
         Limpar filtros

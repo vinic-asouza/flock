@@ -10,6 +10,7 @@ import { EditCongregationModal } from '@/components/congregations/EditCongregati
 import { DeleteCongregationModal } from '@/components/congregations/DeleteCongregationModal';
 import { ExportCongregationMembersModal } from '@/components/congregations/ExportCongregationMembersModal';
 import { Button } from '@/components/ui/Button';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import apiService, { formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
@@ -59,7 +60,7 @@ function CongregationDetailContent() {
           backLabel="Voltar às congregações"
           title="Congregação"
         />
-        <p className="text-sm text-gray-600">Não foi possível carregar esta congregação.</p>
+        <p className="text-sm text-muted">Não foi possível carregar esta congregação.</p>
       </div>
     );
   }
@@ -74,9 +75,7 @@ function CongregationDetailContent() {
         title={congregation ? getCongregationDisplayName(congregation) : 'Congregação'}
         badge={
           congregation?.is_primary ? (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-              Principal
-            </span>
+            <StatusBadge variant="info" label="Principal" size="sm" />
           ) : null
         }
         subtitle={
@@ -131,7 +130,7 @@ function CongregationDetailContent() {
       />
 
       {loading || !congregation ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>
@@ -193,7 +192,7 @@ export default function CongregationDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
+        <div className="flex items-center justify-center py-16 text-muted">
           <Loader2 className="mr-2 h-6 w-6 animate-spin" />
           Carregando…
         </div>

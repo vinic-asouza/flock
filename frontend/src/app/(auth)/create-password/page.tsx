@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -59,8 +60,8 @@ export default function CreatePasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Email enviado!</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Email enviado!</h1>
+          <p className="mt-2 text-muted">
             Se existir uma conta com este email, você receberá instruções para definir sua senha.
           </p>
         </div>
@@ -79,20 +80,19 @@ export default function CreatePasswordPage() {
   return (
     <div className="space-y-8">
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Definir senha de acesso</h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="text-3xl font-semibold tracking-tight text-primary">Definir senha de acesso</h1>
+        <p className="mt-2 text-muted">
           Você foi convidado(a) para acessar o Flock. Informe seu email para receber um link e criar sua senha.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm font-medium text-red-600">{error}</p>
-            {errorDetails && (
-              <p className="text-sm text-red-500 mt-1">{errorDetails}</p>
-            )}
-          </div>
+          <Alert
+            variant="error"
+            title={errorDetails ? error : undefined}
+            message={errorDetails || error}
+          />
         )}
 
         <Input
@@ -114,7 +114,7 @@ export default function CreatePasswordPage() {
       </form>
 
       <div className="text-center">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted">
           Já tem uma senha?{' '}
           <Link
             href="/login"

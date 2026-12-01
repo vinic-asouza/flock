@@ -30,7 +30,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         {/* Botão para primeira página */}
         <li>
           <button
-            className="px-3 py-1 rounded-md border text-sm font-medium text-gray-500 hover:bg-gray-100 disabled:opacity-50 flex items-center justify-center"
+            className="px-3 py-1 rounded-lg border border-primary/10 text-sm font-medium text-muted hover:bg-accent-50 disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             onClick={() => onPageChange(1)}
             disabled={page === 1}
             aria-label="Primeira página"
@@ -43,7 +43,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         {/* Botão para página anterior */}
         <li>
           <button
-            className="px-3 py-1 rounded-md border text-sm font-medium text-gray-500 hover:bg-gray-100 disabled:opacity-50 flex items-center justify-center"
+            className="px-3 py-1 rounded-lg border border-primary/10 text-sm font-medium text-muted hover:bg-accent-50 disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
             aria-label="Página anterior"
@@ -57,10 +57,10 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         {getPages().map((p) => (
           <li key={p}>
             <button
-              className={`px-3 py-1 rounded-md border text-sm font-medium transition-colors ${
+              className={`px-3 py-1 rounded-lg border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
                 p === page
                   ? 'bg-primary text-white border-primary'
-                  : 'text-gray-700 hover:bg-gray-100 border-gray-200'
+                  : 'text-foreground hover:bg-accent-50 border-primary/10'
               }`}
               onClick={() => onPageChange(p)}
               aria-current={p === page ? 'page' : undefined}
@@ -74,7 +74,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         {/* Botão para próxima página */}
         <li>
           <button
-            className="px-3 py-1 rounded-md border text-sm font-medium text-gray-500 hover:bg-gray-100 disabled:opacity-50 flex items-center justify-center"
+            className="px-3 py-1 rounded-lg border border-primary/10 text-sm font-medium text-muted hover:bg-accent-50 disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             onClick={() => onPageChange(page + 1)}
             disabled={page === totalPages}
             aria-label="Próxima página"
@@ -87,7 +87,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         {/* Botão para última página */}
         <li>
           <button
-            className="px-3 py-1 rounded-md border text-sm font-medium text-gray-500 hover:bg-gray-100 disabled:opacity-50 flex items-center justify-center"
+            className="px-3 py-1 rounded-lg border border-primary/10 text-sm font-medium text-muted hover:bg-accent-50 disabled:opacity-50 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             onClick={() => onPageChange(totalPages)}
             disabled={page === totalPages}
             aria-label="Última página"

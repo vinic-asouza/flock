@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
 import { 
   CreditCard, 
@@ -82,7 +84,7 @@ const statusLabels: Record<string, { label: string; color: string; bgColor: stri
   active: { label: 'Ativa', color: 'text-green-700', bgColor: 'bg-green-50' },
   canceled: { label: 'Cancelada', color: 'text-red-700', bgColor: 'bg-red-50' },
   past_due: { label: 'Pagamento Atrasado', color: 'text-yellow-700', bgColor: 'bg-yellow-50' },
-  trialing: { label: 'Período de Teste', color: 'text-blue-700', bgColor: 'bg-blue-50' },
+  trialing: { label: 'Período de Teste', color: 'text-accent-600', bgColor: 'bg-accent-50' },
   incomplete: { label: 'Incompleta', color: 'text-orange-700', bgColor: 'bg-orange-50' },
   incomplete_expired: { label: 'Incompleta Expirada', color: 'text-red-700', bgColor: 'bg-red-50' },
   unpaid: { label: 'Não Paga', color: 'text-red-700', bgColor: 'bg-red-50' },
@@ -516,8 +518,8 @@ export function PaymentManagement() {
     <div className="min-w-0 space-y-6 overflow-x-hidden">
       {/* Header */}
       <div className="min-w-0">
-        <h2 className="text-xl font-semibold text-gray-900 break-words">Gerenciamento de Plano</h2>
-        <p className="mt-1 text-sm text-gray-500">
+        <h2 className="text-xl font-semibold text-foreground break-words">Gerenciamento de Plano</h2>
+        <p className="mt-1 text-sm text-muted">
           Gerencie seu plano, assinatura e pagamentos.
         </p>
       </div>
@@ -616,13 +618,13 @@ export function PaymentManagement() {
         <>
           {/* Seção para assinatura expirada */}
           {isSubscriptionExpired() ? (
-            <div className="bg-white rounded-lg border border-red-200 p-4 sm:p-6 space-y-6 min-w-0">
+            <Card className="space-y-6 border-red-200 sm:p-6 min-w-0">
               <div className="text-center py-6">
                 <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                <h3 className="text-xl font-semibold text-foreground mb-2">
                   Assinatura Expirada
                 </h3>
-                <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
+                <p className="text-sm text-muted mb-6 max-w-md mx-auto">
                   Sua assinatura foi cancelada e já expirou. Agora você está usando o plano gratuito (Limite de 100 membros). Reative a assinatura para voltar ao plano pago.
                 </p>
                 <div className="mb-6 text-left max-w-md mx-auto">
@@ -635,17 +637,17 @@ export function PaymentManagement() {
                   />
                 </div>
                 {planType && (planType === '200' || planType === '500' || planType === '800') && (
-                  <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-                    <p className="text-sm text-gray-700 mb-2">
+                  <div className="mb-6 p-4 bg-canvas rounded-lg">
+                    <p className="text-sm text-brand-700 mb-2">
                       <strong>Último plano utilizado:</strong>
                     </p>
-                    <p className="text-lg font-semibold text-gray-900 break-words">
+                    <p className="text-lg font-semibold text-foreground break-words">
                       {planNamesState[planType] || planType}
                     </p>
                     {planPricesState[planType] && (
-                      <p className="text-sm text-gray-600 mt-0.5">
+                      <p className="text-sm text-muted mt-0.5">
                         {planPricesState[planType]}
-                        <span className="text-gray-500">/mês</span>
+                        <span className="text-muted">/mês</span>
                       </p>
                     )}
                   </div>
@@ -660,16 +662,16 @@ export function PaymentManagement() {
                     Reativar Assinatura
                   </Button>
                 </div>
-                <p className="text-xs text-gray-500 mt-4">
+                <p className="text-xs text-muted mt-4">
                   Você será redirecionado para a página de checkout onde poderá escolher um plano e realizar o pagamento.
                 </p>
               </div>
-            </div>
+            </Card>
           ) : (
-            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-6 min-w-0">
+            <Card className="space-y-6 sm:p-6 min-w-0">
               {/* Status */}
               <div>
-            <h3 className="text-sm font-medium text-gray-700 mb-3">Status da Assinatura</h3>
+            <h3 className="text-sm font-medium text-brand-700 mb-3">Status da Assinatura</h3>
             {(() => {
               // Verificar se há data de encerramento no futuro (assinatura cancelada mas ainda ativa)
               const hasFutureEndDate = subscriptionEndDate && (() => {
@@ -699,7 +701,7 @@ export function PaymentManagement() {
                 );
               }
 
-              return <span className="text-sm text-gray-500">Status não disponível</span>;
+              return <span className="text-sm text-muted">Status não disponível</span>;
             })()}
 
             {paymentConfirmationUrl && (
@@ -751,17 +753,17 @@ export function PaymentManagement() {
           {planType && (
             <div className="min-w-0 space-y-3">
               <div>
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Plano Atual</h3>
+                <h3 className="text-sm font-medium text-brand-700 mb-2">Plano Atual</h3>
                 <div className="flex items-start gap-2 min-w-0">
-                  <Package className="w-5 h-5 text-gray-400 mt-0.5 shrink-0" />
+                  <Package className="w-5 h-5 text-brand-500 mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-lg font-semibold text-gray-900 break-words">
+                    <p className="text-lg font-semibold text-foreground break-words">
                       {planNamesState[planType] || planType}
                     </p>
                     {planPricesState[planType] && (
-                      <p className="text-sm text-gray-600 mt-0.5">
+                      <p className="text-sm text-muted mt-0.5">
                         {planPricesState[planType]}
-                        {planType && planType !== '100' && <span className="text-gray-500">/mês</span>}
+                        {planType && planType !== '100' && <span className="text-muted">/mês</span>}
                       </p>
                     )}
                   </div>
@@ -783,10 +785,10 @@ export function PaymentManagement() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {subscriptionStartDate && (
               <div>
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Data de Início</h3>
+                <h3 className="text-sm font-medium text-brand-700 mb-2">Data de Início</h3>
                 <div className="flex items-center">
-                  <Calendar className="w-5 h-5 text-gray-400 mr-2" />
-                  <span className="text-sm text-gray-900">
+                  <Calendar className="w-5 h-5 text-brand-500 mr-2" />
+                  <span className="text-sm text-foreground">
                     {formatDate(subscriptionStartDate)}
                   </span>
                 </div>
@@ -796,7 +798,7 @@ export function PaymentManagement() {
           </div>
 
           {/* Botões de Ação */}
-          <div className="pt-4 border-t border-gray-200 space-y-3">
+          <div className="pt-4 border-t border-primary/10 space-y-3">
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
                 onClick={handleManageSubscription}
@@ -852,7 +854,7 @@ export function PaymentManagement() {
                 )}
               </Button>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               <strong>Gerenciar Assinatura:</strong> Acesse o portal do Stripe para atualizar método de pagamento, cancelar ou alterar plano.
               {!subscriptionEndDate && (
                 <>
@@ -864,11 +866,11 @@ export function PaymentManagement() {
               <strong>Sincronizar:</strong> Atualize os dados da assinatura diretamente do Stripe (útil se o webhook não processou corretamente).
             </p>
           </div>
-        </div>
+        </Card>
           )}
         </>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 min-w-0 space-y-4">
+        <Card className="space-y-4 sm:p-6 min-w-0">
           <MemberQuotaUsage
             canManagePlan={canManagePlan}
             variant="settings"
@@ -877,11 +879,11 @@ export function PaymentManagement() {
             }
           />
           <div className="text-center py-8">
-            <CreditCard className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            <CreditCard className="w-12 h-12 text-brand-500 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-foreground mb-2">
               Nenhuma Assinatura Ativa
             </h3>
-            <p className="text-sm text-gray-500 mb-6">
+            <p className="text-sm text-muted mb-6">
               {showFreePlanEmptyState
                 ? 'Você está usando o plano gratuito (Limite de 100 membros). Faça uma assinatura para ativar um dos planos pagos.'
                 : 'Não foi encontrada uma assinatura ativa no sistema. Se você acabou de fazer o pagamento, tente sincronizar.'}
@@ -919,15 +921,15 @@ export function PaymentManagement() {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Histórico de assinatura (admin/owner) */}
       {canManagePlan && (
-        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 min-w-0">
+        <Card className="sm:p-6 min-w-0">
           <div className="flex flex-col gap-1 mb-4 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="text-sm font-medium text-gray-700">Histórico de assinatura</h3>
-            <span className="text-xs text-gray-500">Criações, alterações de plano, cancelamentos, renovações e pagamentos confirmados</span>
+            <h3 className="text-sm font-medium text-brand-700">Histórico de assinatura</h3>
+            <span className="text-xs text-muted">Criações, alterações de plano, cancelamentos, renovações e pagamentos confirmados</span>
           </div>
 
           {isLoadingEvents ? (
@@ -937,17 +939,17 @@ export function PaymentManagement() {
           ) : eventsError ? (
             <p className="text-sm text-amber-700">{eventsError}</p>
           ) : subscriptionEvents.length === 0 ? (
-            <p className="text-sm text-gray-500">Nenhum evento registrado ainda.</p>
+            <p className="text-sm text-muted">Nenhum evento registrado ainda.</p>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-primary/10">
               {subscriptionEvents.map((evt) => (
                 <li key={evt.id} className="py-3 first:pt-0 last:pb-0 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 min-w-0">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 break-words">
+                      <p className="text-sm font-medium text-foreground break-words">
                         {eventTypeLabels[evt.event_type] ?? evt.event_type}
                       </p>
-                      <p className="text-xs text-gray-500 mt-0.5 break-words">
+                      <p className="text-xs text-muted mt-0.5 break-words">
                         {evt.old_plan && evt.new_plan && evt.old_plan !== evt.new_plan
                           ? `Plano ${evt.old_plan} → ${evt.new_plan}`
                           : evt.new_plan
@@ -960,7 +962,7 @@ export function PaymentManagement() {
                           : ''}
                       </p>
                     </div>
-                    <time className="text-xs text-gray-400 shrink-0">
+                    <time className="text-xs text-brand-500 shrink-0">
                       {formatDateTime(evt.created_at) || formatDate(evt.created_at)}
                     </time>
                   </div>
@@ -968,22 +970,14 @@ export function PaymentManagement() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
       )}
 
-      {/* Informações Adicionais */}
-      <div className="bg-blue-50 rounded-lg p-4">
-        <div className="flex items-start">
-          <AlertCircle className="w-5 h-5 text-blue-600 mr-2 flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-blue-800">
-            <p className="font-medium mb-1">Sobre o Portal de Pagamento</p>
-            <p className="text-blue-700">
-              No portal do Stripe você pode atualizar seu método de pagamento, visualizar faturas anteriores, 
-              cancelar ou alterar seu plano. Todas as alterações são processadas de forma segura.
-            </p>
-          </div>
-        </div>
-      </div>
+      <Alert
+        variant="info"
+        title="Sobre o Portal de Pagamento"
+        message="No portal do Stripe você pode atualizar seu método de pagamento, visualizar faturas anteriores, cancelar ou alterar seu plano. Todas as alterações são processadas de forma segura."
+      />
 
       {/* Modal de Troca de Plano */}
       <Modal
@@ -1031,7 +1025,7 @@ export function PaymentManagement() {
         }
       >
         <div className="space-y-4 p-4 sm:p-6">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted">
             Selecione o novo plano para sua assinatura. A alteração será aplicada imediatamente e você será cobrado proporcionalmente.
           </p>
 
@@ -1048,25 +1042,25 @@ export function PaymentManagement() {
                   disabled={isCurrentPlan}
                   className={`w-full min-h-11 p-4 rounded-lg border-2 text-left transition-all ${
                     isCurrentPlan
-                      ? 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-60'
+                      ? 'border-primary/10 bg-canvas cursor-not-allowed opacity-60'
                       : isSelected
                       ? 'border-primary bg-primary/5'
-                      : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                      : 'border-primary/10 hover:border-primary/15 hover:bg-accent-50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3 min-w-0">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 break-words">
+                      <p className="font-semibold text-foreground break-words">
                         {planNamesState[planKey]}
                       </p>
-                      <p className="text-sm text-gray-600 mt-1">
+                      <p className="text-sm text-muted mt-1">
                         {planPricesState[planKey]}
-                        {planKey !== '100' && <span className="text-gray-500"> /mês</span>}
+                        {planKey !== '100' && <span className="text-muted"> /mês</span>}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {isCurrentPlan && (
-                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">Plano Atual</span>
+                        <span className="text-xs text-muted bg-gray-100 px-2 py-1 rounded whitespace-nowrap">Plano Atual</span>
                       )}
                       {isSelected && !isCurrentPlan && (
                         <CheckCircle2 className="w-5 h-5 text-primary" />
@@ -1181,21 +1175,21 @@ export function PaymentManagement() {
 
           <div className="space-y-4">
             {/* Plano Atual */}
-            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 min-w-0">
-              <p className="text-xs text-gray-500 mb-2">Plano Atual</p>
+            <div className="bg-canvas rounded-lg p-4 border border-primary/10 min-w-0">
+              <p className="text-xs text-muted mb-2">Plano Atual</p>
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <p className="font-semibold text-gray-900 break-words">
+                  <p className="font-semibold text-foreground break-words">
                     {planType ? planNamesState[planType] : 'N/A'}
                   </p>
-                  <p className="text-sm text-gray-600 mt-1">
+                  <p className="text-sm text-muted mt-1">
                     {planType ? planPricesState[planType] : 'N/A'}
                     {planType && planType !== '100' && (
-                      <span className="text-gray-500"> /mês</span>
+                      <span className="text-muted"> /mês</span>
                     )}
                   </p>
                 </div>
-                <XCircle className="w-5 h-5 text-gray-400 shrink-0" />
+                <XCircle className="w-5 h-5 text-brand-500 shrink-0" />
               </div>
             </div>
 
@@ -1209,13 +1203,13 @@ export function PaymentManagement() {
               <p className="text-xs text-primary mb-2">Novo Plano</p>
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <p className="font-semibold text-gray-900 break-words">
+                  <p className="font-semibold text-foreground break-words">
                     {selectedPlan ? planNamesState[selectedPlan] : 'N/A'}
                   </p>
-                  <p className="text-sm text-gray-600 mt-1">
+                  <p className="text-sm text-muted mt-1">
                     {selectedPlan ? planPricesState[selectedPlan] : 'N/A'}
                     {selectedPlan && selectedPlan !== '100' && (
-                      <span className="text-gray-500"> /mês</span>
+                      <span className="text-muted"> /mês</span>
                     )}
                   </p>
                 </div>
@@ -1225,8 +1219,8 @@ export function PaymentManagement() {
           </div>
 
           {selectedPlan !== '100' && (
-            <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
-              <p className="text-xs text-blue-800">
+            <div className="bg-accent-50 rounded-lg p-3 border border-accent-500/20">
+              <p className="text-xs text-accent-600">
                 <strong>Como funciona a cobrança:</strong> O Stripe calculará automaticamente o valor proporcional
                 do plano atual e aplicará o novo plano. Você receberá uma fatura ajustada.
               </p>

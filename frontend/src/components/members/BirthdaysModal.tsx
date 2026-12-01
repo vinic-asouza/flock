@@ -63,7 +63,7 @@ function calcularIdade(birth: string): number | null {
 }
 
 const contactLinkClass =
-  'inline-flex items-center gap-1 h-5 px-0.5 cursor-pointer text-[11px] leading-4 text-gray-600 transition-colors';
+  'inline-flex items-center gap-1 h-5 px-0.5 cursor-pointer text-[11px] leading-4 text-muted transition-colors';
 
 function BirthdayCard({
   birthday,
@@ -82,8 +82,8 @@ function BirthdayCard({
     <div
       className={
         highlight
-          ? 'border rounded-md px-2.5 py-1.5 bg-pink-50 border-pink-300'
-          : 'border rounded-md px-2.5 py-1.5 bg-white border-gray-200'
+          ? 'border rounded-lg px-2.5 py-1.5 bg-pink-50 border-pink-300'
+          : 'border rounded-lg px-2.5 py-1.5 bg-white border-primary/10'
       }
     >
       <div className="flex flex-col gap-0.5 min-w-0">
@@ -92,17 +92,17 @@ function BirthdayCard({
             <button
               type="button"
               onClick={() => onOpenMember(birthday.id, birthday.name)}
-              className="font-medium text-gray-900 text-sm uppercase leading-5 rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-w-0 flex-1 truncate"
+              className="font-medium text-foreground text-sm uppercase leading-5 rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 text-left min-w-0 flex-1 truncate"
               title={birthday.name}
             >
               {formatMemberName(birthday.name)}
             </button>
           ) : (
-            <span className="font-medium text-gray-900 text-sm uppercase leading-5 min-w-0 flex-1 truncate" title={birthday.name}>
+            <span className="font-medium text-foreground text-sm uppercase leading-5 min-w-0 flex-1 truncate" title={birthday.name}>
               {formatMemberName(birthday.name)}
             </span>
           )}
-          <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-gray-700 shrink-0 max-w-[9rem] truncate">
+          <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] truncate">
             {getCongregationDisplayName(birthday.congregation) || '—'}
           </span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-pink-100 text-pink-700 shrink-0">
@@ -113,11 +113,11 @@ function BirthdayCard({
         </div>
         {hasDetails && (
           <div className="flex flex-nowrap items-center gap-x-2.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {idade !== null && <span className="text-xs text-gray-500 whitespace-nowrap">{idade} anos</span>}
+            {idade !== null && <span className="text-xs text-muted whitespace-nowrap">{idade} anos</span>}
             {birthday.phone && (
               <a
                 href={`tel:${birthday.phone.replace(/\D/g, '')}`}
-                className={`${contactLinkClass} hover:text-blue-600`}
+                className={`${contactLinkClass} hover:text-accent-600`}
               >
                 <Phone size={11} className="shrink-0" />
                 <span className="truncate max-w-[120px]">{birthday.phone}</span>
@@ -137,7 +137,7 @@ function BirthdayCard({
             {birthday.email && (
               <a
                 href={`mailto:${birthday.email}`}
-                className={`${contactLinkClass} hover:text-blue-600 min-w-0`}
+                className={`${contactLinkClass} hover:text-accent-600 min-w-0`}
               >
                 <Mail size={11} className="shrink-0" />
                 <span className="truncate max-w-[180px]">{birthday.email}</span>
@@ -200,12 +200,12 @@ export function BirthdaysModal({
           </div>
         ) : error ? (
           <div className="text-center py-12">
-            <p className="text-gray-600 mb-4">Não foi possível carregar a lista</p>
+            <p className="text-muted mb-4">Não foi possível carregar a lista</p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-11 px-4 rounded-md text-sm font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-h-11 px-4 rounded-lg text-sm font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               >
                 Tentar
               </button>
@@ -213,14 +213,14 @@ export function BirthdaysModal({
           </div>
         ) : birthdays.length === 0 ? (
           <div className="text-center py-12">
-            <Cake size={48} className="mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600">Nenhum aniversariante em {capitalizedMonthName}</p>
+            <Cake size={48} className="mx-auto text-brand-500 mb-4" />
+            <p className="text-muted">Nenhum aniversariante em {capitalizedMonthName}</p>
           </div>
         ) : (
           <div className="space-y-2">
             {todayBirthdays.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <Cake size={14} className="text-pink-600" />
                   Aniversariantes do dia
                 </h3>
@@ -232,8 +232,8 @@ export function BirthdaysModal({
 
             {otherBirthdays.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
-                  <Cake size={14} className="text-gray-600" />
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Cake size={14} className="text-muted" />
                   Aniversariantes do mês
                 </h3>
                 {otherBirthdays.map((birthday) => (

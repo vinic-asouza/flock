@@ -24,7 +24,7 @@ export function CardHeader({
     <div className={clsx('flex flex-wrap items-center gap-2 mb-1', className)}>
       <span
         className={clsx(
-          'font-semibold text-gray-900 text-sm truncate max-w-xs md:max-w-sm uppercase',
+          'font-semibold text-foreground text-sm truncate max-w-xs md:max-w-sm uppercase',
           titleClassName
         )}
         title={title}

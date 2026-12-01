@@ -47,13 +47,13 @@ export function IntegrationActiveFiltersChips({
       {activeChips.map(chip => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700"
+          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700"
         >
           {chip.label}
           <button
             type="button"
             onClick={() => onRemoveFilter(chip.key)}
-            className="inline-flex items-center justify-center min-h-8 min-w-8 text-gray-400 hover:text-gray-600 transition-colors"
+            className="inline-flex items-center justify-center min-h-8 min-w-8 text-brand-500 hover:text-muted transition-colors"
             aria-label={`Remover filtro ${chip.label}`}
           >
             <X size={14} />
@@ -63,7 +63,7 @@ export function IntegrationActiveFiltersChips({
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 min-h-11 text-xs font-medium text-gray-500 hover:text-primary transition-colors px-1"
+        className="inline-flex items-center gap-1 min-h-11 text-xs font-medium text-muted hover:text-primary transition-colors px-1"
       >
         <RefreshCcw size={14} />
         Limpar filtros

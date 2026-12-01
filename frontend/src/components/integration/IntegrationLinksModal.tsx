@@ -211,7 +211,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
     >
       <div className="flex flex-col min-h-0 p-4 sm:p-6">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
             <p className="text-sm font-medium text-red-600 break-words">{error}</p>
           </div>
         )}
@@ -220,7 +220,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
           <>
             {links.length > 0 && (
               <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:justify-between sm:items-center">
-                <p className="text-sm text-gray-600 flex-1 min-w-0">
+                <p className="text-sm text-muted flex-1 min-w-0">
                   Crie links e compartilhe com a igreja para que pessoas possam se cadastrar no processo de integração utilizando o autocadastro.
                 </p>
                 {!readOnly && (
@@ -238,8 +238,8 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
               </div>
             ) : links.length === 0 ? (
               <div className="text-center py-12">
-                <LinkIcon className="mx-auto text-gray-400 mb-4" size={48} />
-                <p className="text-gray-600 mb-4">Nenhum link de integração criado ainda.</p>
+                <LinkIcon className="mx-auto text-brand-500 mb-4" size={48} />
+                <p className="text-muted mb-4">Nenhum link de integração criado ainda.</p>
                 {!readOnly && (
                 <Button onClick={handleCreate} className="min-h-11">Criar Primeiro Link</Button>
                 )}
@@ -251,19 +251,19 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
                     key={link.id}
                     className={`p-4 border rounded-lg ${
                       !link.is_active || link.is_expired || link.is_limit_reached
-                        ? 'bg-gray-50 border-gray-200'
-                        : 'bg-white border-gray-200'
+                        ? 'bg-canvas border-primary/10'
+                        : 'bg-white border-primary/10'
                     }`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
-                          <LinkIcon size={18} className="text-gray-500 shrink-0" />
-                          <h3 className="font-medium text-gray-900 break-words">
+                          <LinkIcon size={18} className="text-muted shrink-0" />
+                          <h3 className="font-medium text-foreground break-words">
                             {link.notes || `Link criado em ${formatDate(link.created_at)}`}
                           </h3>
                           {!link.is_active && (
-                            <span className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded">
+                            <span className="px-2 py-1 text-xs bg-gray-200 text-brand-700 rounded">
                               Desativado
                             </span>
                           )}
@@ -278,7 +278,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-col gap-1 text-sm text-gray-600 mb-2 sm:flex-row sm:items-center sm:gap-4">
+                        <div className="flex flex-col gap-1 text-sm text-muted mb-2 sm:flex-row sm:items-center sm:gap-4">
                           <div className="flex items-center gap-1">
                             <Calendar size={14} />
                             <span>Expira em: {formatDate(link.expires_at)}</span>
@@ -295,7 +295,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
                             type="text"
                             value={link.url}
                             readOnly
-                            className="w-full min-w-0 flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50"
+                            className="w-full min-w-0 flex-1 px-3 py-2 text-sm border border-primary/15 rounded-lg bg-canvas"
                           />
                           {link.is_active && (
                             <Button
@@ -379,7 +379,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
           </>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
-            <h3 className="text-lg font-medium text-gray-900">
+            <h3 className="text-lg font-medium text-foreground">
               {editingLink ? 'Editar Link' : 'Criar Novo Link'}
             </h3>
 
@@ -401,13 +401,13 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
             />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-brand-700 mb-1">
                 Notas (opcional)
               </label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full px-3 py-2 border border-primary/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500/25"
                 rows={3}
               />
             </div>
@@ -446,7 +446,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
         <div className="flex flex-col">
           <div className="p-6">
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
+              <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
                 <p className="text-sm font-medium text-red-600">{error}</p>
               </div>
             )}
@@ -456,18 +456,18 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
                 <AlertTriangle className="h-6 w-6 text-red-600" />
               </div>
               
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 Excluir Link Permanentemente
               </h3>
               
-              <p className="text-sm text-gray-500 mb-6">
+              <p className="text-sm text-muted mb-6">
                 Tem certeza que deseja excluir permanentemente este link? 
                 Esta ação não pode ser desfeita.
               </p>
             </div>
           </div>
 
-          <div className="flex-shrink-0 border-t border-gray-200 bg-gray-50 p-4 sm:p-6">
+          <div className="flex-shrink-0 border-t border-primary/10 bg-canvas p-4 sm:p-6">
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <Button
                 variant="secondary"

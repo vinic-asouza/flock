@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Loader, CreditCard, CheckCircle2, Check, AlertCircle } from 'lucide-react';
+import { Loader, CreditCard, CheckCircle2, Check } from 'lucide-react';
 import apiService, { formatApiError } from '@/services/api';
 
 interface PlanOption {
@@ -132,7 +133,7 @@ export default function CheckoutPage() {
       <div className="flex items-center justify-center w-full">
         <div className="text-center">
           <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-muted">
             {plansLoadError ? 'Não foi possível carregar os planos.' : 'Carregando planos...'}
           </p>
           {plansLoadError && (
@@ -179,25 +180,24 @@ export default function CheckoutPage() {
 
   return (
     <div className="flex items-center justify-center w-full min-w-0">
-      <div className="w-full bg-white rounded-lg shadow-lg p-4 sm:p-6 md:p-8">
+      <div className="w-full bg-white rounded-xl border border-primary/10 shadow-sm p-4 sm:p-6 md:p-8">
         <div className="text-center mb-6">
           <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-3">
             <CreditCard className="h-6 w-6 text-primary" />
           </div>
-          <h1 className="text-lg sm:text-xl font-bold text-gray-900 mb-1">Escolha seu Plano</h1>
-          <p className="text-sm text-gray-600">Selecione o plano ideal para sua igreja</p>
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-primary mb-1">Escolha seu Plano</h1>
+          <p className="text-sm text-muted">Selecione o plano ideal para sua igreja</p>
         </div>
 
         {!canManagePlan && (
-          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
-            <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800 break-words">{READER_TOOLTIP}</p>
+          <div className="mb-6">
+            <Alert variant="warning" message={READER_TOOLTIP} />
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-800 break-words">{error}</p>
+          <div className="mb-6">
+            <Alert variant="error" message={error} />
           </div>
         )}
 
@@ -211,10 +211,10 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={() => setSelectedPlan(plan.value as '100' | '200' | '500' | '800')}
                 disabled={!canManagePlan}
-                className={`relative min-h-11 p-4 rounded-lg border transition-all ${
+                className={`relative min-h-11 p-4 rounded-xl border transition-colors ${
                   isSelected
                     ? 'border-primary bg-primary/5 shadow-sm'
-                    : 'border-gray-200 hover:border-primary/40 hover:bg-gray-50'
+                    : 'border-primary/10 hover:border-primary/40 hover:bg-accent-50'
                 } ${!canManagePlan ? 'opacity-60 cursor-not-allowed' : ''}`}
               >
                 {isSelected && (
@@ -225,13 +225,13 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 <div className="text-center">
-                  <h3 className="text-sm font-semibold text-gray-900 mb-0.5 leading-tight">{plan.members}</h3>
-                  <p className="text-xs text-gray-500 mb-2">membros</p>
+                  <h3 className="text-sm font-semibold text-foreground mb-0.5 leading-tight">{plan.members}</h3>
+                  <p className="text-xs text-muted mb-2">membros</p>
                   <div className="flex flex-col items-center">
                     <span className={`text-base font-bold ${isFree ? 'text-green-600' : 'text-primary'}`}>
                       {isFree ? 'Grátis' : plan.price.split('/')[0]}
                     </span>
-                    {!isFree && <span className="text-[10px] text-gray-500 mt-0.5">/mês</span>}
+                    {!isFree && <span className="text-[10px] text-muted mt-0.5">/mês</span>}
                   </div>
                 </div>
               </button>
@@ -240,27 +240,27 @@ export default function CheckoutPage() {
         </div>
 
         {selectedPlanData && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-gray-50 to-gray-100/50 rounded-lg border border-gray-200">
+          <div className="mb-6 p-4 bg-canvas rounded-xl border border-primary/10">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
               <div className="min-w-0">
-                <p className="text-xs text-gray-500 mb-0.5">Plano selecionado</p>
-                <p className="text-base font-semibold text-gray-900 break-words">{selectedPlanData.name}</p>
+                <p className="text-xs text-muted mb-0.5">Plano selecionado</p>
+                <p className="text-base font-semibold text-foreground break-words">{selectedPlanData.name}</p>
               </div>
               <div className="sm:text-right shrink-0">
-                <p className="text-xs text-gray-500 mb-0.5">Valor</p>
+                <p className="text-xs text-muted mb-0.5">Valor</p>
                 <p className={`text-lg font-bold ${selectedPlan === '100' ? 'text-green-600' : 'text-primary'}`}>
                   {selectedPlanData.price}
                 </p>
               </div>
             </div>
             {selectedPlan !== '100' ? (
-              <div className="pt-3 border-t border-gray-200">
-                <p className="text-xs text-blue-700">
+              <div className="pt-3 border-t border-primary/10">
+                <p className="text-xs text-accent-600">
                   <strong>Próximo passo:</strong> Você será redirecionado para a página de pagamento seguro do Stripe.
                 </p>
               </div>
             ) : (
-              <div className="pt-3 border-t border-gray-200">
+              <div className="pt-3 border-t border-primary/10">
                 <p className="text-xs text-green-700">
                   <strong>Plano Gratuito:</strong> Acesso imediato ao sistema sem necessidade de pagamento.
                 </p>
@@ -295,7 +295,7 @@ export default function CheckoutPage() {
 
         {selectedPlan !== '100' && (
           <div className="mt-6 text-center">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               Seu pagamento será processado de forma segura pelo Stripe.
               Você receberá um email de confirmação após o pagamento.
             </p>

@@ -56,17 +56,17 @@ export function ConfirmReactivateModal({
               <UserPlus className="h-6 w-6 text-green-600" />
             </div>
             
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <h3 className="text-lg font-medium text-foreground mb-2">
               Reativar Membro
             </h3>
             
-            <p className="text-sm text-gray-500 mb-6">
+            <p className="text-sm text-muted mb-6">
               Tem certeza que deseja reativar o membro <strong>{memberName}</strong>? 
             </p>
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-t border-gray-200 p-6">
+        <div className="flex-shrink-0 border-t border-primary/10 p-6">
           <div className="flex justify-end space-x-3">
             <Button
               variant="secondary"

@@ -85,7 +85,7 @@ export function SummaryCards({
         {Array.from({ length: 5 }).map((_, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl border border-[#090725]/10 p-4 animate-pulse"
+            className="bg-white rounded-xl border border-primary/10 p-4 animate-pulse shadow-none"
           >
             <div className="flex flex-col h-full">
               <div className="flex items-start justify-between mb-3">
@@ -110,12 +110,12 @@ export function SummaryCards({
         return (
           <div
             key={index}
-            className={`bg-white rounded-xl border ${card.borderColor} p-4 hover:shadow-lg hover:scale-[1.02] transition-all duration-200 group`}
+            className="bg-white rounded-xl border border-primary/10 p-4 shadow-none"
           >
             <div className="flex flex-col h-full">
               {/* Header com ícone */}
               <div className="flex items-start justify-between mb-3">
-                <div className={`p-2 rounded-lg ${card.iconBg} group-hover:scale-110 transition-transform duration-200`}>
+                <div className={`p-2 rounded-lg ${card.iconBg}`}>
                   <Icon size={18} className={card.iconColor || card.color} />
                 </div>
                 {card.percentage !== undefined && (
