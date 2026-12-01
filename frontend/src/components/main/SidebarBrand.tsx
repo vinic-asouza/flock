@@ -5,7 +5,7 @@ import { ChurchSwitcher } from '@/components/main/ChurchSwitcher';
 import { useAuth } from '@/context/AuthContext';
 
 type SidebarBrandProps = {
-  /** Extra action on the right (e.g. close drawer). */
+  /** Extra action on the right (e.g. close drawer). Absolute so brand stays centered. */
   trailing?: React.ReactNode;
 };
 
@@ -14,22 +14,25 @@ export function SidebarBrand({ trailing }: SidebarBrandProps) {
   const churchName = user?.name || 'Igreja';
 
   return (
-    <div className="shrink-0 border-b border-white/10 px-4 py-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <FlockLogo size={28} className="text-white shrink-0" />
-            <span className="text-base font-semibold text-white tracking-tight">Flock</span>
-          </div>
-          <h1
-            className="text-sm font-medium text-white/80 truncate leading-snug"
-            title={churchName}
-          >
-            {churchName}
-          </h1>
+    <div className="relative shrink-0 border-b border-white/10 px-4 py-4">
+      {trailing ? (
+        <div className="absolute right-2 top-3 z-10">{trailing}</div>
+      ) : null}
+
+      <div className="flex flex-col items-center text-center space-y-2.5">
+        <div className="flex items-center justify-center gap-2">
+          <FlockLogo size={28} className="text-white shrink-0" />
+          <span className="text-base font-semibold text-white tracking-tight">Flock</span>
+        </div>
+        <h1
+          className="w-full max-w-[13.5rem] text-sm font-medium text-white/85 truncate leading-snug"
+          title={churchName}
+        >
+          {churchName}
+        </h1>
+        <div className="w-full max-w-[13.5rem]">
           <ChurchSwitcher variant="onPrimary" />
         </div>
-        {trailing ? <div className="shrink-0 pt-0.5">{trailing}</div> : null}
       </div>
     </div>
   );

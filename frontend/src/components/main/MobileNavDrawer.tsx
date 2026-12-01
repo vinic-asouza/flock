@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { MainNavLinks } from '@/components/main/MainNavLinks';
 import { SidebarBrand } from '@/components/main/SidebarBrand';
 import { SidebarAccount } from '@/components/main/SidebarAccount';
+import { SHELL_SURFACE_CLASS } from '@/components/main/shellStyles';
 
 type MobileNavDrawerProps = {
   open: boolean;
@@ -22,7 +23,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
       <div className="fixed inset-0 flex justify-start">
         <DialogPanel
           transition
-          className="flex h-full w-72 max-w-[85vw] flex-col bg-primary shadow-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition data-closed:-translate-x-full data-enter:duration-200 data-leave:duration-150"
+          className={`flex h-full w-72 max-w-[85vw] flex-col shadow-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition data-closed:-translate-x-full data-enter:duration-200 data-leave:duration-150 ${SHELL_SURFACE_CLASS}`}
         >
           <SidebarBrand
             trailing={

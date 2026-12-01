@@ -14,6 +14,11 @@ function roleLabel(role: string | null | undefined): string {
   return '';
 }
 
+function emailInitial(email: string | null | undefined): string {
+  const ch = email?.trim()?.charAt(0);
+  return ch ? ch.toUpperCase() : '?';
+}
+
 type SidebarAccountProps = {
   onNavigate?: () => void;
 };
@@ -24,6 +29,7 @@ export function SidebarAccount({ onNavigate }: SidebarAccountProps) {
   const { memberLimit, memberLimitLoadFailed, isRetryingMemberLimit, retryMemberLimit } =
     useMemberLimit();
 
+  const email = session?.user?.email || '';
   const planType = user?.plan_type || memberLimit?.planType;
   const isFreePlan = planType === '100' || !planType;
   const isPastDue = user?.subscription_status === 'past_due';
@@ -40,7 +46,7 @@ export function SidebarAccount({ onNavigate }: SidebarAccountProps) {
   };
 
   return (
-    <div className="shrink-0 border-t border-white/10 px-3 py-3 space-y-2">
+    <div className="shrink-0 border-t border-white/10 px-3 py-3 space-y-3">
       {(isPastDue || showLimitChip || memberLimitLoadFailed) && (
         <div className="space-y-1.5">
           {isPastDue && (
@@ -92,29 +98,34 @@ export function SidebarAccount({ onNavigate }: SidebarAccountProps) {
         <Link
           href="/settings?tab=payment"
           onClick={onNavigate}
-          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+          className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
             isFreePlan
-              ? 'bg-emerald-400/15 text-emerald-100 border border-emerald-300/25 hover:bg-emerald-400/25'
-              : 'bg-sky-400/15 text-sky-100 border border-sky-300/25 hover:bg-sky-400/25'
+              ? 'bg-gradient-to-r from-emerald-500/20 to-teal-400/10 text-emerald-100 border border-emerald-300/30 hover:from-emerald-500/30 hover:to-teal-400/15'
+              : 'bg-gradient-to-r from-amber-400/25 to-yellow-300/10 text-amber-50 border border-amber-200/35 hover:from-amber-400/35 hover:to-yellow-300/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
           }`}
         >
-          {isFreePlan ? <Gift size={12} /> : <Crown size={12} />}
+          {isFreePlan ? <Gift size={15} className="shrink-0" /> : <Crown size={15} className="shrink-0 text-amber-200" />}
           <span>{isFreePlan ? 'Versão Gratuita' : 'Versão PRO'}</span>
         </Link>
       )}
 
-      <div className="px-1 pt-0.5">
-        <p
-          className="text-xs text-white/70 truncate"
-          title={session?.user?.email || undefined}
+      <div className="flex items-center gap-3 px-1">
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#dcdae8] text-sm font-semibold text-primary"
+          aria-hidden
         >
-          {session?.user?.email || ''}
-        </p>
-        {currentRole && (
-          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-white/50">
-            {roleLabel(currentRole)}
+          {emailInitial(email)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-white/90 truncate leading-snug" title={email || undefined}>
+            {email}
           </p>
-        )}
+          {currentRole && (
+            <p className="mt-0.5 text-xs font-medium text-white/55 truncate">
+              {roleLabel(currentRole)}
+            </p>
+          )}
+        </div>
       </div>
 
       <button
