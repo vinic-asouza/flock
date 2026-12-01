@@ -199,13 +199,13 @@ export function MinistryDetailView({
       aside={
         <Card className="space-y-4">
           <div>
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <CircleDot size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <CircleDot size={16} className="shrink-0 text-brand-500" />
               Status
             </p>
             <span
               className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-                group.status ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'
+                group.status ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-muted'
               }`}
             >
               {group.status ? 'Ativo' : 'Inativo'}
@@ -213,32 +213,32 @@ export function MinistryDetailView({
           </div>
 
           <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-              <MapPin size={16} className="shrink-0 text-gray-400" />
+            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+              <MapPin size={16} className="shrink-0 text-brand-500" />
               Congregação
             </p>
-            <p className="break-words text-sm text-gray-900">
+            <p className="break-words text-sm text-foreground">
               {getCongregationDisplayName(group.congregations) || '—'}
             </p>
           </div>
 
           {responsible ? (
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                <User size={16} className="shrink-0 text-gray-400" />
+              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <User size={16} className="shrink-0 text-brand-500" />
                 Responsável
               </p>
-              <p className="break-words text-sm font-medium text-gray-900">
+              <p className="break-words text-sm font-medium text-foreground">
                 {responsible.name || '—'}
               </p>
               {responsible.email || responsible.phone || responsible.whatsapp ? (
-                <div className="mt-1 flex flex-col gap-0.5 text-sm text-gray-600">
+                <div className="mt-1 flex flex-col gap-0.5 text-sm text-muted">
                   {responsible.email ? (
                     <a
                       href={`mailto:${responsible.email}`}
                       className="flex min-h-9 items-center gap-1.5 break-all transition-colors hover:text-primary"
                     >
-                      <Mail size={14} className="shrink-0 text-gray-400" />
+                      <Mail size={14} className="shrink-0 text-brand-500" />
                       {responsible.email}
                     </a>
                   ) : null}
@@ -247,7 +247,7 @@ export function MinistryDetailView({
                       href={`tel:${responsible.phone.replace(/\D/g, '')}`}
                       className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-primary"
                     >
-                      <Phone size={14} className="shrink-0 text-gray-400" />
+                      <Phone size={14} className="shrink-0 text-brand-500" />
                       {responsible.phone}
                     </a>
                   ) : null}
@@ -258,7 +258,7 @@ export function MinistryDetailView({
                       rel="noopener noreferrer"
                       className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-green-600"
                     >
-                      <MessageCircle size={14} className="shrink-0 text-gray-400" />
+                      <MessageCircle size={14} className="shrink-0 text-brand-500" />
                       {responsible.whatsapp}
                     </a>
                   ) : null}
@@ -269,11 +269,11 @@ export function MinistryDetailView({
 
           {group.description ? (
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                <FileText size={16} className="shrink-0 text-gray-400" />
+              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <FileText size={16} className="shrink-0 text-brand-500" />
                 Descrição
               </p>
-              <p className="whitespace-pre-wrap break-words text-sm text-gray-900">
+              <p className="whitespace-pre-wrap break-words text-sm text-foreground">
                 {group.description}
               </p>
             </div>
@@ -296,13 +296,13 @@ export function MinistryDetailView({
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {!readOnly ? (
           <Card className="space-y-3">
-            <p className="text-sm font-medium text-gray-700">Adicionar membro</p>
+            <p className="text-sm font-medium text-brand-700">Adicionar membro</p>
             {errorChurchMembers ? (
-              <div className="rounded-md border border-red-200 bg-red-50 p-2.5">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-2.5">
                 <p className="mb-2 break-words text-xs text-red-700">{errorChurchMembers}</p>
                 <Button
                   type="button"
@@ -343,7 +343,7 @@ export function MinistryDetailView({
         ) : null}
 
         {loadingRoster ? (
-          <Card className="flex items-center justify-center py-10 text-gray-500">
+          <Card className="flex items-center justify-center py-10 text-muted">
             <Loader2 size={20} className="mr-2 animate-spin" />
             Carregando membros...
           </Card>
@@ -359,7 +359,7 @@ export function MinistryDetailView({
                   <button
                     type="button"
                     onClick={() => handleRemoveMember(member.id)}
-                    className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                    className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                     title="Remover do ministério"
                     aria-label={`Remover ${formatMemberName(member.name)} do ministério`}
                     disabled={removingMemberId === member.id}
@@ -375,8 +375,8 @@ export function MinistryDetailView({
             ))}
 
             {totalPages > 1 ? (
-              <div className="flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm text-gray-600">
+              <div className="flex flex-col gap-3 border-t border-primary/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm text-muted">
                   Mostrando {(currentPage - 1) * MEMBERS_PER_PAGE + 1} a{' '}
                   {Math.min(currentPage * MEMBERS_PER_PAGE, totalMembers)} de {totalMembers}{' '}
                   membro(s)
@@ -386,24 +386,24 @@ export function MinistryDetailView({
                     type="button"
                     onClick={() => setPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-300 text-sm font-medium transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/15 text-sm font-medium transition-colors hover:bg-accent-50 disabled:cursor-not-allowed disabled:border-primary/10 disabled:opacity-50"
                     title="Página anterior"
                   >
-                    <ChevronLeft size={16} className="text-gray-600" />
+                    <ChevronLeft size={16} className="text-muted" />
                   </button>
                   <div className="flex items-center gap-1 px-2">
-                    <span className="text-sm font-medium text-gray-700">{currentPage}</span>
-                    <span className="text-sm text-gray-400">de</span>
-                    <span className="text-sm font-medium text-gray-700">{totalPages}</span>
+                    <span className="text-sm font-medium text-brand-700">{currentPage}</span>
+                    <span className="text-sm text-brand-500">de</span>
+                    <span className="text-sm font-medium text-brand-700">{totalPages}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                     disabled={currentPage === totalPages}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-gray-300 text-sm font-medium transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-primary/15 text-sm font-medium transition-colors hover:bg-accent-50 disabled:cursor-not-allowed disabled:border-primary/10 disabled:opacity-50"
                     title="Próxima página"
                   >
-                    <ChevronRight size={16} className="text-gray-600" />
+                    <ChevronRight size={16} className="text-muted" />
                   </button>
                 </div>
               </div>
@@ -412,7 +412,7 @@ export function MinistryDetailView({
         ) : (
           <Card className="py-10 text-center">
             <Users size={48} className="mx-auto mb-2 text-gray-300" />
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted">
               {errorRoster
                 ? 'Falha ao carregar membros vinculados'
                 : 'Nenhum membro vinculado a este ministério'}

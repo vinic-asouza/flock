@@ -18,7 +18,7 @@ export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporti
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-      <div className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-gray-500">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-muted">
         <span>
           {totalGroups} ministério{totalGroups !== 1 ? 's' : ''}
         </span>
@@ -37,7 +37,7 @@ export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporti
           <button
             type="button"
             onClick={onRefreshClick}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-primary/10 bg-white px-3 text-xs font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
           >
             <RefreshCcw size={14} />
             Atualizar
@@ -48,7 +48,7 @@ export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporti
             type="button"
             onClick={onExportClick}
             disabled={exporting}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
           >
             {exporting ? (
               <Loader2 size={14} className="animate-spin" />
