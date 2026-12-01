@@ -18,13 +18,7 @@ import {
   ecclesiasticalFieldsFromForm,
   ecclesiasticalQuestionnaireSchema,
 } from '@/components/integration/EcclesiasticalQuestionnaire';
-
-const phoneRefine = (val: string | undefined) => {
-  if (!val || val.trim() === '') return true;
-  const digits = val.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 11;
-};
-const phoneMessage = 'Telefone inválido (10 ou 11 dígitos)';
+import { validatePhone } from '@/utils/validations';
 
 const integrationSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
@@ -41,8 +35,19 @@ const integrationSchema = z.object({
     z.literal(''),
     z.enum(['solteiro', 'casado', 'divorciado', 'viuvo', 'outro'])
   ]).optional(),
-  phone: z.string().optional().refine(phoneRefine, phoneMessage),
-  whatsapp: z.string().optional().refine(phoneRefine, phoneMessage),
+  // Fixo: 10 dígitos. Celular: 11 dígitos com 9 após o DDD (nunca 11 sem o 9).
+  phone: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => !val || val.trim() === '' || validatePhone(val), {
+      message: 'Telefone inválido. Use o formato (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX'
+    }),
+  whatsapp: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => !val || val.trim() === '' || validatePhone(val), {
+      message: 'WhatsApp inválido. Use o formato (XX) 9XXXX-XXXX'
+    }),
 }).merge(ecclesiasticalQuestionnaireSchema);
 
 type IntegrationFormData = z.infer<typeof integrationSchema>;
