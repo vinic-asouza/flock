@@ -123,7 +123,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
               <button
                 type="button"
                 onClick={() => void loadList()}
-                className="min-h-11 px-3 text-xs font-medium text-accent-600 bg-accent-100 hover:bg-accent-500/20 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                className="h-7 px-2.5 text-xs font-medium text-accent-600 bg-accent-100 hover:bg-accent-500/20 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                 aria-label="Ver aniversariantes"
                 title="Ver aniversariantes"
               >
