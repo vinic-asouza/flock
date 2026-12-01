@@ -8,11 +8,11 @@ const roleConfig: Record<
 > = {
   reader: {
     label: 'Somente leitura',
-    className: 'bg-gray-100 text-gray-700',
+    className: 'bg-gray-100 text-brand-700',
   },
   editor: {
     label: 'Requer Editor',
-    className: 'bg-blue-100 text-blue-800',
+    className: 'bg-accent-100 text-accent-600',
   },
 };
 
