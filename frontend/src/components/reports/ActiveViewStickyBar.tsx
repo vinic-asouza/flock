@@ -1,31 +1,117 @@
 'use client';
 
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import toast from 'react-hot-toast';
 import { Church } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
+import { apiService } from '@/services/api';
+import { getCongregationDisplayName } from '@/utils/congregation';
+
+export type ViewMode = 'all' | 'congregation';
+
+const ALL_SCOPE_VALUE = 'all';
 
 interface ActiveViewStickyBarProps {
-  label: string;
-  visible: boolean;
+  viewMode: ViewMode;
+  selectedCongregationId?: string;
+  onScopeChange: (view: ViewMode, congregationId?: string, congregationName?: string) => void;
+  actions?: ReactNode;
 }
 
 /**
- * Faixa fina no topo do conteúdo scrollável do Painel quando o bloco
- * Visualização sai da viewport. Wrapper `h-0` evita jump de layout.
- * Visual: wash azul-navy da paleta (#090725) + blur, sem borda.
+ * Faixa sticky fixa no topo do Painel: escopo (Dados Gerais | igrejas) + ações.
+ * Wash azul-navy da paleta + blur; sem bloco Visualização.
  */
-export function ActiveViewStickyBar({ label, visible }: ActiveViewStickyBarProps) {
-  if (!visible) return null;
+export function ActiveViewStickyBar({
+  viewMode,
+  selectedCongregationId,
+  onScopeChange,
+  actions,
+}: ActiveViewStickyBarProps) {
+  const [congregations, setCongregations] = useState<Array<{ value: string; label: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const singleCongregationApplied = useRef(false);
+
+  useEffect(() => {
+    const loadCongregations = async () => {
+      try {
+        setLoading(true);
+        const congregationsData = await apiService.listCongregations();
+        setCongregations(
+          congregationsData.map(
+            (congregation: { id: string; name: string; abbreviation?: string | null }) => ({
+              value: congregation.id,
+              label: getCongregationDisplayName(congregation),
+            })
+          )
+        );
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Erro ao carregar congregações';
+        toast.error(errorMessage);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void loadCongregations();
+  }, []);
+
+  useEffect(() => {
+    if (loading || congregations.length !== 1 || singleCongregationApplied.current) return;
+    const only = congregations[0];
+    singleCongregationApplied.current = true;
+    onScopeChange('congregation', only.value, only.label);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, congregations]);
+
+  const isSingleCongregation = !loading && congregations.length === 1;
+  const selectValue =
+    viewMode === 'congregation' && selectedCongregationId
+      ? selectedCongregationId
+      : ALL_SCOPE_VALUE;
+
+  const handleScopeSelect = (value: string) => {
+    if (value === ALL_SCOPE_VALUE) {
+      onScopeChange('all');
+      return;
+    }
+    const selected = congregations.find((c) => c.value === value);
+    onScopeChange('congregation', value, selected?.label);
+  };
 
   return (
     <div className="sticky top-0 z-20 h-0">
       <div
-        className="-mx-4 bg-[#d8dcf0]/90 px-4 py-1.5 text-primary shadow-sm backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-10 md:px-10"
+        className="-mx-4 bg-[#d8dcf0]/90 px-4 py-2 text-primary shadow-sm backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-10 md:px-10"
         aria-live="polite"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <Church className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden />
-          <span className="truncate text-sm font-medium tracking-wide text-primary">
-            {label}
-          </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Church className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden />
+            <span className="shrink-0 text-sm font-medium text-primary">Visualizando</span>
+
+            {isSingleCongregation ? (
+              <span className="min-w-0 truncate text-sm font-semibold text-primary">
+                {congregations[0]?.label}
+              </span>
+            ) : (
+              <div className="min-w-0 w-full max-w-xs sm:w-64">
+                <Select
+                  value={selectValue}
+                  onChange={handleScopeSelect}
+                  options={[
+                    { value: ALL_SCOPE_VALUE, label: 'Dados Gerais' },
+                    ...congregations,
+                  ]}
+                  placeholder="Dados Gerais"
+                  disabled={loading}
+                  label=""
+                />
+              </div>
+            )}
+          </div>
+
+          {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
         </div>
       </div>
     </div>

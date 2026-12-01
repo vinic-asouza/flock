@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiService, formatApiError } from '@/services/api';
 import { MemberReports, ReportFilters } from '@/types';
-import { Loader, RefreshCw, Download, Building } from 'lucide-react';
+import { Loader, RefreshCw, Download } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import toast from 'react-hot-toast';
 
@@ -15,22 +15,9 @@ import { ChurchStructureCharts } from '@/components/reports/ChurchStructureChart
 import { TimelineCharts } from '@/components/reports/TimelineCharts';
 import { GeographySection } from '@/components/reports/GeographySection';
 import { OccupationsTable } from '@/components/reports/OccupationsTable';
-import { ViewSelector, ViewMode } from '@/components/reports/ViewSelector';
-import { ActiveViewStickyBar } from '@/components/reports/ActiveViewStickyBar';
+import { ActiveViewStickyBar, type ViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
 import { formatDateTimeWithSeconds } from '@/utils';
-
-function getScrollParent(el: HTMLElement | null): HTMLElement | null {
-  let node = el?.parentElement ?? null;
-  while (node) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
-      return node;
-    }
-    node = node.parentElement;
-  }
-  return null;
-}
 
 export default function HomePage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
@@ -41,14 +28,8 @@ export default function HomePage() {
   const [selectedCongregationId, setSelectedCongregationId] = useState<string | undefined>();
   const [selectedCongregationName, setSelectedCongregationName] = useState<string | undefined>();
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
-  const [waitingForCongregation, setWaitingForCongregation] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [showViewSticky, setShowViewSticky] = useState(false);
   const loadReportsRequestIdRef = useRef(0);
-  const viewBlockRef = useRef<HTMLDivElement>(null);
-
-  const isExportBlocked =
-    waitingForCongregation || (viewMode === 'congregation' && !selectedCongregationId);
 
   const loadReports = async (view: ViewMode, congregationId?: string) => {
     const requestId = ++loadReportsRequestIdRef.current;
@@ -100,24 +81,26 @@ export default function HomePage() {
       return;
     }
 
+    // Escopo inválido transitório (ex.: troca no select) — não limpa o painel
     if (viewMode === 'congregation' && !selectedCongregationId) {
-      setWaitingForCongregation(true);
-      setLoading(false);
-      setReportsData(null);
       return;
     }
 
-    setWaitingForCongregation(false);
     loadReports(viewMode, selectedCongregationId);
   }, [viewMode, selectedCongregationId, isAuthLoading, isAuthenticated]);
 
-  const handleViewChange = (view: ViewMode, congregationId?: string, congregationName?: string) => {
+  const handleScopeChange = (
+    view: ViewMode,
+    congregationId?: string,
+    congregationName?: string
+  ) => {
     setViewMode(view);
     setSelectedCongregationId(congregationId);
     setSelectedCongregationName(congregationName);
   };
 
   const handleRefresh = () => {
+    if (viewMode === 'congregation' && !selectedCongregationId) return;
     loadReports(viewMode, selectedCongregationId);
   };
 
@@ -157,47 +140,50 @@ export default function HomePage() {
     }
   };
 
-  const showInitialSkeleton = loading && !reportsData && !reportsError && !waitingForCongregation;
-  const showDashboardContent =
-    reportsData || waitingForCongregation || (loading && reportsData);
+  const showInitialSkeleton = loading && !reportsData && !reportsError;
+  const showDashboardContent = Boolean(reportsData) || (loading && Boolean(reportsData));
+  const exportBlocked = viewMode === 'congregation' && !selectedCongregationId;
 
-  const stickyViewLabel =
-    viewMode === 'all'
-      ? 'Geral'
-      : selectedCongregationName?.trim() || 'Selecione uma igreja';
+  const stickyActions = (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={handleRefresh}
+        disabled={loading || exportBlocked}
+        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium touch-manipulation transition-colors ${
+          loading || exportBlocked
+            ? 'cursor-not-allowed bg-white/50 text-primary/40'
+            : 'bg-white/70 text-primary hover:bg-white'
+        }`}
+      >
+        <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+        <span className="hidden sm:inline">Atualizar</span>
+      </button>
 
-  useEffect(() => {
-    if (!showDashboardContent) {
-      setShowViewSticky(false);
-      return;
-    }
-
-    const target = viewBlockRef.current;
-    if (!target) return;
-
-    const root = getScrollParent(target);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setShowViewSticky(!entry.isIntersecting);
-      },
-      {
-        root,
-        threshold: 0,
-        rootMargin: '0px',
-      }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [showDashboardContent]);
+      <button
+        type="button"
+        onClick={handleExportPDF}
+        disabled={exporting || loading || exportBlocked}
+        title={exportBlocked ? 'Selecione uma igreja para exportar' : undefined}
+        className={`inline-flex h-8 min-h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium touch-manipulation transition-colors ${
+          exporting || loading || exportBlocked
+            ? 'cursor-not-allowed bg-primary/40 text-white'
+            : 'bg-primary text-white hover:bg-primary/90'
+        }`}
+      >
+        {exporting ? <Loader size={12} className="animate-spin" /> : <Download size={12} />}
+        PDF
+      </button>
+    </div>
+  );
 
   const pageHeader = (
-    <div className="min-w-0">
+    <div className="min-w-0 pt-12">
       <h1 className="text-xl font-semibold text-gray-900">Relatórios</h1>
-      <p className="text-sm text-gray-500 mt-1 break-words">
+      <p className="mt-1 break-words text-sm text-gray-500">
         Análise detalhada dos membros da igreja
         {lastUpdated && (
-          <span className="block sm:inline sm:ml-2">• Atualizado em {lastUpdated}</span>
+          <span className="block sm:ml-2 sm:inline">• Atualizado em {lastUpdated}</span>
         )}
       </p>
     </div>
@@ -206,6 +192,12 @@ export default function HomePage() {
   if (showInitialSkeleton) {
     return (
       <>
+        <ActiveViewStickyBar
+          viewMode={viewMode}
+          selectedCongregationId={selectedCongregationId}
+          onScopeChange={handleScopeChange}
+          actions={stickyActions}
+        />
         {pageHeader}
         <ReportsSkeleton />
       </>
@@ -214,14 +206,19 @@ export default function HomePage() {
 
   return (
     <>
-      <ActiveViewStickyBar label={stickyViewLabel} visible={showViewSticky} />
+      <ActiveViewStickyBar
+        viewMode={viewMode}
+        selectedCongregationId={selectedCongregationId}
+        onScopeChange={handleScopeChange}
+        actions={stickyActions}
+      />
       {pageHeader}
 
       {reportsError && !reportsData && (
         <div className="py-6">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-lg">
-            <h3 className="text-lg font-medium text-red-800 mb-2">Erro ao carregar relatórios</h3>
-            <p className="text-red-600 mb-4">{reportsError}</p>
+          <div className="max-w-lg rounded-lg border border-red-200 bg-red-50 p-6">
+            <h3 className="mb-2 text-lg font-medium text-red-800">Erro ao carregar relatórios</h3>
+            <p className="mb-4 text-red-600">{reportsError}</p>
             <Button onClick={handleRefresh} variant="secondary">
               <RefreshCw size={16} className="mr-2" />
               Tentar novamente
@@ -230,162 +227,91 @@ export default function HomePage() {
         </div>
       )}
 
-      {!reportsError && !reportsData && !loading && !waitingForCongregation && (
+      {!reportsError && !reportsData && !loading && (
         <div className="py-12 text-center">
           <p className="text-gray-600">Nenhum dado disponível</p>
         </div>
       )}
 
-      {showDashboardContent && (
-        <>
-          <div className="py-4">
-            <div
-              ref={viewBlockRef}
-              className="bg-white rounded-lg border border-[#090725]/10 px-4 sm:px-6 py-4"
-            >
-              <ViewSelector
-                selectedView={viewMode}
-                selectedCongregationId={selectedCongregationId}
-                onViewChange={handleViewChange}
-                actions={
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      onClick={handleRefresh}
-                      disabled={loading || waitingForCongregation}
-                      className={`inline-flex items-center justify-center gap-1 min-h-8 h-8 px-2 rounded-md text-xs font-medium touch-manipulation transition-colors ${
-                        loading || waitingForCongregation
-                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                      <span className="hidden xs:inline sm:inline">Atualizar</span>
-                    </button>
+      {(showDashboardContent || reportsData) && (
+        <div className="mt-4 space-y-6">
+          {loading && reportsData ? (
+            <ReportsSkeleton />
+          ) : (
+            reportsData && (
+              <>
+                <SummaryCards
+                  data={reportsData.summary}
+                  loading={loading}
+                  filterInfo={reportsData.filters}
+                  congregationName={selectedCongregationName}
+                  integrationInProgress={reportsData.integration?.totals.inProgress ?? 0}
+                  integrationUnavailable={reportsData.integrationMeta?.available === false}
+                  integrationErrorMessage={reportsData.integrationMeta?.error}
+                />
 
-                    <button
-                      onClick={handleExportPDF}
-                      disabled={exporting || loading || isExportBlocked}
-                      title={
-                        isExportBlocked ? 'Selecione uma igreja para exportar' : undefined
-                      }
-                      className={`inline-flex items-center justify-center gap-1 min-h-8 h-8 px-2 rounded-md text-xs font-medium touch-manipulation transition-colors ${
-                        exporting || loading || isExportBlocked
-                          ? 'bg-gray-400 text-white cursor-not-allowed'
-                          : 'bg-primary text-white hover:bg-primary/90'
-                      }`}
-                    >
-                      {exporting ? (
-                        <>
-                          <Loader size={12} className="animate-spin" />
-                        </>
-                      ) : (
-                        <>
-                          <Download size={12} />
-                          PDF
-                        </>
-                      )}
-                    </button>
-                  </div>
-                }
-              />
-            </div>
-          </div>
+                <div className="border-t border-gray-200" />
 
-          <div className="space-y-6">
-            {loading && reportsData ? (
-              <ReportsSkeleton />
-            ) : waitingForCongregation ? (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
-                    <Building size={32} className="text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium text-blue-900 mb-2">
-                      Selecione uma igreja
-                    </h3>
-                    <p className="text-blue-700">
-                      Escolha uma igreja específica para visualizar os relatórios detalhados.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              reportsData && (
-                <>
-                  <SummaryCards
-                    data={reportsData.summary}
-                    loading={loading}
-                    filterInfo={reportsData.filters}
-                    congregationName={selectedCongregationName}
-                    integrationInProgress={reportsData.integration?.totals.inProgress ?? 0}
-                    integrationUnavailable={reportsData.integrationMeta?.available === false}
-                    integrationErrorMessage={reportsData.integrationMeta?.error}
-                  />
+                <TimelineCharts
+                  data={reportsData.timeline}
+                  loading={loading}
+                  showCongregationColumn={viewMode === 'all'}
+                  integrationTimeline={reportsData.integration?.timeline}
+                  integrationUnavailable={reportsData.integrationMeta?.available === false}
+                  integrationErrorMessage={reportsData.integrationMeta?.error}
+                />
 
-                  <div className="border-t border-gray-200" />
+                <div className="border-t border-gray-200" />
 
-                  <TimelineCharts
-                    data={reportsData.timeline}
-                    loading={loading}
-                    showCongregationColumn={viewMode === 'all'}
-                    integrationTimeline={reportsData.integration?.timeline}
-                    integrationUnavailable={reportsData.integrationMeta?.available === false}
-                    integrationErrorMessage={reportsData.integrationMeta?.error}
-                  />
+                <DemographicsCharts
+                  data={reportsData.demographics}
+                  loading={loading}
+                  viewMode={viewMode}
+                  selectedCongregationId={selectedCongregationId}
+                />
 
-                  <div className="border-t border-gray-200" />
+                <div className="border-t border-gray-200" />
 
-                  <DemographicsCharts
-                    data={reportsData.demographics}
-                    loading={loading}
-                    viewMode={viewMode}
-                    selectedCongregationId={selectedCongregationId}
-                  />
+                <GroupsCharts
+                  loading={loading}
+                  viewMode={viewMode}
+                  selectedCongregationId={selectedCongregationId}
+                  totalMembers={reportsData.summary.totalMembers}
+                />
 
-                  <div className="border-t border-gray-200" />
+                {viewMode !== 'congregation' && (
+                  <>
+                    <div className="border-t border-gray-200" />
 
-                  <GroupsCharts
-                    loading={loading}
-                    viewMode={viewMode}
-                    selectedCongregationId={selectedCongregationId}
-                    totalMembers={reportsData.summary.totalMembers}
-                  />
+                    <ChurchStructureCharts
+                      data={reportsData.churchStructure}
+                      loading={loading}
+                    />
+                  </>
+                )}
 
-                  {viewMode !== 'congregation' && (
-                    <>
-                      <div className="border-t border-gray-200" />
+                <div className="border-t border-gray-200" />
 
-                      <ChurchStructureCharts
-                        data={reportsData.churchStructure}
-                        loading={loading}
-                      />
-                    </>
-                  )}
+                <GeographySection
+                  cities={reportsData.demographics.cities}
+                  states={reportsData.demographics.states}
+                  loading={loading}
+                  viewMode={viewMode}
+                  selectedCongregationId={selectedCongregationId}
+                />
 
-                  <div className="border-t border-gray-200" />
+                <div className="border-t border-gray-200" />
 
-                  <GeographySection
-                    cities={reportsData.demographics.cities}
-                    states={reportsData.demographics.states}
-                    loading={loading}
-                    viewMode={viewMode}
-                    selectedCongregationId={selectedCongregationId}
-                  />
-
-                  <div className="border-t border-gray-200" />
-
-                  <OccupationsTable
-                    data={reportsData.topOccupations}
-                    loading={loading}
-                    viewMode={viewMode}
-                    selectedCongregationId={selectedCongregationId}
-                  />
-                </>
-              )
-            )}
-          </div>
-        </>
+                <OccupationsTable
+                  data={reportsData.topOccupations}
+                  loading={loading}
+                  viewMode={viewMode}
+                  selectedCongregationId={selectedCongregationId}
+                />
+              </>
+            )
+          )}
+        </div>
       )}
     </>
   );

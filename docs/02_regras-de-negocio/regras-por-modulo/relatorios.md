@@ -130,7 +130,7 @@ Oferecer indicadores demográficos/operacionais e exportações.
 - **Gatilho:** Frontend /
 - **Comportamento esperado:** PDF/UI coerente com a visão ativa
 - **Comportamento em violação:** Bloqueio se view inválida / export sem congregação quando em modo `congregation`
-- **Implementado em:** `frontend/src/app/page.tsx`, `ViewSelector.tsx`, `ChurchStructureCharts` (condicional)
+- **Implementado em:** `frontend/src/app/(main)/page.tsx`, `ActiveViewStickyBar.tsx`, `ChurchStructureCharts` (condicional)
 - **Testado em:** N/A — smoke DEV-21
 - **Depende de:** Escopo de congregação (DEV-15)
 
