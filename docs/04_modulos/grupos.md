@@ -374,7 +374,7 @@ stateDiagram-v2
 Hub autenticado em `frontend/src/app/(main)/ministries/page.tsx` + `components/groups/*`.  
 Rota legada `/groups` redireciona para `/ministries`.
 
-**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Dados Gerais** | igrejas). Só com ≥2 congregações acessíveis. Filtra a listagem por `congregation_id`. O seletor de congregação **não** fica no corpo da filter bar/chips (status/ordenação/busca permanecem). Create pré-seleciona a igreja do sticky quando ≠ Dados Gerais.
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só com ≥2 congregações acessíveis. Filtra a listagem por `congregation_id`. O seletor de congregação **não** fica no corpo da filter bar/chips (status/ordenação/busca permanecem). Create pré-seleciona a igreja do sticky quando ≠ Todas as igrejas.
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; busca + filtros fazem wrap; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete e exports usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`MinistryDetailView` + `EntityDetailLayout`).
 
@@ -512,6 +512,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 2.3 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 2.2 | Sticky de escopo no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-09-17 | 2.1 | Detalhe em página `/ministries/[id]` (aside + aba Membros); remove modal de view | DEV-121 |
 | 2026-09-15 | 2.0 | Ministérios: remove GroupType/`type`; unicidade name+cong; UI `/ministries`; copy ministério; BR-GRP-012/013 | DEV-115 |

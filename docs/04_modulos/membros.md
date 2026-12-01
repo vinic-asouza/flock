@@ -216,7 +216,7 @@ Capability de autocadastro.
 
 ### UI — lista de membros (`/members`)
 
-**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Dados Gerais** | igrejas). Só aparece com ≥2 congregações acessíveis (`hideWhenSingleCongregation`). Default = Dados Gerais. Deep link `?congregation_id=` hidrata o sticky. O filtro de congregação **não** fica no corpo da filter bar/chips — só situação, ordenação, busca e avançados.
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só aparece com ≥2 congregações acessíveis (`hideWhenSingleCongregation`). Default = Todas as igrejas. Deep link `?congregation_id=` hidrata o sticky. O filtro de congregação **não** fica no corpo da filter bar/chips — só situação, ordenação, busca e avançados.
 
 | Ação | Visibilidade | Descrição |
 | --- | --- | --- |
@@ -599,6 +599,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.13 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 1.12 | Sticky de escopo (Dados Gerais \| igrejas) no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-10-19 | 1.11 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |
 | 2026-10-01 | 1.10 | Ficha: iniciais no header; coluna esquerda com Informações Eclesiásticas e Contatos; recebimento sai de Dados; batismo fora da UI | DEV-132 |

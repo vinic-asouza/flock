@@ -21,7 +21,7 @@ interface ActiveViewStickyBarProps {
 }
 
 /**
- * Faixa sticky de escopo (Dados Gerais | igrejas) + ações opcionais.
+ * Faixa sticky de escopo (Todas as igrejas | congregações) + ações opcionais.
  * Ocupa altura no fluxo; -mt cancela o padding do main para colar no topo antes do scroll.
  */
 export function ActiveViewStickyBar({
@@ -109,10 +109,10 @@ export function ActiveViewStickyBar({
                 value={selectValue}
                 onChange={handleScopeSelect}
                 options={[
-                  { value: ALL_SCOPE_VALUE, label: 'Dados Gerais' },
+                  { value: ALL_SCOPE_VALUE, label: 'Todas as igrejas' },
                   ...congregations,
                 ]}
-                placeholder="Dados Gerais"
+                placeholder="Todas as igrejas"
                 disabled={loading}
                 label=""
               />
