@@ -105,7 +105,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <div className="p-1 rounded-lg bg-accent-100 shrink-0" aria-hidden>
               <Cake size={18} className="text-accent-600" />
             </div>
-            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes:</span>
+            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes do mês:</span>
             {loading ? (
               <span className="inline-block h-4 w-6 rounded bg-primary/10 animate-pulse shrink-0" aria-hidden />
             ) : (
