@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { CongregationCard } from './CongregationCard';
-import { CongregationSummaryBar } from './CongregationSummaryBar';
-import { CongregationsSkeleton } from './CongregationsSkeleton';
+import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
+import type { ViewMode } from '@/components/members/ViewModeSelector';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
+import { CongregationCard } from './CongregationCard';
+import { CongregationCardCompact } from './CongregationCardCompact';
+import { CongregationSummaryBar } from './CongregationSummaryBar';
+import { CongregationsSkeleton } from './CongregationsSkeleton';
 
 interface CongregationListProps {
   search?: string;
@@ -16,6 +19,8 @@ interface CongregationListProps {
   onExport?: () => void;
   exporting?: boolean;
   refreshTrigger?: number;
+  viewMode?: ViewMode;
+  viewModeSelector?: ReactNode;
 }
 
 export function CongregationList({
@@ -27,6 +32,8 @@ export function CongregationList({
   onExport,
   exporting = false,
   refreshTrigger,
+  viewMode = 'card',
+  viewModeSelector,
 }: CongregationListProps) {
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,25 +121,56 @@ export function CongregationList({
   }
 
   return (
-    <div className="flex flex-col gap-2 min-w-0">
+    <div className="flex min-w-0 flex-col gap-2">
       <CongregationSummaryBar
         congregations={congregations}
         onExportClick={onExport}
         onRefreshClick={loadCongregations}
         exporting={exporting}
+        viewModeSelector={viewModeSelector}
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
-        {congregations.map((congregation) => (
-          <CongregationCard
-            key={congregation.id}
-            congregation={congregation}
-            canEdit={canEdit}
-            onView={onView ? () => onView(congregation.id) : undefined}
-            onEdit={() => handleEdit(congregation.id)}
-            onDelete={() => handleDelete(congregation.id, congregation.name, congregation.activeMembersCount || 0, congregation.is_primary)}
-          />
-        ))}
-      </div>
+      {viewMode === 'list' ? (
+        <div className="flex min-w-0 flex-col">
+          {congregations.map((congregation, index) => (
+            <CongregationCardCompact
+              key={congregation.id}
+              congregation={congregation}
+              canEdit={canEdit}
+              listPosition={getStackedListPosition(index, congregations.length)}
+              onView={onView ? () => onView(congregation.id) : undefined}
+              onEdit={() => handleEdit(congregation.id)}
+              onDelete={() =>
+                handleDelete(
+                  congregation.id,
+                  congregation.name,
+                  congregation.activeMembersCount || 0,
+                  congregation.is_primary
+                )
+              }
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+          {congregations.map((congregation) => (
+            <CongregationCard
+              key={congregation.id}
+              congregation={congregation}
+              canEdit={canEdit}
+              onView={onView ? () => onView(congregation.id) : undefined}
+              onEdit={() => handleEdit(congregation.id)}
+              onDelete={() =>
+                handleDelete(
+                  congregation.id,
+                  congregation.name,
+                  congregation.activeMembersCount || 0,
+                  congregation.is_primary
+                )
+              }
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

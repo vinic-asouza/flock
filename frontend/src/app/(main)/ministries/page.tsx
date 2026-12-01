@@ -11,8 +11,10 @@ import { GroupFiltersBar } from '@/components/groups/GroupFiltersBar';
 import { GroupActiveFiltersChips } from '@/components/groups/GroupActiveFiltersChips';
 import { GroupSummaryBar } from '@/components/groups/GroupSummaryBar';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
+import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { Group, GroupPayload, GroupFilters, GroupSorting } from '@/types';
 import { apiService } from '@/services/api';
+import { useViewMode } from '@/hooks/useViewMode';
 import { Plus, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
@@ -51,6 +53,9 @@ export default function MinistriesPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExportingGroups, setIsExportingGroups] = useState(false);
+  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('card', {
+    storageKey: 'flock_ministry_view_mode',
+  });
 
   const loadGroups = useCallback(async () => {
     try {
@@ -224,7 +229,7 @@ export default function MinistriesPage() {
         defaultSorting={initialSorting}
       />
 
-      {loading ? (
+      {loading || !isViewModeLoaded ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -241,12 +246,14 @@ export default function MinistriesPage() {
             onRefreshClick={loadGroups}
             onExportClick={handleExportGroups}
             exporting={isExportingGroups}
+            viewModeSelector={<ViewModeSelector mode={viewMode} onModeChange={setViewMode} />}
           />
           <GroupList
             groups={groups}
             onGroupClick={handleViewGroup}
             hasActiveFilters={hasActiveFilters}
             onClearFilters={handleClearAllFilters}
+            viewMode={viewMode}
           />
         </>
       )}

@@ -9,6 +9,7 @@ interface CongregationSummaryBarProps {
   onExportClick?: () => void;
   onRefreshClick?: () => void;
   exporting?: boolean;
+  viewModeSelector?: ReactNode;
 }
 
 function MetricBadge({ children }: { children: ReactNode }) {
@@ -24,6 +25,7 @@ export function CongregationSummaryBar({
   onExportClick,
   onRefreshClick,
   exporting,
+  viewModeSelector,
 }: CongregationSummaryBarProps) {
   const totalCongregations = congregations.length;
   const totalMembers = congregations.reduce((sum, c) => sum + (c.activeMembersCount ?? 0), 0);
@@ -46,7 +48,7 @@ export function CongregationSummaryBar({
           <button
             type="button"
             onClick={onRefreshClick}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm transition-colors bg-white hover:bg-accent-50"
+            className="inline-flex min-h-9 items-center justify-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
           >
             <RefreshCcw size={12} className="shrink-0" />
             Atualizar
@@ -68,6 +70,7 @@ export function CongregationSummaryBar({
             <span className="sm:hidden">PDF</span>
           </button>
         ) : null}
+        {viewModeSelector}
       </div>
     </div>
   );

@@ -12,6 +12,8 @@ type MemberAvatarFacepileProps = {
   totalCount: number;
   /** Rótulo no singular/plural — default "integrante(s)" */
   noun?: { singular: string; plural: string };
+  /** `card` = rodapé do card; `inline` = linha compacta */
+  variant?: 'card' | 'inline';
   className?: string;
 };
 
@@ -22,6 +24,7 @@ export function MemberAvatarFacepile({
   members,
   totalCount,
   noun = { singular: 'integrante', plural: 'integrantes' },
+  variant = 'card',
   className = '',
 }: MemberAvatarFacepileProps) {
   const label =
@@ -31,9 +34,13 @@ export function MemberAvatarFacepile({
 
   const showPile = totalCount > 1 && members.length > 0;
   const visible = members.slice(0, 4);
+  const layoutClass =
+    variant === 'inline'
+      ? 'flex items-center justify-end gap-2'
+      : 'mt-auto flex items-center justify-between gap-3 pt-3';
 
   return (
-    <div className={`mt-auto flex items-center justify-between gap-3 pt-3 ${className}`}>
+    <div className={`${layoutClass} ${className}`}>
       {showPile ? (
         <div className="flex items-center -space-x-2" aria-hidden>
           {visible.map((member) => (
@@ -45,9 +52,9 @@ export function MemberAvatarFacepile({
             />
           ))}
         </div>
-      ) : (
+      ) : variant === 'card' ? (
         <span className="min-w-0" />
-      )}
+      ) : null}
       <span className="shrink-0 text-sm font-medium text-foreground">{label}</span>
     </div>
   );

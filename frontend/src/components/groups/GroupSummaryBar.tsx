@@ -10,6 +10,7 @@ interface GroupSummaryBarProps {
   onRefreshClick?: () => void;
   onExportClick?: () => void;
   exporting?: boolean;
+  viewModeSelector?: ReactNode;
 }
 
 function MetricBadge({ children }: { children: ReactNode }) {
@@ -20,7 +21,13 @@ function MetricBadge({ children }: { children: ReactNode }) {
   );
 }
 
-export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporting }: GroupSummaryBarProps) {
+export function GroupSummaryBar({
+  groups,
+  onRefreshClick,
+  onExportClick,
+  exporting,
+  viewModeSelector,
+}: GroupSummaryBarProps) {
   const totalGroups = groups.length;
   const totalMembers = groups.reduce((sum, g) => sum + (g.memberCount ?? 0), 0);
   const emptyCount = groups.filter((g) => (g.memberCount ?? 0) === 0).length;
@@ -46,7 +53,7 @@ export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporti
           <button
             type="button"
             onClick={onRefreshClick}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm transition-colors bg-white hover:bg-accent-50"
+            className="inline-flex min-h-9 items-center justify-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
           >
             <RefreshCcw size={12} />
             Atualizar
@@ -64,6 +71,7 @@ export function GroupSummaryBar({ groups, onRefreshClick, onExportClick, exporti
             <span className="hidden sm:inline">Exportar PDF</span>
           </button>
         ) : null}
+        {viewModeSelector}
       </div>
     </div>
   );
