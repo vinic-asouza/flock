@@ -378,7 +378,7 @@ Rota legada `/groups` redireciona para `/ministries`.
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; busca + filtros fazem wrap; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete e exports usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`MinistryDetailView` + `EntityDetailLayout`).
 
-- **Hub cards:** ícone, flags (status/cong.), responsável, hover `accent-50/40`, contagem tipográfica maior + facepile quando `memberCount > 1` (sem ícone Eye). Summary bar: badges de métricas + Atualizar/Exportar no padrão de Membros.
+- **Hub — modos de visualização:** `ViewModeSelector` (Compacto / Detalhado) na summary bar; preferência em `flock_ministry_view_mode` via `useViewMode`. **Detalhado:** grid de cards (ícone, flags status/cong., responsável, hover `accent-50/40`, contagem tipográfica maior + facepile quando `memberCount > 1`, sem Eye). **Compacto:** lista empilhada (`GroupCardCompact` + `stackedListPosition`) com as mesmas infos em linha + facepile `inline`.
 - **Detalhe:** aside (congregação, responsável, descrição, badge de contagem — **sem** status duplicado; status fica no header) + aba **Membros** (`?tab=membros`, default). **Adicionar membro** (primário) fica no header da página junto de Exportar / Editar / Excluir e abre modal com busca + Vincular (`AddMemberToMinistryModal`); remoção na lista. Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário). Sem campo de tipo.
 - **Exports:** lista via `POST /api/export/groups/list` (filtros search/congregation/status); membros do ministério via modal de campos no detalhe (PDF). **Sem** `ExportGroupsTypesModal`.
@@ -513,6 +513,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 2.5 | Hub: modos Compacto/Detalhado (lista empilhada + preferência local) | DEV-216 |
 | 2026-12-01 | 2.4 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; add membro via modal; aside sem status duplicado | DEV-216 |
 | 2026-12-01 | 2.3 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 2.2 | Sticky de escopo no hub; remove filtro de congregação do corpo | DEV-209 |
