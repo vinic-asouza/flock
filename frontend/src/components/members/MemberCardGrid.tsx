@@ -10,6 +10,7 @@ import {
   resolveMemberSituation,
 } from '@/lib/memberSituation';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
@@ -65,8 +66,9 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
   return (
     <div className={`flex flex-col border border-gray-200 rounded-lg px-6 py-4 h-full ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
       <div className="flex-1 min-w-0 space-y-2">
-        {/* Linha 1: Nome e status */}
+        {/* Linha 1: Avatar, nome e status */}
         <div className="flex flex-wrap items-center gap-2">
+          <MemberAvatar name={member.name} size="md" />
           <span className="font-semibold text-gray-900 text-base truncate uppercase flex-1 min-w-0" title={member.name}>
             {formatMemberName(member.name)}
           </span>

@@ -11,7 +11,7 @@ export function Sidebar({ churchName: _churchName }: SidebarProps) {
   void _churchName;
 
   return (
-    <aside className="hidden md:flex flex-col w-64 bg-white border-r border-gray-200 h-full shrink-0">
+    <aside className="hidden md:flex flex-col w-64 bg-primary h-full shrink-0">
       <MainNavLinks />
     </aside>
   );
