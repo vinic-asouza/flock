@@ -39,7 +39,7 @@ Produto: [[01_produto/visao-do-produto]] · Glossário: [[01_produto/glossario]]
 - Unicidade de nome case-insensitive por igreja
 - Abreviação opcional (`abbreviation`), única por igreja quando preenchida (case-insensitive; unique parcial no banco)
 - Normalização UF (uppercase), telefone (só dígitos) e abreviação (trim; `''` → `NULL`)
-- Listagem com `search` em nome **ou** abreviação e `activeMembersCount` (membros `active=true`)
+- Listagem com `search` em nome **ou** abreviação, `activeMembersCount` (membros `active=true`) e `memberPreview` (até 4 `{ id, name }` para facepile no hub)
 - Bloquear DELETE se houver membros ativos, se for principal, ou se for a última congregação
 - Auditoria create/update/delete
 - UI: labels Nome completo / Abreviação; display via `getCongregationDisplayName` → `nome` ou `nome (sigla)` nos consumidores
@@ -282,7 +282,8 @@ Hub autenticado em `frontend/src/app/(main)/congregations/page.tsx` + `component
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`CongregationDetailView` + `EntityDetailLayout`).
 
-- **Detalhe:** aside (nome/abreviação, endereço, telefone, líder, qtd. membros) + aba **Membros** (`?tab=membros`, default). Ações no header: **Exportar lista** (reader+, disabled se 0 ativos) + Editar/Excluir. Nested modal de campos (`ExportCongregationMembersModal`); o PDF ignora busca/paginação da lista (BR-REL-012). Aside empilha acima do painel em `<md`.
+- **Hub cards:** ícone, flags (Principal/abreviação), líder, hover `accent-50/40`, contagem + facepile quando `activeMembersCount > 1` (sem Eye); Edit/Delete com `stopPropagation`. Summary bar: badges + Atualizar/Exportar no padrão de Membros.
+- **Detalhe:** aside polishado (nome/abreviação, endereço, telefone, líder, badge de qtd. membros) + aba **Membros** (`?tab=membros`, default). Ações no header: **Exportar lista** (reader+, disabled se 0 ativos) + Editar/Excluir. Nested modal de campos (`ExportCongregationMembersModal`); o PDF ignora busca/paginação da lista (BR-REL-012). Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário), mitigando teclado virtual.
 - **Export PDF do hub:** botão **Exportar PDF** na summary bar gera a **lista de congregações** (não o rol de uma unidade; BR-CON-014 nome completo). Sem CTA de membros nos cards.
 
@@ -397,6 +398,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.5 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; aside polish | DEV-216 |
 | 2026-09-17 | 1.4 | Detalhe em página `/congregations/[id]` (aside + aba Membros); remove modal de view | DEV-122 |
 | 2026-07-14 | 1.0 | Documentação inicial do módulo congregações | — |
 | 2026-07-16 | 1.1 | Campo `abbreviation` + regras BR-CON-013/014 + display compacto | DEV-20 |

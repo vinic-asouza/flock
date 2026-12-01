@@ -43,7 +43,7 @@ Produto: [[01_produto/visao-do-produto]].
 - Vínculos N:N via `member_groups` (add/list/remove) — sem cargo/função no link
 - Alinhamento membro↔ministério na mesma congregação
 - Impedir membro duplicado no mesmo ministério
-- Listagem com filtros (`congregation_id` UUID, `status`, `search`), ordenação (`sort_by` / `sort_order` com whitelist **sem** `type`) + `memberCount`
+- Listagem com filtros (`congregation_id` UUID, `status`, `search`), ordenação (`sort_by` / `sort_order` com whitelist **sem** `type`) + `memberCount` + `memberPreview` (até 4 `{ id, name }` para facepile no hub)
 - Soft-flag `status` (ativo/inativo); hard delete do ministério (CASCADE em `member_groups`)
 - Auditoria create/update/delete (ministério e vínculo)
 - Mensagens de API/UI em português com “ministério” (não “grupo”)
@@ -378,7 +378,8 @@ Rota legada `/groups` redireciona para `/ministries`.
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; busca + filtros fazem wrap; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete e exports usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`MinistryDetailView` + `EntityDetailLayout`).
 
-- **Detalhe:** aside (nome, congregação, responsável, status, contagem) + aba **Membros** (`?tab=membros`, default). Gestão add/remove na aba. Export PDF de membros / Editar / Excluir no header da página. Aside empilha acima do painel em `<md`.
+- **Hub cards:** ícone, flags (status/cong.), responsável, hover `accent-50/40`, contagem tipográfica maior + facepile quando `memberCount > 1` (sem ícone Eye). Summary bar: badges de métricas + Atualizar/Exportar no padrão de Membros.
+- **Detalhe:** aside (congregação, responsável, descrição, badge de contagem — **sem** status duplicado; status fica no header) + aba **Membros** (`?tab=membros`, default). **Adicionar membro** abre modal com busca + Vincular (`AddMemberToMinistryModal`); remoção na lista. Export PDF de membros / Editar / Excluir no header da página. Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário). Sem campo de tipo.
 - **Exports:** lista via `POST /api/export/groups/list` (filtros search/congregation/status); membros do ministério via modal de campos no detalhe (PDF). **Sem** `ExportGroupsTypesModal`.
 
@@ -512,6 +513,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 2.4 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; add membro via modal; aside sem status duplicado | DEV-216 |
 | 2026-12-01 | 2.3 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 2.2 | Sticky de escopo no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-09-17 | 2.1 | Detalhe em página `/ministries/[id]` (aside + aba Membros); remove modal de view | DEV-121 |
