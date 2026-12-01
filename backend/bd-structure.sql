@@ -367,6 +367,7 @@ CREATE TABLE IF NOT EXISTS public.events (
   capacity integer,
   responsible_id uuid NOT NULL REFERENCES public.members(id) ON DELETE RESTRICT,
   group_id uuid REFERENCES public.groups(id) ON DELETE SET NULL,
+  custom_fields jsonb NOT NULL DEFAULT '[]'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT events_name_len CHECK (
@@ -421,6 +422,7 @@ CREATE TABLE IF NOT EXISTS public.event_registrations (
   birth_date date,
   email text,
   match_meta jsonb,
+  custom_answers jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT event_registrations_kind_check CHECK (

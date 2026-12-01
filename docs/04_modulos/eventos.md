@@ -3,8 +3,8 @@ type: modulo
 nome: eventos
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-11-02
-versao: "1.0"
+ultima_atualizacao: 2026-11-30
+versao: "1.1"
 owner: (não identificado no código)
 tags: [módulo, eventos, events]
 depende_de: [auth, igreja-config, congregacoes, membros, grupos]
@@ -36,6 +36,7 @@ Produto: [[01_produto/visao-do-produto]] · Glossário: Evento / Inscrito / Vaga
 - Equipe: responsável (1) + organizadores (0..N) via `event_organizers`
 - Ministério responsável opcional (`group_id`)
 - Inscrições `event_registrations` (`member` | `guest` | `possible_member`)
+- Campos personalizados opcionais (`events.custom_fields` + `custom_answers`) — BR-EVT-015…017
 - Capacidade / vagas sem waitlist (`eventCapacity`)
 - Match servidor N/W/D (`teachingMatchService`) e resolve de fila
 - Link público (`event_public_links`) + GET/POST `/api/public/events/:token` (rate limit)
@@ -46,7 +47,8 @@ Produto: [[01_produto/visao-do-produto]] · Glossário: Evento / Inscrito / Vaga
 
 - Programação semanal / recorrência / vista mensal
 - Reativar UI ou tutoriais de `/calendar`
-- Lista de espera, bilheteria, check-in, PDF de inscritos
+- Lista de espera, bilheteria, check-in, PDF/export de inscritos ou respostas
+- Campos obrigatórios ou consumo de vagas por quantidade informada
 - Promover convidado → Integração/Membro
 - Sync com Calendário legado ou migração `calendar_items` → events
 
@@ -64,6 +66,7 @@ backend/src/
 │   └── publicEventController.ts
 ├── middlewares/publicEventAuth.ts
 ├── services/eventCapacity.ts
+├── utils/eventCustomFields.ts
 └── validators/eventValidator.ts
 
 frontend/src/
@@ -72,13 +75,17 @@ frontend/src/
 │   └── [eventId]/page.tsx
 ├── app/public/events/[token]/page.tsx
 └── components/events/
+    ├── EventCustomFieldsEditor.tsx
+    ├── EventCustomAnswersFields.tsx
+    └── EventRegistrationsTab.tsx  # modais add/detalhe
 
 supabase/migrations/
 ├── 20261102210000_dev_102_events_module.sql
-└── 20261102213000_dev_102_audit_logs_events.sql
+├── 20261102213000_dev_102_audit_logs_events.sql
+└── 20261130213000_dev_193_event_custom_fields.sql
 ```
 
-Testes: `eventValidator.test.ts` (+ helpers de capacidade).
+Testes: `eventValidator.test.ts`, `eventCustomFields.test.ts` (+ helpers de capacidade).
 
 ---
 
@@ -86,9 +93,9 @@ Testes: `eventValidator.test.ts` (+ helpers de capacidade).
 
 | Tabela | Papel |
 | --- | --- |
-| `events` | Unidade principal; `capacity` null = ilimitado; `congregation_id` null = todas |
+| `events` | Unidade principal; `capacity` null = ilimitado; `congregation_id` null = todas; `custom_fields` JSONB |
 | `event_organizers` | PK `(event_id, member_id)`; ≠ responsável |
-| `event_registrations` | Inscrição; hard DELETE libera vaga; UNIQUE parcial membro/evento |
+| `event_registrations` | Inscrição; `custom_answers` JSONB; hard DELETE libera vaga; UNIQUE parcial membro/evento |
 | `event_public_links` | 1 link por evento (token, is_active, expires, max_uses) |
 
 RLS ligado sem policy permissiva; app usa `service_role` (padrão Ensino/DEV-130).  
@@ -114,8 +121,8 @@ RLS ligado sem policy permissiva; app usa `service_role` (padrão Ensino/DEV-130
 
 | Método | Notas |
 | --- | --- |
-| GET | Meta + `enrollment_allowed` + `full` |
-| POST | `publicPostLimiter`; status `open`\|`in_progress`; capacidade |
+| GET | Meta + `enrollment_allowed` + `full` + `custom_fields` |
+| POST | `publicPostLimiter`; status `open`\|`in_progress`; capacidade; `custom_answers` opcional |
 
 Detalhe de contratos: [[03_arquitetura/api-design]].
 
@@ -126,8 +133,8 @@ Detalhe de contratos: [[03_arquitetura/api-design]].
 | Rota | Função |
 | --- | --- |
 | `/events` | Hub + seletor congregação + busca/filtro status + ordem `starts_at` asc + modal create |
-| `/events/[eventId]` | Detalhe: meta, equipe, vagas, link, inscritos/fila (máscaras na fila; reader mascara WhatsApp) |
-| `/public/events/[token]` | Form público; sucesso sempre “Inscrição enviada”; validação PT-BR; estado lotado |
+| `/events/[eventId]` | Detalhe: meta, equipe, vagas, link; inscritos via CTAs→modais; detalhe do inscrito com respostas |
+| `/public/events/[token]` | Form público + campos personalizados; sucesso “Inscrição enviada”; validação PT-BR; estado lotado |
 
 Nav: item **Eventos** (`CalendarDays`) após Congregações, antes de Ensino — sem item Calendário.
 
@@ -145,4 +152,5 @@ Nav: item **Eventos** (`CalendarDays`) após Congregações, antes de Ensino —
 ## Histórico
 
 2026-11-02 — Implementação inicial (DEV-102), merge track `major-v1`.  
-2026-11-27 — Correções de usabilidade (DEV-175): filtros/ordem, validação, máscaras, mensagem pública única.
+2026-11-27 — Correções de usabilidade (DEV-175): filtros/ordem, validação, máscaras, mensagem pública única.  
+2026-11-30 — Campos personalizados + inscrição por modal (DEV-193).

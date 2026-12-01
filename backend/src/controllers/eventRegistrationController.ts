@@ -19,6 +19,7 @@ import {
   EVENT_FULL_MESSAGE,
   insertEventRegistrationWithCapacity,
 } from '../services/eventCapacity';
+import { normalizeCustomAnswers, normalizeCustomFields } from '../utils/eventCustomFields';
 
 function maskWhatsApp(phone: string | null | undefined): string | null {
   if (!phone) return null;
@@ -57,7 +58,7 @@ function emptyToNull(value: unknown): string | null {
 async function loadEventForChurch(eventId: string, churchId: string) {
   return supabase
     .from('events')
-    .select('id, church_id, congregation_id, name, status, capacity')
+    .select('id, church_id, congregation_id, name, status, capacity, custom_fields')
     .eq('id', eventId)
     .eq('church_id', churchId)
     .single();
@@ -77,6 +78,8 @@ function serializeRegistration(row: any) {
     full_name: row.full_name,
     birth_date: toBirthDateString(row.birth_date),
     email: row.email,
+    custom_answers:
+      row.custom_answers && typeof row.custom_answers === 'object' ? row.custom_answers : {},
     created_at: row.created_at,
     updated_at: row.updated_at,
     display_name: row.members?.name || row.full_name || null,
@@ -324,6 +327,24 @@ export const createEventRegistration = async (req: AuthRequest, res: Response) =
       return res.status(access.status).json(access.body);
     }
 
+    const fieldsNormalized = normalizeCustomFields(event.custom_fields || []);
+    if (!fieldsNormalized.ok) {
+      return res.status(500).json({
+        error: 'Campos personalizados inválidos',
+        details: fieldsNormalized.message,
+      });
+    }
+    const answersNormalized = normalizeCustomAnswers(
+      fieldsNormalized.fields,
+      value.custom_answers
+    );
+    if (!answersNormalized.ok) {
+      return res.status(400).json({
+        error: 'Respostas inválidas',
+        details: answersNormalized.message,
+      });
+    }
+
     let payload: Record<string, unknown>;
 
     if (value.type === 'member') {
@@ -365,6 +386,7 @@ export const createEventRegistration = async (req: AuthRequest, res: Response) =
         birth_date: toBirthDateString(member.birth),
         email: member.email || null,
         match_meta: null,
+        custom_answers: answersNormalized.answers,
       };
     } else {
       // Convidado manual — nunca cria members
@@ -378,6 +400,7 @@ export const createEventRegistration = async (req: AuthRequest, res: Response) =
         birth_date: value.birth_date,
         email: emptyToNull(value.email),
         match_meta: null,
+        custom_answers: answersNormalized.answers,
       };
     }
 
