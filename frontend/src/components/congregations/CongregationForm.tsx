@@ -225,7 +225,7 @@ export function CongregationForm({
     >
       {/* Informações Básicas */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -266,7 +266,7 @@ export function CongregationForm({
 
       {/* Localização */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Localização
         </h3>
 
@@ -339,7 +339,7 @@ export function CongregationForm({
         </div>
 
         {errorStates && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700 mb-2">
               Não foi possível carregar a lista de estados: {errorStates}
             </p>
@@ -350,7 +350,7 @@ export function CongregationForm({
         )}
 
         {errorCities && selectedStateMeta && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700 mb-2">
               Não foi possível carregar as cidades de {selectedStateMeta.nome}: {errorCities}
             </p>
@@ -373,7 +373,7 @@ export function CongregationForm({
       )}
 
       {showActions && (
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-gray-200 bg-white/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-primary/10 bg-white/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
           <Button
             type="button"
             variant="secondary"

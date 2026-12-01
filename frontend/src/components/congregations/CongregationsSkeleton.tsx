@@ -15,7 +15,7 @@ export function CongregationsSkeleton() {
       {/* Congregations Grid Skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="bg-white rounded-lg border border-gray-200 p-6 animate-pulse">
+          <div key={index} className="bg-white rounded-lg border border-primary/10 p-6 animate-pulse">
             <div className="flex items-start justify-between mb-4">
               <div className="space-y-2 flex-1">
                 <div className="h-6 bg-gray-200 rounded w-3/4"></div>
