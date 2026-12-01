@@ -215,12 +215,14 @@ export interface PublicIntegrationLink {
   created_by?: string;
   created_at: Date;
   updated_at: Date;
+  default_congregation_id?: string | null;
   notes?: string | null;
 }
 
 export interface CreateIntegrationLinkData {
   expires_at: string; // ISO date string
   max_uses?: number | null;
+  default_congregation_id: string;
   notes?: string | null;
 }
 
