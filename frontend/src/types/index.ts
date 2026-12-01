@@ -290,6 +290,8 @@ export interface Group {
     name: string;
   } | null; // Responsável (via foreign key responsible_id)
   memberCount?: number;
+  /** Até 4 membros para facepile no card do hub */
+  memberPreview?: Array<{ id: string; name: string }>;
 }
 
 export interface GroupWithMembers extends Omit<Group, 'members'> {

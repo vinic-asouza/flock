@@ -117,18 +117,10 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
         <Card className="space-y-4">
           {congregation.abbreviation?.trim() ? (
             <div className="min-w-0">
-              <p className="text-sm font-medium text-muted">Nome completo</p>
-              <p className="mt-0.5 break-words text-sm text-foreground">{congregation.name}</p>
+              <p className="mb-1 text-sm font-medium text-muted">Nome completo</p>
+              <p className="break-words text-sm text-foreground">{congregation.name}</p>
             </div>
           ) : null}
-
-          <div>
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-              <Users size={16} className="shrink-0 text-brand-500" />
-              Quantidade
-            </p>
-            <p className="text-sm text-foreground">{activeMembersCount} membro(s)</p>
-          </div>
 
           <div className="min-w-0">
             <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
@@ -138,7 +130,7 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
             <p className="break-words text-sm text-foreground">{fullAddress || '—'}</p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
               <Phone size={16} className="shrink-0 text-brand-500" />
               Contato
@@ -147,7 +139,7 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
               {congregation.phone ? (
                 <a
                   href={`tel:${congregation.phone.replace(/\D/g, '')}`}
-                  className="text-primary hover:underline"
+                  className="text-primary transition-colors hover:underline"
                 >
                   {formatPhone(congregation.phone)}
                 </a>
@@ -164,6 +156,10 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
             </p>
             <p className="break-words text-sm text-foreground">{congregation.leader || '—'}</p>
           </div>
+
+          <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
+            {activeMembersCount} {activeMembersCount === 1 ? 'membro' : 'membros'}
+          </span>
         </Card>
       }
     >

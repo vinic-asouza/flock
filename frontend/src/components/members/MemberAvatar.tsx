@@ -1,8 +1,9 @@
 import { getNameInitials } from '@/utils/getNameInitials';
 
-type MemberAvatarSize = 'sm' | 'md';
+type MemberAvatarSize = 'xs' | 'sm' | 'md';
 
 const SIZE_CLASSES: Record<MemberAvatarSize, string> = {
+  xs: 'h-7 w-7 text-[10px]',
   sm: 'h-9 w-9 text-xs',
   md: 'h-10 w-10 text-sm',
 };
