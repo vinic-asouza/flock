@@ -1,7 +1,7 @@
 ---
 type: convencoes-codigo
-ultima_atualizacao: 2026-07-14
-versao: "1.0"
+ultima_atualizacao: 2026-10-01
+versao: "1.2"
 linguagem: TypeScript
 formatter: ESLint (frontend next/core-web-vitals) | nenhum Prettier no repo | backend sem ESLint config
 tags: [padrões, código, convenções]
@@ -237,7 +237,14 @@ tags: [padrões, código, convenções]
 > Ex.: alinhamento mentor/responsável/membro à congregação em group/calendar/integrations; `resolveCongregationFilter` (rejeita `sede`).
 - **Nível:** 🟡 · **Enforcement:** 👁️
 
-### CONV-034: Datas civis vs timestamps (fuso)
+### CONV-034: Página de detalhe de entidade — shell compartilhado
+> Detalhe de entidade (membro, integrante, ministério, congregação, turma) usa **página** `/{recurso}/[id]`, não modal de visualização. Create/Edit/Delete/Export de lista continuam em `Modal`.
+- **Nível:** 🔴 em novos detalhes de entidade · **Enforcement:** 👁️
+- ✅ `EntityDetailLayout` + `EntityDetailPageHeader` + `useEntityTab` em `frontend/src/components/entity-detail/`; abas via `?tab=`; tab inválida limpa da URL; default sem query
+- ✅ Contatos: `ContactRow` / `ContactRowsList`. No detalhe do membro, `getNameInitials` fica no título do header; na Integração, o avatar do aside ainda usa `getNameInitials` (`frontend/src/components/ui/ContactRow.tsx`, `frontend/src/utils/getNameInitials.ts`)
+- ❌ Novo `View*Modal` só para leitura; tabs sem sincronizar URL; aninhar `<a>`/`Link` dentro de outro link do card
+
+### CONV-035: Datas civis vs timestamps (fuso)
 > MVP: exibição e defaults de UI em `America/Sao_Paulo`. Datas sem horário (nascimento, recebimento etc.) são calendário civil — não usar `new Date('YYYY-MM-DD').toLocaleDateString()` sem proteção (desloca −1 dia em BRT). Timestamps: `toLocale*` com `timeZone: 'America/Sao_Paulo'`. Inputs `datetime-local`: nunca `toISOString().slice(0, 16)` — usar helpers `toDateTimeLocalValue` / `dateTimeLocalToISO` (frontend) ou equivalente.
 - **Nível:** 🔴 · **Enforcement:** 👁️
 - ✅ `formatDate` / `formatDateSafe` para só-data; `formatDateTime` / `formatGeneratedAt` com TZ
@@ -280,4 +287,4 @@ tags: [padrões, código, convenções]
 
 ## Confirmação
 
-Documento prescritivo com **CONV-001…033**, baseado no código Flock (2026-07-14).
+Documento prescritivo com **CONV-001…035**, baseado no código Flock (CONV-034 EntityDetail; CONV-035 datas civis vs timestamps).

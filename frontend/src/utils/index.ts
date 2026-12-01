@@ -46,8 +46,9 @@ export function formatDate(date: string | Date | null | undefined): string {
       if (date.includes('/')) return date;
 
       // Data civil pura: nunca passar por Date() (UTC meia-noite desloca o dia em BRT)
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        const [year, month, day] = date.split('-');
+      const dateOnly = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (dateOnly) {
+        const [, year, month, day] = dateOnly;
         return `${day}/${month}/${year}`;
       }
     }

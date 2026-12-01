@@ -4,12 +4,11 @@ import { MemberList } from '@/components/members/MemberList';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { useState, useCallback, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { MemberFiltersBar } from '@/components/members/MemberFiltersBar';
 import { MemberFiltersAdvanced } from '@/components/members/MemberFiltersAdvanced';
 import { ActiveFiltersChips } from '@/components/members/ActiveFiltersChips';
 import { CreateMemberModal } from '@/components/members/CreateMemberModal';
-import { ViewMemberModal } from '@/components/members/ViewMemberModal';
 import { EditMemberModal } from '@/components/members/EditMemberModal';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
@@ -85,6 +84,7 @@ const initialSorting = {
 };
 
 function MembersPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   // const [total, setTotal] = useState<number | null>(null);
   const [filters, setFilters] = useState<MemberFilters>(initialFilters);
@@ -95,7 +95,6 @@ function MembersPageContent() {
   
   // Estados dos modais
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [viewModalOpen, setViewModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [situationModalOpen, setSituationModalOpen] = useState(false);
@@ -234,11 +233,9 @@ function MembersPageContent() {
   }, []);
 
   // Handlers dos modais
-  const handleViewMember = useCallback((id: string, name: string) => {
-    setSelectedMemberId(id);
-    setSelectedMemberName(name);
-    setViewModalOpen(true);
-  }, []);
+  const handleViewMember = useCallback((id: string) => {
+    router.push(`/members/${id}`);
+  }, [router]);
 
   const handleEditMember = useCallback((id: string) => {
     setSelectedMemberId(id);
@@ -541,7 +538,7 @@ function MembersPageContent() {
       />
       <MembersBirthdaysBar
         congregationId={filters.congregationId}
-        onOpenMember={handleViewMember}
+        onOpenMember={(id) => handleViewMember(id)}
       />
       <div className="flex flex-col gap-3 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1 flex flex-col gap-1">
@@ -601,26 +598,6 @@ function MembersPageContent() {
         onClose={() => setCreateModalOpen(false)}
         onSuccess={handleCreateSuccess}
       />
-
-        <ViewMemberModal
-          isOpen={viewModalOpen}
-          onClose={() => setViewModalOpen(false)}
-          memberId={selectedMemberId}
-          canEdit={canEdit}
-          onEdit={() => {
-            setViewModalOpen(false);
-            setEditModalOpen(true);
-          }}
-          onChangeSituation={(situation, active) => {
-            setViewModalOpen(false);
-            setSelectedMemberSituation(resolveMemberSituation(situation, active));
-            setSituationModalOpen(true);
-          }}
-          onDeletePermanently={() => {
-            setViewModalOpen(false);
-            setDeleteModalOpen(true);
-          }}
-        />
 
       <EditMemberModal
         isOpen={editModalOpen}

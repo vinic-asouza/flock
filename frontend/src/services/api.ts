@@ -541,13 +541,13 @@ class ApiService {
   }
 
   // Listar congregações
-  async listCongregations(params?: { search?: string }) {
+  async listCongregations(params?: { search?: string; timeoutMs?: number }) {
     const queryParams = new URLSearchParams();
     if (params?.search?.trim()) {
       queryParams.append('search', params.search.trim());
     }
     const url = `/congregations${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    const response = await this.api.get(url);
+    const response = await this.api.get(url, params?.timeoutMs ? { timeout: params.timeoutMs } : undefined);
     return response.data;
   }
 

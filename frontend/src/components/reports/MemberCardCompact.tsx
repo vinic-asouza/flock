@@ -1,18 +1,23 @@
 'use client';
 
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { calculateAge } from '@/utils';
 
 interface MemberCardCompactProps {
+  href?: string;
+  leading?: ReactNode;
   member: {
     id: string;
     name: string;
-    birth: string; // ISO date
-    active: boolean;
+    birth?: string | null;
+    active?: boolean;
     congregation?: { name: string; abbreviation?: string | null } | null;
-    gender: string;
-    marital_status: string;
+    gender?: string | null;
+    marital_status?: string | null;
     occupation?: string | null;
     whatsapp?: string | null;
     email?: string | null;
@@ -24,40 +29,32 @@ interface MemberCardCompactProps {
   };
 }
 
-function calcularIdade(birth: string): number | null {
-  if (!birth) return null;
-  const raw = birth.includes('T') ? birth.split('T')[0]! : birth;
-  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  let birthDate: Date;
-  if (match) {
-    birthDate = new Date(
-      parseInt(match[1], 10),
-      parseInt(match[2], 10) - 1,
-      parseInt(match[3], 10)
-    );
-  } else {
-    birthDate = new Date(birth);
-  }
-  if (isNaN(birthDate.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
-}
-
-export function MemberCardCompact({ member }: MemberCardCompactProps) {
-  const idade = calcularIdade(member.birth);
+export function MemberCardCompact({ member, href, leading }: MemberCardCompactProps) {
+  const idade = member.birth ? calculateAge(member.birth) : null;
+  const nameClassName = 'font-medium text-gray-900 text-sm truncate max-w-xs uppercase';
   return (
-    <div className="flex flex-col gap-1 bg-white border border-gray-200 rounded-lg px-4 py-3">
+    <div
+      className={`bg-white border border-gray-200 rounded-lg px-4 py-3 ${
+        leading ? 'flex items-center gap-3' : 'flex flex-col gap-1'
+      }`}
+    >
+      {leading}
       <div className="flex-1 min-w-0">
         {/* Linha 1: Nome e selos */}
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          <span className="font-medium text-gray-900 text-sm truncate max-w-xs uppercase" title={member.name}>
-            {formatMemberName(member.name)}
-          </span>
+          {href ? (
+            <Link
+              href={href}
+              className={`${nameClassName} hover:text-primary hover:underline`}
+              title={member.name}
+            >
+              {formatMemberName(member.name)}
+            </Link>
+          ) : (
+            <span className={nameClassName} title={member.name}>
+              {formatMemberName(member.name)}
+            </span>
+          )}
           {/* <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${member.active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
             {member.active ? 'Ativo' : 'Inativo'}
           </span> */}

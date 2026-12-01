@@ -3,8 +3,8 @@ type: modulo
 nome: membros
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-09-30
-versao: "1.7"
+ultima_atualizacao: 2026-10-01
+versao: "1.10"
 owner: (não identificado no código)
 tags: [módulo, membros]
 depende_de: [auth, igreja-config, billing, congregacoes, grupos]
@@ -85,8 +85,12 @@ backend/src/
 └── types/index.ts                 → interface Member
 
 frontend/src/app/
-├── (main)/members/                → UI rol (+ botão **Ficha de Cadastro** → export PDF em branco)
+├── (main)/members/                → hub (+ **Ficha de Cadastro** → PDF em branco)
+├── (main)/members/[id]/          → página de detalhe (`MemberDetailView`)
 └── public/register/[token]/      → form autocadastro
+
+frontend/src/components/members/   → lista, forms, modais CRUD/import/export; `MemberDetailView`
+frontend/src/components/entity-detail/ → shell compartilhado (aside + tabs + `?tab=`)
 
 Testes: `utils/__tests__/csvParser.test.ts` (mapping/skip/legado). CRUD/HTTP sem suite dedicada.
 Migrations: recebimento e família em `members`; questionário eclesiástico só em `integration_members` (DEV-91). Sem pasta local de migrations.
@@ -215,7 +219,16 @@ Capability de autocadastro.
 | Ação | Visibilidade | Descrição |
 | --- | --- | --- |
 | **Ficha de Cadastro** | reader+ | Baixa PDF em branco via `GET /api/export/members/registration-form/pdf` (handler em [[04_modulos/relatorios]]). Template A4 para impressão: pessoais, família, contato/endereço, **Informações de Recebimento** (sem questionário eclesiástico). |
-| **Aniversariantes** | reader+ | Faixa acima da busca no hub `/members`. Mês corrente, setas (inclui virada de ano) e **Ver** quando a contagem é maior que zero. Recorte: [[BR-REL-004]] (só ativos). O filtro de congregação da lista restringe a faixa; busca, status e filtros avançados não. Nome abre o `ViewMemberModal`. |
+
+### Faixa de aniversariantes (`/members`)
+
+Entre o título da página e a busca. Visível para reader+ (quem já abre o hub).
+
+- Mês corrente ao entrar; setas trocam mês e ano.
+- Contagem e lista usam `GET /api/members/birthdays/count` e `/list` ([[BR-REL-004]]): só membros ativos com data de nascimento.
+- `congregation_id` enviado = filtro de congregação da lista. Busca, status e filtros avançados da lista não entram na consulta.
+- Contagem maior que zero: **Ver** abre o modal do mês. Clique no nome vai para `/members/[id]`.
+- O Calendário mantém o próprio card e modal ([[04_modulos/calendario]]).
 
 Demais exports (ficha preenchida de um membro, listas PDF/CSV) permanecem nos fluxos de detalhe/lista e módulo relatórios.
 
@@ -232,15 +245,19 @@ Fonte de labels: `memberCsvFieldLabels` em `utils/pdf/listFields.ts`. Modelo: `f
 
 **Responsividade (mobile/tablet):** toolbar e filtros fazem wrap; labels curtas em `<sm`; alvos touch `min-h-11`. CRUD, import, export PDF/CSV e links de autocadastro usam o `Modal` compartilhado (`frontend/src/components/ui/Modal.tsx`) em sheet inferior no mobile (`dvh`, safe-area, scroll interno; props opcionais `description` / `footer`). Export de lista PDF/CSV também passa por esse `Modal` (não overlay ad hoc). Desktop (≥`md`/`sm` conforme componente) permanece equivalente.
 
-### UI — detalhe do membro (`ViewMemberModal`)
+### UI — detalhe do membro (`/members/[id]`)
 
-Seções principais do modal de visualização (paridade com o PDF de perfil):
+Hub `/members` abre o detalhe em **página** (não modal). Shell: `EntityDetailLayout` + `useEntityTab` (`frontend/src/components/entity-detail/`). Create/Edit/Delete/Export de lista permanecem em `Modal`.
 
-1. **Informações Pessoais** — layout em duas colunas (gênero, idade, nascimento, naturalidade | estado civil, data de casamento/união, profissão).
-2. **Família** — seção de primeiro nível com cônjuge, pai, mãe e filhos; exibida apenas se houver ao menos um dado familiar.
-3. Contato / Endereço / **Vínculo na igreja** (congregação, data de batismo, recebimento, grupos — quando houver dados). Sem Histórico Eclesiástico / questionário (fonte: Integrante, [[BR-INT-016]]).
+- **Header:** círculo com 2 iniciais (`getNameInitials`) à esquerda do nome e badge ativo/inativo. Sem subtítulo de congregação. Ações: voltar, export PDF da ficha, editar, excluir / status.
+- **Coluna esquerda** (não entra em `MEMBER_TABS`):
+  1. **Informações Eclesiásticas** — nome completo da igreja, tipo de recebimento e data de recebimento. Batismo não aparece na ficha (o campo segue no cadastro/API). Sem questionário eclesiástico (fonte: Integrante, [[BR-INT-016]]).
+  2. **Contatos** — telefone, WhatsApp e e-mail com rótulo, valor e copiar (`ContactRowsList` `labeled`). Sem os três: “Nenhum contato informado.”
+- **Abas** (`?tab=`; inválido é limpo da URL → default; `?tab=familia` legado cai em **Dados**):
+  1. **Dados** (`dados`) — pessoais, endereço e família (cônjuge, pai, mãe, filhos; empty se vazio). Sem card de recebimento. Cards em 2 colunas só em `min-width: 1920px`.
+  2. **Vínculos** (`vinculos`) — congregação (mesmo nome completo do bloco eclesiástico) e ministérios. Mesmo breakpoint de grid.
 
-> O formulário create/edit (`MemberForm`) ainda pode agrupar cônjuge em Informações Básicas — alinhamento visual form ↔ view é follow-up separado.
+> Create/Edit (`MemberForm`) continuam em modal; alinhamento fino form ↔ abas do detalhe é follow-up separado.
 
 ### Contrato principal — `POST /api/members/`
 
@@ -580,8 +597,12 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
-| 2026-10-19 | 1.8 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |
-| 2026-09-30 | 1.7 | Aniversariantes do mês no hub `/members` (faixa + modal); não na superfície do Calendário | DEV-129 |
+| 2026-10-19 | 1.11 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |
+| 2026-10-01 | 1.10 | Ficha: iniciais no header; coluna esquerda com Informações Eclesiásticas e Contatos; recebimento sai de Dados; batismo fora da UI | DEV-132 |
+| 2026-10-01 | 1.9 | Faixa de aniversariantes no hub `/members` (mês, congregação da lista, nome abre a ficha). Calendário permanece | DEV-131 |
+| 2026-09-30 | 1.8 | Aniversariantes do mês no hub `/members` (faixa + modal); não na superfície do Calendário | DEV-129 |
+| 2026-09-17 | 1.8 | Aside enxuto (contatos valor+copiar); tab Família fundida em Dados; grid ≥1920px | DEV-124 |
+| 2026-09-17 | 1.7 | Detalhe em página `/members/[id]` (aside + abas Dados/Família/Vínculos); remove modal de view | DEV-119 |
 | 2026-08-31 | 1.6 | Questionário eclesiástico sai de membros (BR-MEM-004 / BR-INT-016); ficha: **Vínculo na igreja** | DEV-91 |
 | 2026-07-14 | 1.0 | Documentação inicial do módulo membros | — |
 | 2026-07-15 | 1.1 | Ação UI **Ficha de Cadastro** (export PDF em branco) | DEV-10 |
