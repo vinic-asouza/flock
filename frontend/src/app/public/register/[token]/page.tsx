@@ -27,6 +27,10 @@ function isLimitError(err: unknown): boolean {
   return status === 403 || status === 409 || message.includes('limite');
 }
 
+/** Offset do conteúdo sob o header fixed (logo + nome da igreja + safe-area). */
+const PUBLIC_HEADER_CONTENT_PT =
+  'pt-[calc(6.5rem+env(safe-area-inset-top))]';
+
 export default function PublicRegisterPage() {
   const params = useParams();
   const token = params.token as string;
@@ -119,7 +123,7 @@ export default function PublicRegisterPage() {
             )}
           </div>
         </header>
-        <div className="flex items-center justify-center p-4 min-h-[100dvh] pt-[calc(3.5rem+1rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)]">
+        <div className={`flex items-center justify-center p-4 min-h-[100dvh] ${PUBLIC_HEADER_CONTENT_PT} pb-[env(safe-area-inset-bottom)]`}>
           <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
             <Loader className="animate-spin text-primary mx-auto mb-4" size={48} />
             <h2 className="text-xl font-semibold text-foreground mb-2">Validando link...</h2>
@@ -146,7 +150,7 @@ export default function PublicRegisterPage() {
             )}
           </div>
         </header>
-        <div className="flex items-center justify-center p-4 min-h-[100dvh] pt-[calc(3.5rem+1rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)]">
+        <div className={`flex items-center justify-center p-4 min-h-[100dvh] ${PUBLIC_HEADER_CONTENT_PT} pb-[env(safe-area-inset-bottom)]`}>
           <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
             <XCircle className="text-red-500 mx-auto mb-4" size={48} />
             <h2 className="text-xl font-semibold text-foreground mb-2">Link Inválido ou Expirado</h2>
@@ -186,7 +190,7 @@ export default function PublicRegisterPage() {
             )}
           </div>
         </header>
-        <div className="flex items-center justify-center p-4 min-h-[100dvh] pt-[calc(3.5rem+1rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)]">
+        <div className={`flex items-center justify-center p-4 min-h-[100dvh] ${PUBLIC_HEADER_CONTENT_PT} pb-[env(safe-area-inset-bottom)]`}>
           <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
             <CheckCircle className="text-green-500 mx-auto mb-4" size={48} />
             <h2 className="text-xl font-semibold text-foreground mb-2">Cadastro Realizado com Sucesso!</h2>
@@ -249,7 +253,7 @@ export default function PublicRegisterPage() {
         </div>
       </header>
 
-      <div className="py-6 sm:py-8 px-3 sm:px-4 pt-[calc(3.5rem+1.5rem+env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className={`py-6 sm:py-8 px-3 sm:px-4 ${PUBLIC_HEADER_CONTENT_PT} pb-[max(1.5rem,env(safe-area-inset-bottom))]`}>
         <div className="max-w-4xl mx-auto">
           <div className="bg-white rounded-xl shadow-none p-4 sm:p-6 mb-4 sm:mb-6">
             <h1 className="text-xl sm:text-2xl font-bold text-foreground mb-2">

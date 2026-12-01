@@ -624,15 +624,13 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             searchable={true}
           />
           {selectedOccupation === 'Outra' && (
-            <div className="md:col-span-2">
-              <Input
-                label="Especifique a profissão *"
-                placeholder="Digite a profissão"
-                error={occupationOtherError}
-                isLoading={isLoading}
-                {...register('occupation_other')}
-              />
-            </div>
+            <Input
+              label="Especifique a profissão *"
+              placeholder="Digite a profissão"
+              error={occupationOtherError}
+              isLoading={isLoading}
+              {...register('occupation_other')}
+            />
           )}
 
           {/* Linha 4: Estado Civil + Data do Casamento */}
@@ -998,7 +996,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             label="Tipo de Recebimento *"
             value={watch('admission') || ''}
             onChange={(value) => setValue('admission', value)}
-            className="col-span-full w-full min-w-0"
+            className="w-full min-w-0"
             options={isInfantMember ? [
               { value: '', label: 'Selecione o tipo de recebimento' },
               { value: 'Batismo Infantil', label: 'Batismo Infantil' },
@@ -1015,17 +1013,15 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             error={errors.admission?.message}
           />
 
-          <div className="col-span-full md:col-span-1 min-w-0">
-            <Input
-              label="Data de Recebimento *"
-              placeholder="DD/MM/AAAA"
-              value={admissionDateDisplay}
-              onChange={(e) => handleDateChange(e, 'admission_date')}
-              maxLength={10}
-              error={errors.admission_date?.message}
-              isLoading={isLoading}
-            />
-          </div>
+          <Input
+            label="Data de Recebimento *"
+            placeholder="DD/MM/AAAA"
+            value={admissionDateDisplay}
+            onChange={(e) => handleDateChange(e, 'admission_date')}
+            maxLength={10}
+            error={errors.admission_date?.message}
+            isLoading={isLoading}
+          />
 
           <div className="col-span-full p-4 bg-accent-50 border border-accent-500/20 rounded-lg min-w-0">
             <p className="text-sm text-accent-600 break-words">
