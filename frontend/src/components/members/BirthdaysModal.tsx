@@ -7,6 +7,11 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import {
+  STACKED_LIST_POSITION_CLASSES,
+  getStackedListPosition,
+  type StackedListPosition,
+} from '@/lib/stackedListPosition';
 
 export interface Birthday {
   id: string;
@@ -68,40 +73,48 @@ const contactLinkClass =
 function BirthdayCard({
   birthday,
   highlight,
+  listPosition = 'single',
   onOpenMember,
 }: {
   birthday: Birthday;
   highlight: boolean;
+  listPosition?: StackedListPosition;
   onOpenMember?: (id: string, name: string) => void;
 }) {
   const idade = calcularIdade(birthday.birth);
 
   const hasDetails = idade !== null || Boolean(birthday.phone || birthday.whatsapp || birthday.email);
+  const isClickable = Boolean(onOpenMember);
 
   return (
     <div
-      className={
-        highlight
-          ? 'border rounded-lg px-2.5 py-1.5 bg-accent-50 border-accent-500/30'
-          : 'border rounded-lg px-2.5 py-1.5 bg-white border-primary/10'
+      role={isClickable ? 'link' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onClick={isClickable ? () => onOpenMember?.(birthday.id, birthday.name) : undefined}
+      onKeyDown={
+        isClickable
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpenMember?.(birthday.id, birthday.name);
+              }
+            }
+          : undefined
       }
+      className={`px-2.5 py-1.5 transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${
+        highlight
+          ? 'bg-accent-50 hover:bg-accent-100/70 !border-accent-500/30'
+          : 'bg-white hover:bg-accent-50/40'
+      } ${isClickable ? 'cursor-pointer' : ''}`}
     >
       <div className="flex flex-col gap-0.5 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          {onOpenMember ? (
-            <button
-              type="button"
-              onClick={() => onOpenMember(birthday.id, birthday.name)}
-              className="font-medium text-foreground text-sm uppercase leading-5 rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 text-left min-w-0 flex-1 truncate"
-              title={birthday.name}
-            >
-              {formatMemberName(birthday.name)}
-            </button>
-          ) : (
-            <span className="font-medium text-foreground text-sm uppercase leading-5 min-w-0 flex-1 truncate" title={birthday.name}>
-              {formatMemberName(birthday.name)}
-            </span>
-          )}
+          <span
+            className="font-medium text-foreground text-sm uppercase leading-5 min-w-0 flex-1 truncate"
+            title={birthday.name}
+          >
+            {formatMemberName(birthday.name)}
+          </span>
           <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] truncate">
             {getCongregationDisplayName(birthday.congregation) || '—'}
           </span>
@@ -112,7 +125,11 @@ function BirthdayCard({
           </span>
         </div>
         {hasDetails && (
-          <div className="flex flex-nowrap items-center gap-x-2.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            className="flex flex-nowrap items-center gap-x-2.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
             {idade !== null && <span className="text-xs text-muted whitespace-nowrap">{idade} anos</span>}
             {birthday.phone && (
               <a
@@ -217,16 +234,24 @@ export function BirthdaysModal({
             <p className="text-muted">Nenhum aniversariante em {capitalizedMonthName}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-4">
             {todayBirthdays.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <Cake size={14} className="text-accent-600" />
                   Aniversariantes do dia
                 </h3>
-                {todayBirthdays.map((birthday) => (
-                  <BirthdayCard key={birthday.id} birthday={birthday} highlight onOpenMember={onOpenMember} />
-                ))}
+                <div className="flex flex-col">
+                  {todayBirthdays.map((birthday, index) => (
+                    <BirthdayCard
+                      key={birthday.id}
+                      birthday={birthday}
+                      highlight
+                      listPosition={getStackedListPosition(index, todayBirthdays.length)}
+                      onOpenMember={onOpenMember}
+                    />
+                  ))}
+                </div>
               </div>
             )}
 
@@ -236,9 +261,17 @@ export function BirthdaysModal({
                   <Cake size={14} className="text-muted" />
                   Aniversariantes do mês
                 </h3>
-                {otherBirthdays.map((birthday) => (
-                  <BirthdayCard key={birthday.id} birthday={birthday} highlight={false} onOpenMember={onOpenMember} />
-                ))}
+                <div className="flex flex-col">
+                  {otherBirthdays.map((birthday, index) => (
+                    <BirthdayCard
+                      key={birthday.id}
+                      birthday={birthday}
+                      highlight={false}
+                      listPosition={getStackedListPosition(index, otherBirthdays.length)}
+                      onOpenMember={onOpenMember}
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </div>

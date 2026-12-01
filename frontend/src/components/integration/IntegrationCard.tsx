@@ -1,18 +1,24 @@
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { IntegrationMember } from '@/types';
 import { IntegrationStatusBadge } from './IntegrationStatusBadge';
-import { Edit, UserPlus, Trash2, Eye } from 'lucide-react';
+import { Edit, UserPlus, Trash2 } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { CardHeader } from '@/components/ui/CardHeader';
 import { ContactLinks } from '@/components/ui/ContactLinks';
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import {
+  STACKED_LIST_POSITION_CLASSES,
+  type StackedListPosition,
+} from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
 interface IntegrationCardProps {
   member: IntegrationMember;
   canEdit?: boolean;
+  listPosition?: StackedListPosition;
   onEdit?: () => void;
   onConvert?: () => void;
   onDelete?: () => void;
@@ -20,21 +26,27 @@ interface IntegrationCardProps {
 }
 
 const statusBackground: Record<string, string> = {
-  em_progresso: 'bg-white',
-  integrado: 'bg-canvas',
-  descartado: 'bg-gray-100'
+  em_progresso: 'bg-white hover:bg-accent-50/40',
+  integrado: 'bg-canvas hover:bg-accent-50/40',
+  descartado: 'bg-gray-100 hover:bg-gray-200/40',
 };
-
 
 const admissionLabels: Record<string, string> = {
   batismo: 'Batismo',
   transferencia: 'Transferência',
   'profissao de fe': 'Profissão de Fé',
-  outro: 'Outro'
+  outro: 'Outro',
 };
 
-
-export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onDelete, onView }: IntegrationCardProps) {
+export function IntegrationCard({
+  member,
+  canEdit = true,
+  listPosition = 'single',
+  onEdit,
+  onConvert,
+  onDelete,
+  onView,
+}: IntegrationCardProps) {
   const readOnly = canEdit === false;
   const age = calculateAge(member.birth);
   const admissionLabel = member.expected_admission_type
@@ -44,10 +56,24 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
   const canDelete = member.status !== 'integrado';
   const isIntegrated = member.status === 'integrado';
 
+  const stopCardNavigation = (event: MouseEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+
   return (
     <div
-      className={`flex flex-col gap-1 sm:gap-2 border border-primary/10 rounded-xl px-3 py-3 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between ${statusBackground[member.status] ?? 'bg-white'
-        }`}
+      role="link"
+      tabIndex={0}
+      onClick={onView}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onView?.();
+        }
+      }}
+      className={`flex flex-col gap-1 sm:gap-2 px-3 py-3 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between cursor-pointer transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${
+        statusBackground[member.status] ?? 'bg-white hover:bg-accent-50/40'
+      }`}
     >
       <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
         <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
@@ -73,33 +99,35 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
             ]}
           />
 
-          {/* Detalhes extras só no desktop; mobile: nome + selos + ações */}
-          <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+          <div
+            className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted"
+            onClick={stopCardNavigation}
+            onKeyDown={stopCardNavigation}
+          >
             <div className="flex items-center gap-1">
               <span>{age !== null ? `${age} anos` : 'Idade não informada'}</span>
             </div>
 
             {member.gender && (
-              <span>{member.gender === 'masculino' ? 'Masculino' : member.gender === 'feminino' ? 'Feminino' : member.gender}</span>
+              <span>
+                {member.gender === 'masculino'
+                  ? 'Masculino'
+                  : member.gender === 'feminino'
+                    ? 'Feminino'
+                    : member.gender}
+              </span>
             )}
 
-            <ContactLinks
-              whatsapp={member.whatsapp}
-              phone={member.phone}
-            />
+            <ContactLinks whatsapp={member.whatsapp} phone={member.phone} />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-3 md:mt-0 md:ml-4 md:shrink-0">
-        <button
-          type="button"
-          title="Visualizar"
-          onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
-        >
-          <Eye size={18} />
-        </button>
+      <div
+        className="flex flex-wrap items-center gap-2 mt-2 sm:mt-3 md:mt-0 md:ml-4 md:shrink-0"
+        onClick={stopCardNavigation}
+        onKeyDown={stopCardNavigation}
+      >
         {!isIntegrated && (
           <>
             <button
@@ -125,10 +153,11 @@ export function IntegrationCard({ member, canEdit = true, onEdit, onConvert, onD
               title={readOnly ? READER_TOOLTIP : 'Integrar'}
               onClick={onConvert}
               disabled={!canIntegrate || readOnly}
-              className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${canIntegrate && !readOnly
-                ? 'bg-accent-100 text-primary hover:bg-accent-500/20'
-                : 'bg-gray-200 text-brand-500 cursor-not-allowed'
-                }`}
+              className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${
+                canIntegrate && !readOnly
+                  ? 'bg-accent-100 text-primary hover:bg-accent-500/20'
+                  : 'bg-gray-200 text-brand-500 cursor-not-allowed'
+              }`}
             >
               <UserPlus size={18} className="shrink-0" />
               Integrar

@@ -9,6 +9,7 @@ import { MemberFilters } from '@/app/(main)/members/page';
 import { useMembers } from '@/context/MembersContext';
 import { Download, RefreshCcw, FileSpreadsheet } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { getStackedListPosition } from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
@@ -196,16 +197,17 @@ export function MemberList({
 
       {/* Lista de membros */}
       {viewMode === 'list' ? (
-        <div className="flex flex-col gap-1.5 sm:gap-2">
-          {members.map((member) => (
-            <MemberCard
-              key={member.id}
-              member={member}
-              canEdit={canEdit}
-              onView={() => handleView(member.id, member.name)}
-              onEdit={() => handleEdit(member.id)}
-              onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
-            />
+        <div className="flex flex-col">
+          {members.map((member, index) => (
+              <MemberCard
+                key={member.id}
+                member={member}
+                canEdit={canEdit}
+                listPosition={getStackedListPosition(index, members.length)}
+                onView={() => handleView(member.id, member.name)}
+                onEdit={() => handleEdit(member.id)}
+                onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
+              />
           ))}
         </div>
       ) : (
