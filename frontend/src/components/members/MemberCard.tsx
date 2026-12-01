@@ -1,7 +1,7 @@
 'use client';
 
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { Eye, Edit, RefreshCw, Church, Users } from 'lucide-react';
+import { Edit, RefreshCw, Church, Users } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -149,14 +149,6 @@ export function MemberCard({
         onClick={stopCardNavigation}
         onKeyDown={stopCardNavigation}
       >
-        <button
-          type="button"
-          title="Visualizar"
-          onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
-        >
-          <Eye size={18} />
-        </button>
         {member.active && (
           <button
             type="button"
