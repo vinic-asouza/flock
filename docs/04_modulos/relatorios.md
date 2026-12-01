@@ -28,7 +28,7 @@ Resolve a necessidade de indicadores e extratos imprimíveis/compartilháveis se
 No sistema é **consumidor read-only** dos módulos de domínio; a Home do frontend (`app/(main)/page.tsx`) é a UI principal do painel.  
 Produto: [[01_produto/visao-do-produto]].
 
-**Hub Visualização (`ViewSelector`):** botões **Dados Gerais** e **Selecione uma igreja**; na visão por igreja o Select fica **ao lado** das opções no desktop (empilha no mobile), placeholder **Selecionar**. Ao rolar o `main` além do bloco, `ActiveViewStickyBar` (faixa fina `bg-primary`) mostra **Geral** ou o nome da igreja com sigla (`getCongregationDisplayName`); some quando o bloco volta à viewport.
+**Hub Visualização (`ViewSelector`):** botões **Dados Gerais** e **Selecione uma igreja**; na visão por igreja o Select fica **ao lado** das opções no desktop (empilha no mobile), placeholder **Selecionar**. Ao rolar o `main` além do bloco, `ActiveViewStickyBar` (faixa fina cinza suave `bg-gray-50`) mostra **Geral** ou o nome da igreja com sigla (`getCongregationDisplayName`); some quando o bloco volta à viewport.
 
 **Responsividade (mobile/tablet):** hub com `ViewSelector` e CTAs Atualizar / Exportar PDF tocáveis (`min-h-11`; label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
