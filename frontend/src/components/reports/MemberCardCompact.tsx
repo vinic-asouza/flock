@@ -16,6 +16,8 @@ interface MemberCardCompactProps {
   href?: string;
   leading?: ReactNode;
   listPosition?: StackedListPosition;
+  /** Quando false, omite o pill de congregação ao lado do nome (ex.: roster de ministério). */
+  showCongregation?: boolean;
   member: {
     id: string;
     name: string;
@@ -40,6 +42,7 @@ export function MemberCardCompact({
   href,
   leading,
   listPosition = 'single',
+  showCongregation = true,
 }: MemberCardCompactProps) {
   const router = useRouter();
   const idade = member.birth ? calculateAge(member.birth) : null;
@@ -90,9 +93,11 @@ export function MemberCardCompact({
               {formatMemberName(member.name)}
             </span>
           )}
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700">
-            {getCongregationDisplayName(member.congregation) || '—'}
-          </span>
+          {showCongregation ? (
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700">
+              {getCongregationDisplayName(member.congregation) || '—'}
+            </span>
+          ) : null}
         </div>
         <div
           className="flex flex-wrap items-center gap-3 text-xs text-muted"

@@ -135,7 +135,7 @@ function CongregationDetailContent() {
           Carregando…
         </div>
       ) : (
-        <CongregationDetailView congregation={congregation} />
+        <CongregationDetailView congregation={congregation} readOnly={readOnly} />
       )}
 
       {congregation ? (

@@ -3,17 +3,24 @@
 import { useState, useEffect } from 'react';
 import { ViewMode } from '@/components/members/ViewModeSelector';
 
-const STORAGE_KEY = 'flock_member_view_mode';
+const DEFAULT_STORAGE_KEY = 'flock_member_view_mode';
 
-export function useViewMode(initialMode: ViewMode = 'list') {
+type UseViewModeOptions = {
+  storageKey?: string;
+};
+
+export function useViewMode(
+  initialMode: ViewMode = 'list',
+  options: UseViewModeOptions = {}
+) {
+  const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
   const [viewMode, setViewMode] = useState<ViewMode>(initialMode);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Carregar preferência salva do localStorage
   useEffect(() => {
     try {
-      const savedMode = localStorage.getItem(STORAGE_KEY) as ViewMode;
-      if (savedMode && (savedMode === 'list' || savedMode === 'card')) {
+      const savedMode = localStorage.getItem(storageKey) as ViewMode | null;
+      if (savedMode === 'list' || savedMode === 'card') {
         setViewMode(savedMode);
       }
     } catch {
@@ -21,13 +28,12 @@ export function useViewMode(initialMode: ViewMode = 'list') {
     } finally {
       setIsLoaded(true);
     }
-  }, []);
+  }, [storageKey]);
 
-  // Salvar preferência no localStorage quando mudar
   const handleSetViewMode = (mode: ViewMode) => {
     setViewMode(mode);
     try {
-      localStorage.setItem(STORAGE_KEY, mode);
+      localStorage.setItem(storageKey, mode);
     } catch {
       // Silenciar erro - não crítico, apenas preferência de UI
     }
@@ -36,6 +42,6 @@ export function useViewMode(initialMode: ViewMode = 'list') {
   return {
     viewMode,
     setViewMode: handleSetViewMode,
-    isLoaded // Para evitar flash de conteúdo durante o carregamento
+    isLoaded,
   };
 }

@@ -213,13 +213,14 @@ export const getCongregations = async (req: AuthRequest, res: Response) => {
     // Usando uma única query agregada para evitar N+1 problem
     const congregationIds = congregations.map(c => c.id);
     
-    // Buscar todos os membros ativos com congregation_id nas congregações da igreja
+    // Buscar membros ativos (id/nome) para contagem + preview de facepile
     const { data: members, error: membersError } = await supabase
       .from('members')
-      .select('congregation_id')
+      .select('id, name, congregation_id')
       .eq('church_id', churchId)
       .eq('active', true)
-      .in('congregation_id', congregationIds);
+      .in('congregation_id', congregationIds)
+      .order('name', { ascending: true });
 
     if (membersError) {
       logError('Erro ao buscar contagem de membros por congregação:', membersError);
@@ -229,17 +230,27 @@ export const getCongregations = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Contar membros por congregação
-    const memberCountByCongregation = (members || []).reduce((acc, member) => {
-      if (member.congregation_id) {
-        acc[member.congregation_id] = (acc[member.congregation_id] || 0) + 1;
+    const PREVIEW_LIMIT = 4;
+    const memberCountByCongregation: Record<string, number> = {};
+    const memberPreviewByCongregation: Record<string, Array<{ id: string; name: string }>> = {};
+
+    for (const member of members || []) {
+      if (!member.congregation_id) continue;
+      memberCountByCongregation[member.congregation_id] =
+        (memberCountByCongregation[member.congregation_id] || 0) + 1;
+
+      const preview =
+        memberPreviewByCongregation[member.congregation_id] ||
+        (memberPreviewByCongregation[member.congregation_id] = []);
+      if (preview.length < PREVIEW_LIMIT) {
+        preview.push({ id: member.id, name: member.name });
       }
-      return acc;
-    }, {} as Record<string, number>);
+    }
 
     const congregationsWithMemberCount = congregations.map(congregation => ({
       ...congregation,
-      activeMembersCount: memberCountByCongregation[congregation.id] || 0
+      activeMembersCount: memberCountByCongregation[congregation.id] || 0,
+      memberPreview: memberPreviewByCongregation[congregation.id] || []
     }));
 
     return res.json(congregationsWithMemberCount);

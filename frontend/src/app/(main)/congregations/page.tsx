@@ -11,6 +11,8 @@ import { CreateCongregationModal } from '@/components/congregations/CreateCongre
 import { EditCongregationModal } from '@/components/congregations/EditCongregationModal';
 import { DeleteCongregationModal } from '@/components/congregations/DeleteCongregationModal';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
+import { ViewModeSelector } from '@/components/members/ViewModeSelector';
+import { useViewMode } from '@/hooks/useViewMode';
 import { apiService } from '@/services/api';
 import toast from 'react-hot-toast';
 
@@ -24,7 +26,10 @@ export default function CongregationsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [search, setSearch] = useState('');
   const [exporting, setExporting] = useState(false);
-  
+  const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('list', {
+    storageKey: 'flock_congregation_view_mode',
+  });
+
   // Estados dos modais
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -122,7 +127,7 @@ export default function CongregationsPage() {
         />
       </div>
 
-      <CongregationList 
+      <CongregationList
         search={search}
         canEdit={canEdit}
         onView={handleViewCongregation}
@@ -131,6 +136,8 @@ export default function CongregationsPage() {
         onExport={handleExport}
         exporting={exporting}
         refreshTrigger={refreshTrigger}
+        viewMode={isViewModeLoaded ? viewMode : 'card'}
+        viewModeSelector={<ViewModeSelector mode={viewMode} onModeChange={setViewMode} />}
       />
 
       {canCreateCongregations && (

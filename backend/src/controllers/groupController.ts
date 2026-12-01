@@ -109,7 +109,13 @@ export const listGroups = async (req: AuthRequest, res: Response) => {
     const groupIds = groups.map((group: any) => group.id);
     const { data: memberGroups, error: memberGroupsError } = await supabase
       .from('member_groups')
-      .select('group_id')
+      .select(`
+        group_id,
+        members (
+          id,
+          name
+        )
+      `)
       .in('group_id', groupIds);
 
     if (memberGroupsError) {
@@ -120,16 +126,27 @@ export const listGroups = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const memberCountByGroup = (memberGroups || []).reduce((acc, current) => {
-      if (current.group_id) {
-        acc[current.group_id] = (acc[current.group_id] || 0) + 1;
+    const PREVIEW_LIMIT = 4;
+    const memberCountByGroup: Record<string, number> = {};
+    const memberPreviewByGroup: Record<string, Array<{ id: string; name: string }>> = {};
+
+    for (const row of memberGroups || []) {
+      if (!row.group_id) continue;
+      memberCountByGroup[row.group_id] = (memberCountByGroup[row.group_id] || 0) + 1;
+
+      const member = Array.isArray(row.members) ? row.members[0] : row.members;
+      if (!member?.id || !member?.name) continue;
+
+      const preview = memberPreviewByGroup[row.group_id] || (memberPreviewByGroup[row.group_id] = []);
+      if (preview.length < PREVIEW_LIMIT && !preview.some((m) => m.id === member.id)) {
+        preview.push({ id: member.id, name: member.name });
       }
-      return acc;
-    }, {} as Record<string, number>);
+    }
 
     const groupsWithMemberCount = groups.map((group: any) => ({
       ...group,
-      memberCount: memberCountByGroup[group.id] || 0
+      memberCount: memberCountByGroup[group.id] || 0,
+      memberPreview: memberPreviewByGroup[group.id] || []
     }));
 
     res.json(groupsWithMemberCount);

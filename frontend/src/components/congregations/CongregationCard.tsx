@@ -1,9 +1,8 @@
 'use client';
 
-import { Edit, Trash2, MapPin, Phone, User, Eye } from 'lucide-react';
+import { Edit, MapPin, Trash2 } from 'lucide-react';
 import { Congregation } from '@/types/congregation';
-import { formatDate, formatPhone } from '@/utils';
-import { InfoRow } from '@/components/ui/InfoRow';
+import { MemberAvatarFacepile } from '@/components/members/MemberAvatarFacepile';
 import { getCongregationDisplayName } from '@/utils/congregation';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -16,7 +15,13 @@ interface CongregationCardProps {
   onDelete?: () => void;
 }
 
-export function CongregationCard({ congregation, canEdit = true, onView, onEdit, onDelete }: CongregationCardProps) {
+export function CongregationCard({
+  congregation,
+  canEdit = true,
+  onView,
+  onEdit,
+  onDelete,
+}: CongregationCardProps) {
   const readOnly = canEdit === false;
   const deleteDisabled = readOnly || congregation.is_primary;
   const deleteTooltip = congregation.is_primary
@@ -26,105 +31,87 @@ export function CongregationCard({ congregation, canEdit = true, onView, onEdit,
       : 'Excluir';
   const displayName = congregation.name?.trim() || getCongregationDisplayName(congregation);
   const abbreviation = congregation.abbreviation?.trim();
+  const memberCount = congregation.activeMembersCount ?? 0;
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onView}
-      className="relative flex flex-col bg-white border border-primary/10 rounded-xl px-4 sm:px-6 py-4 h-full min-w-0 cursor-pointer hover:border-primary"
-    >
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
           onView?.();
-        }}
-        className="absolute top-3 right-3 inline-flex items-center justify-center min-h-11 min-w-11 text-brand-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-        title="Ver detalhes"
-      >
-        <Eye size={18} />
-      </button>
-
-      <div className="flex-1 min-w-0 pr-10">
-        <div className="flex flex-wrap items-center gap-2 mb-2 min-w-0">
-          <span className="font-semibold text-foreground text-base truncate min-w-0" title={congregation.name}>
-            {displayName}
-          </span>
-          {congregation.is_primary && (
-            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-              Principal
-            </span>
-          )}
-          {congregation.activeMembersCount !== undefined && congregation.activeMembersCount > 0 && (
-            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
-              {congregation.activeMembersCount} ativo{congregation.activeMembersCount !== 1 ? 's' : ''}
-            </span>
-          )}
+        }
+      }}
+      className="relative flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-primary/10 bg-white px-4 py-4 transition-colors hover:bg-accent-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 sm:px-6"
+    >
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <MapPin size={18} aria-hidden />
         </div>
-
-        {abbreviation && (
-          <p className="text-sm text-muted truncate mb-2" title={abbreviation}>
-            {abbreviation}
-          </p>
-        )}
-
-        <InfoRow
-          icon={MapPin}
-          value={`${congregation.address}, ${congregation.city} - ${congregation.state}`}
-          className="mb-2"
-          iconClassName="mt-0.5"
-          valueClassName="line-clamp-2"
-        />
-
-        {congregation.leader && (
-          <InfoRow
-            icon={User}
-            label="Líder"
-            value={congregation.leader}
-            className="mb-2"
-            truncate
-          />
-        )}
-
-        {congregation.phone && (
-          <InfoRow
-            icon={Phone}
-            value={formatPhone(congregation.phone)}
-            className="mb-4"
-          />
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1 sm:flex-row sm:gap-4 text-xs text-brand-500">
-          <span>Criado em: {formatDate(congregation.created_at)}</span>
-          {congregation.updated_at !== congregation.created_at && (
-            <span>Atualizado em: {formatDate(congregation.updated_at)}</span>
-          )}
-        </div>
-        <div className="flex gap-1">
+        <div className="flex gap-0.5">
           <button
+            type="button"
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={(e) => {
               e.stopPropagation();
               onEdit?.();
             }}
             disabled={readOnly}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Edit size={18} />
           </button>
           <button
+            type="button"
             title={deleteTooltip}
             onClick={(e) => {
               e.stopPropagation();
               onDelete?.();
             }}
             disabled={deleteDisabled}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Trash2 size={18} />
           </button>
         </div>
       </div>
+
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold text-foreground" title={congregation.name}>
+          {displayName}
+        </span>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {congregation.is_primary ? (
+            <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              Principal
+            </span>
+          ) : null}
+          {abbreviation ? (
+            <span className="inline-flex max-w-full truncate rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-brand-700">
+              {abbreviation}
+            </span>
+          ) : null}
+        </div>
+
+        <p className="mt-2 truncate text-sm text-muted">
+          {congregation.leader ? `Líder: ${congregation.leader}` : 'Líder: —'}
+        </p>
+
+        <p
+          className="mt-1 line-clamp-2 text-sm text-muted"
+          title={`${congregation.address}, ${congregation.city} - ${congregation.state}`}
+        >
+          {congregation.address}, {congregation.city} - {congregation.state}
+        </p>
+      </div>
+
+      <MemberAvatarFacepile
+        members={congregation.memberPreview ?? []}
+        totalCount={memberCount}
+      />
     </div>
   );
 }

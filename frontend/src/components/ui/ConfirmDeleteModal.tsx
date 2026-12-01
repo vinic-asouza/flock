@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { type ComponentType } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface ConfirmDeleteModalProps {
@@ -19,6 +19,10 @@ interface ConfirmDeleteModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   showIcon?: boolean;
+  /** Ícone do cabeçalho do modal (default: AlertTriangle). */
+  icon?: ComponentType<{ className?: string }>;
+  /** Exibe ícone de lixeira no botão de confirmar. */
+  showConfirmTrashIcon?: boolean;
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -39,6 +43,8 @@ export function ConfirmDeleteModal({
   confirmLabel = 'Excluir',
   cancelLabel = 'Cancelar',
   showIcon = true,
+  icon: Icon = AlertTriangle,
+  showConfirmTrashIcon = false,
   size = 'sm',
 }: ConfirmDeleteModalProps) {
   const handleClose = () => {
@@ -70,7 +76,7 @@ export function ConfirmDeleteModal({
           <div className="text-center">
             {showIcon && (
               <div className={clsx('mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4', iconBg)}>
-                <AlertTriangle className={clsx('h-6 w-6', iconColor)} />
+                <Icon className={clsx('h-6 w-6', iconColor)} />
               </div>
             )}
 
@@ -98,6 +104,7 @@ export function ConfirmDeleteModal({
               onClick={onConfirm}
               isLoading={isLoading}
             >
+              {showConfirmTrashIcon ? <Trash2 size={16} className="mr-2 shrink-0" /> : null}
               {confirmLabel}
             </Button>
           </div>
