@@ -16,8 +16,21 @@ import { TimelineCharts } from '@/components/reports/TimelineCharts';
 import { GeographySection } from '@/components/reports/GeographySection';
 import { OccupationsTable } from '@/components/reports/OccupationsTable';
 import { ViewSelector, ViewMode } from '@/components/reports/ViewSelector';
+import { ActiveViewStickyBar } from '@/components/reports/ActiveViewStickyBar';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
 import { formatDateTimeWithSeconds } from '@/utils';
+
+function getScrollParent(el: HTMLElement | null): HTMLElement | null {
+  let node = el?.parentElement ?? null;
+  while (node) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
 
 export default function HomePage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
@@ -30,7 +43,9 @@ export default function HomePage() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [waitingForCongregation, setWaitingForCongregation] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [showViewSticky, setShowViewSticky] = useState(false);
   const loadReportsRequestIdRef = useRef(0);
+  const viewBlockRef = useRef<HTMLDivElement>(null);
 
   const isExportBlocked =
     waitingForCongregation || (viewMode === 'congregation' && !selectedCongregationId);
@@ -108,7 +123,7 @@ export default function HomePage() {
 
   const handleExportPDF = async () => {
     if (viewMode === 'congregation' && !selectedCongregationId) {
-      toast.error('Selecione uma congregação antes de exportar o relatório.');
+      toast.error('Selecione uma igreja antes de exportar o relatório.');
       return;
     }
 
@@ -146,6 +161,36 @@ export default function HomePage() {
   const showDashboardContent =
     reportsData || waitingForCongregation || (loading && reportsData);
 
+  const stickyViewLabel =
+    viewMode === 'all'
+      ? 'Geral'
+      : selectedCongregationName?.trim() || 'Selecione uma igreja';
+
+  useEffect(() => {
+    if (!showDashboardContent) {
+      setShowViewSticky(false);
+      return;
+    }
+
+    const target = viewBlockRef.current;
+    if (!target) return;
+
+    const root = getScrollParent(target);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowViewSticky(!entry.isIntersecting);
+      },
+      {
+        root,
+        threshold: 0,
+        rootMargin: '0px',
+      }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [showDashboardContent]);
+
   const pageHeader = (
     <div className="min-w-0">
       <h1 className="text-xl font-semibold text-gray-900">Relatórios</h1>
@@ -169,6 +214,7 @@ export default function HomePage() {
 
   return (
     <>
+      <ActiveViewStickyBar label={stickyViewLabel} visible={showViewSticky} />
       {pageHeader}
 
       {reportsError && !reportsData && (
@@ -193,7 +239,10 @@ export default function HomePage() {
       {showDashboardContent && (
         <>
           <div className="py-4">
-            <div className="bg-white rounded-lg border border-[#090725]/10 px-4 sm:px-6 py-4">
+            <div
+              ref={viewBlockRef}
+              className="bg-white rounded-lg border border-[#090725]/10 px-4 sm:px-6 py-4"
+            >
               <ViewSelector
                 selectedView={viewMode}
                 selectedCongregationId={selectedCongregationId}
@@ -217,7 +266,7 @@ export default function HomePage() {
                       onClick={handleExportPDF}
                       disabled={exporting || loading || isExportBlocked}
                       title={
-                        isExportBlocked ? 'Selecione uma congregação para exportar' : undefined
+                        isExportBlocked ? 'Selecione uma igreja para exportar' : undefined
                       }
                       className={`inline-flex items-center justify-center gap-1 min-h-8 h-8 px-2 rounded-md text-xs font-medium touch-manipulation transition-colors ${
                         exporting || loading || isExportBlocked
@@ -253,10 +302,10 @@ export default function HomePage() {
                   </div>
                   <div>
                     <h3 className="text-lg font-medium text-blue-900 mb-2">
-                      Selecione uma Congregação
+                      Selecione uma igreja
                     </h3>
                     <p className="text-blue-700">
-                      Escolha uma congregação específica para visualizar os relatórios detalhados.
+                      Escolha uma igreja específica para visualizar os relatórios detalhados.
                     </p>
                   </div>
                 </div>

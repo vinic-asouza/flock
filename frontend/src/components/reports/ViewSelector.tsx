@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode, type Ref } from 'react';
 import toast from 'react-hot-toast';
 import { Building, Users } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
@@ -15,6 +15,8 @@ interface ViewSelectorProps {
   onViewChange: (view: ViewMode, congregationId?: string, congregationName?: string) => void;
   /** Ações alinhadas à direita do título (ex.: Atualizar / PDF) */
   actions?: ReactNode;
+  /** Ref do bloco (sentinel do sticky no Painel) */
+  containerRef?: Ref<HTMLDivElement>;
 }
 
 export function ViewSelector({
@@ -22,6 +24,7 @@ export function ViewSelector({
   selectedCongregationId,
   onViewChange,
   actions,
+  containerRef,
 }: ViewSelectorProps) {
   const [congregations, setCongregations] = useState<Array<{ value: string; label: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -34,10 +37,12 @@ export function ViewSelector({
         const congregationsData = await apiService.listCongregations();
 
         setCongregations(
-          congregationsData.map((congregation: { id: string; name: string; abbreviation?: string | null }) => ({
-            value: congregation.id,
-            label: getCongregationDisplayName(congregation),
-          }))
+          congregationsData.map(
+            (congregation: { id: string; name: string; abbreviation?: string | null }) => ({
+              value: congregation.id,
+              label: getCongregationDisplayName(congregation),
+            })
+          )
         );
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Erro ao carregar congregações';
@@ -72,8 +77,8 @@ export function ViewSelector({
     },
     {
       value: 'congregation',
-      label: 'Congregação',
-      description: 'Membros de uma congregação específica',
+      label: 'Selecione uma igreja',
+      description: 'Membros de uma igreja específica',
       icon: Building,
     },
   ];
@@ -87,7 +92,7 @@ export function ViewSelector({
   };
 
   const handleCongregationChange = (congregationId: string) => {
-    const selectedCongregation = congregations.find(c => c.value === congregationId);
+    const selectedCongregation = congregations.find((c) => c.value === congregationId);
     const congregationName = selectedCongregation?.label;
 
     onViewChange('congregation', congregationId, congregationName);
@@ -96,7 +101,7 @@ export function ViewSelector({
   if (isSingleCongregation) {
     const name = congregations[0].label;
     return (
-      <div className="flex flex-col gap-2">
+      <div ref={containerRef} className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-medium text-gray-700">Visualização</h3>
           {actions}
@@ -109,14 +114,14 @@ export function ViewSelector({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={containerRef} className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium text-gray-700">Visualização</h3>
         {actions}
       </div>
 
-      <div className="flex flex-col items-center gap-2 sm:items-start sm:gap-3">
-        <div className="flex flex-row flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto">
+      <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="flex w-full flex-row flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           {viewOptions.map((option) => {
             const Icon = option.icon;
             const isSelected = selectedView === option.value;
@@ -124,36 +129,36 @@ export function ViewSelector({
             return (
               <button
                 key={option.value}
+                type="button"
                 onClick={() => handleViewChange(option.value)}
-                className={`inline-flex items-center justify-center gap-2 min-h-11 flex-1 sm:flex-initial max-w-[11rem] sm:max-w-none px-3 py-2 rounded-md text-sm font-medium touch-manipulation transition-colors ${
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium touch-manipulation transition-colors sm:flex-initial sm:max-w-none ${
+                  option.value === 'congregation' ? 'max-w-none sm:min-w-[12.5rem]' : 'max-w-[11rem] sm:max-w-none'
+                } ${
                   isSelected
                     ? 'bg-primary text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
                 title={option.description}
               >
-                <Icon size={16} />
+                <Icon size={16} className="shrink-0" />
                 <span className="truncate">{option.label}</span>
               </button>
             );
           })}
         </div>
 
-        {selectedView === 'congregation' && (
-          <div className="w-full max-w-sm sm:max-w-none sm:w-64 flex-shrink-0 min-w-0 mx-auto sm:mx-0">
+        {selectedView === 'congregation' ? (
+          <div className="w-full min-w-0 sm:w-64 sm:flex-shrink-0">
             <Select
               value={selectedCongregationId || ''}
               onChange={handleCongregationChange}
-              options={[
-                { value: '', label: 'Selecione uma congregação' },
-                ...congregations,
-              ]}
-              placeholder="Escolha uma congregação"
+              options={[{ value: '', label: 'Selecionar' }, ...congregations]}
+              placeholder="Selecionar"
               disabled={loading}
               label=""
             />
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

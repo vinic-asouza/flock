@@ -3,8 +3,8 @@ type: modulo
 nome: relatorios
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-09-30
-versao: "1.9"
+ultima_atualizacao: 2026-12-01
+versao: "1.10"
 owner: (não identificado no código)
 tags: [módulo, relatorios]
 depende_de: [auth, igreja-config, membros, integracao, congregacoes, grupos]
@@ -27,6 +27,8 @@ Resolve a necessidade de indicadores e extratos imprimíveis/compartilháveis se
 
 No sistema é **consumidor read-only** dos módulos de domínio; a Home do frontend (`app/(main)/page.tsx`) é a UI principal do painel.  
 Produto: [[01_produto/visao-do-produto]].
+
+**Hub Visualização (`ViewSelector`):** botões **Dados Gerais** e **Selecione uma igreja**; na visão por igreja o Select fica **ao lado** das opções no desktop (empilha no mobile), placeholder **Selecionar**. Ao rolar o `main` além do bloco, `ActiveViewStickyBar` (faixa fina `bg-primary`) mostra **Geral** ou o nome da igreja com sigla (`getCongregationDisplayName`); some quando o bloco volta à viewport.
 
 **Responsividade (mobile/tablet):** hub com `ViewSelector` e CTAs Atualizar / Exportar PDF tocáveis (`min-h-11`; label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
@@ -574,6 +576,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.10 | ViewSelector: Select ao lado; copy “Selecione uma igreja”/“Selecionar”; faixa sticky de visão ativa | DEV-196 |
 | 2026-09-30 | 1.9 | Superfície de aniversariantes no hub de Membros; endpoints count/list permanecem | DEV-129 |
 | 2026-08-31 | 1.8 | Ficha em branco e ficha de membro sem questionário; ficha de integrante inclui o bloco | DEV-91 |
 | 2026-08-25 | 1.7 | POST `/export/congregation/members/list` + BR-REL-012 (rol ativo no modal) | DEV-47 |
