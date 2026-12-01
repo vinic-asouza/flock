@@ -19,8 +19,8 @@ interface ActiveViewStickyBarProps {
 }
 
 /**
- * Faixa sticky fixa no topo do Painel: escopo (Dados Gerais | igrejas) + ações.
- * Wash azul-navy da paleta + blur; sem bloco Visualização.
+ * Faixa sticky no topo do Painel: escopo (Dados Gerais | igrejas) + ações.
+ * Ocupa altura no fluxo (sem h-0) para não sobrepor o título; fundo cinza claro.
  */
 export function ActiveViewStickyBar({
   viewMode,
@@ -80,39 +80,37 @@ export function ActiveViewStickyBar({
   };
 
   return (
-    <div className="sticky top-0 z-20 h-0">
-      <div
-        className="-mx-4 bg-[#d8dcf0]/90 px-4 py-2 text-primary shadow-sm backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-10 md:px-10"
-        aria-live="polite"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Church className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden />
-            <span className="shrink-0 text-sm font-medium text-primary">Visualizando</span>
+    <div
+      className="sticky top-0 z-20 -mx-4 bg-gray-100/95 px-4 py-2 shadow-sm backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-10 md:px-10"
+      aria-live="polite"
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Church className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden />
+          <span className="shrink-0 text-sm font-medium text-gray-700">Visualizando</span>
 
-            {isSingleCongregation ? (
-              <span className="min-w-0 truncate text-sm font-semibold text-primary">
-                {congregations[0]?.label}
-              </span>
-            ) : (
-              <div className="min-w-0 w-full max-w-xs sm:w-64">
-                <Select
-                  value={selectValue}
-                  onChange={handleScopeSelect}
-                  options={[
-                    { value: ALL_SCOPE_VALUE, label: 'Dados Gerais' },
-                    ...congregations,
-                  ]}
-                  placeholder="Dados Gerais"
-                  disabled={loading}
-                  label=""
-                />
-              </div>
-            )}
-          </div>
-
-          {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+          {isSingleCongregation ? (
+            <span className="min-w-0 truncate text-sm font-semibold text-gray-900">
+              {congregations[0]?.label}
+            </span>
+          ) : (
+            <div className="min-w-0 w-full max-w-xs sm:w-64">
+              <Select
+                value={selectValue}
+                onChange={handleScopeSelect}
+                options={[
+                  { value: ALL_SCOPE_VALUE, label: 'Dados Gerais' },
+                  ...congregations,
+                ]}
+                placeholder="Dados Gerais"
+                disabled={loading}
+                label=""
+              />
+            </div>
+          )}
         </div>
+
+        {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </div>
     </div>
   );
