@@ -8,15 +8,11 @@ import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { IntegrationMember } from '@/types';
 import { formatPhone } from '@/utils';
-import { getCongregationDisplayName } from '@/utils/congregation';
-import { formatMemberName } from '@/utils/formatMemberName';
-import { getNameInitials } from '@/utils/getNameInitials';
 import {
   admissionLabels,
   buildEcclesiasticalItems,
   genderLabels,
   maritalLabels,
-  statusClasses,
   statusLabels
 } from './integrationLabels';
 
@@ -39,6 +35,16 @@ interface IntegrationDetailViewProps {
   onConvert?: () => void;
   onDiscard?: () => void;
   onRemove?: () => void;
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <div className="min-w-0 overflow-hidden border-b border-gray-200">
+      <h2 className="-mb-px inline-flex min-h-11 items-center border-b-2 border-primary py-2 text-sm font-medium text-primary">
+        {children}
+      </h2>
+    </div>
+  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -97,97 +103,85 @@ export function IntegrationDetailView({
   const { activeTab, setActiveTab } = useEntityTab(INTEGRATION_TABS, 'ficha');
   const age = calculateAgeSafe(member.birth);
   const ecclesiasticalItems = buildEcclesiasticalItems(member);
-  const initials = getNameInitials(member.name);
   const inProgress = member.status === 'em_progresso';
   const integrated = member.status === 'integrado';
+  const hasContact = Boolean(member.phone || member.whatsapp);
   const admissionLabel = member.expected_admission_type
     ? admissionLabels[member.expected_admission_type] || member.expected_admission_type
     : null;
+  const showActions = inProgress || integrated;
 
   return (
     <EntityDetailLayout
       aside={
-        <Card className="space-y-4">
-          <div className="flex items-center gap-3">
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-              aria-hidden
-            >
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium uppercase text-gray-900">
-                {formatMemberName(member.name)}
-              </p>
-              <span
-                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                  statusClasses[member.status] ?? 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                {statusLabels[member.status] ?? member.status}
-              </span>
-            </div>
-          </div>
+        <>
+          <section className="space-y-4">
+            <SectionTitle>Contatos</SectionTitle>
+            <Card>
+              {hasContact ? (
+                <ContactRowsList labeled phone={member.phone} whatsapp={member.whatsapp} />
+              ) : (
+                <p className="text-sm text-gray-600">Nenhum contato informado.</p>
+              )}
+            </Card>
+          </section>
 
-          <dl className="space-y-3">
-            <Field label="Congregação prevista">
-              {getCongregationDisplayName(member.expected_congregation) || 'Não definida'}
-            </Field>
-            <Field label="Atualizado em">{formatDateSafe(member.updated_at)}</Field>
-          </dl>
+          <div className="space-y-4">
+            <dl>
+              <Field label="Atualizado em">{formatDateSafe(member.updated_at)}</Field>
+            </dl>
 
-          <ContactRowsList phone={member.phone} whatsapp={member.whatsapp} />
-
-          {inProgress || integrated ? (
-            <div className="flex flex-col gap-2 border-t border-gray-200 pt-4">
-              {inProgress ? (
-                <>
+            {showActions ? (
+              <div className="flex flex-col gap-2 border-t border-gray-200 pt-4">
+                {inProgress ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      onClick={onConvert}
+                      disabled={readOnly}
+                      title={readOnly ? READER_TOOLTIP : undefined}
+                      className="min-h-11 w-full"
+                    >
+                      <UserPlus size={16} className="mr-2 shrink-0" />
+                      Integrar
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={onDiscard}
+                      disabled={readOnly || discarding}
+                      title={readOnly ? READER_TOOLTIP : undefined}
+                      className="min-h-11 w-full"
+                    >
+                      {discarding ? (
+                        <>
+                          <Loader2 size={16} className="mr-2 shrink-0 animate-spin" />
+                          Descartando...
+                        </>
+                      ) : (
+                        <>
+                          <XCircle size={16} className="mr-2 shrink-0" />
+                          Descartar
+                        </>
+                      )}
+                    </Button>
+                  </>
+                ) : null}
+                {integrated ? (
                   <Button
-                    variant="primary"
-                    onClick={onConvert}
+                    variant="danger"
+                    onClick={onRemove}
                     disabled={readOnly}
                     title={readOnly ? READER_TOOLTIP : undefined}
                     className="min-h-11 w-full"
                   >
-                    <UserPlus size={16} className="mr-2 shrink-0" />
-                    Integrar
+                    <Trash2 size={16} className="mr-2 shrink-0" />
+                    Remover da lista
                   </Button>
-                  <Button
-                    variant="danger"
-                    onClick={onDiscard}
-                    disabled={readOnly || discarding}
-                    title={readOnly ? READER_TOOLTIP : undefined}
-                    className="min-h-11 w-full"
-                  >
-                    {discarding ? (
-                      <>
-                        <Loader2 size={16} className="mr-2 shrink-0 animate-spin" />
-                        Descartando...
-                      </>
-                    ) : (
-                      <>
-                        <XCircle size={16} className="mr-2 shrink-0" />
-                        Descartar
-                      </>
-                    )}
-                  </Button>
-                </>
-              ) : null}
-              {integrated ? (
-                <Button
-                  variant="danger"
-                  onClick={onRemove}
-                  disabled={readOnly}
-                  title={readOnly ? READER_TOOLTIP : undefined}
-                  className="min-h-11 w-full"
-                >
-                  <Trash2 size={16} className="mr-2 shrink-0" />
-                  Remover da lista
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </Card>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </>
       }
     >
       <Tabs
@@ -222,32 +216,6 @@ export function IntegrationDetailView({
                     : '—'}
                 </Field>
                 <Field label="Tipo de recebimento previsto">{admissionLabel || '—'}</Field>
-                <Field label="Telefone">
-                  {member.phone ? (
-                    <a
-                      href={`tel:${member.phone.replace(/\D/g, '')}`}
-                      className="text-primary hover:underline"
-                    >
-                      {formatPhone(member.phone)}
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </Field>
-                <Field label="WhatsApp">
-                  {member.whatsapp ? (
-                    <a
-                      href={`https://wa.me/${member.whatsapp.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      {formatPhone(member.whatsapp)}
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </Field>
               </dl>
             </Card>
 

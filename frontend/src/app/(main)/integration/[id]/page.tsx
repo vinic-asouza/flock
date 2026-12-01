@@ -17,6 +17,7 @@ import apiService, { formatApiError } from '@/services/api';
 import { IntegrationMember } from '@/types';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
+import { getNameInitials } from '@/utils/getNameInitials';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
@@ -121,7 +122,21 @@ function IntegrationDetailContent() {
       <EntityDetailPageHeader
         backHref="/integration"
         backLabel="Voltar à integração"
-        title={member ? formatMemberName(member.name) : 'Integrante'}
+        title={
+          member ? (
+            <span className="inline-flex min-w-0 items-center gap-3">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-400 text-sm font-semibold text-gray-900"
+                aria-hidden
+              >
+                {getNameInitials(member.name)}
+              </span>
+              <span className="min-w-0">{formatMemberName(member.name)}</span>
+            </span>
+          ) : (
+            'Integrante'
+          )
+        }
         badge={
           member ? (
             <span
