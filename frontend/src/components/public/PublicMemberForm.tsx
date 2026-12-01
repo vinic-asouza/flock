@@ -338,15 +338,13 @@ export function PublicMemberForm({
             searchable={true}
           />
           {selectedOccupation === 'Outra' && (
-            <div className="md:col-span-2">
-              <Input
-                label="Especifique a profissão"
-                placeholder="Digite a profissão"
-                error={occupationOtherError}
-                isLoading={isLoading}
-                {...register('occupation_other')}
-              />
-            </div>
+            <Input
+              label="Especifique a profissão"
+              placeholder="Digite a profissão"
+              error={occupationOtherError}
+              isLoading={isLoading}
+              {...register('occupation_other')}
+            />
           )}
 
           <Select
@@ -709,27 +707,26 @@ export function PublicMemberForm({
             </label>
           </div>
 
-          <Select
-            label="Tipo de Recebimento (obrigatório)"
-            value={watch('admission') || ''}
-            onChange={(value) => setValue('admission', value)}
-            options={isInfantMember ? [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo Infantil', label: 'Batismo Infantil' },
-              { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
-            ] : [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },
-              { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
-              { value: 'Reconciliação', label: 'Reconciliação' },
-              { value: 'Profissão de fé', label: 'Profissão de fé' },
-              { value: 'Outro', label: 'Outro' },
-            ]}
-            disabled={isLoading}
-            error={errors.admission?.message}
-          />
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Tipo de Recebimento (obrigatório)"
+              value={watch('admission') || ''}
+              onChange={(value) => setValue('admission', value)}
+              options={isInfantMember ? [
+                { value: '', label: 'Selecione o tipo de recebimento' },
+                { value: 'Batismo Infantil', label: 'Batismo Infantil' },
+                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
+              ] : [
+                { value: '', label: 'Selecione o tipo de recebimento' },
+                { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },
+                { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
+                { value: 'Reconciliação', label: 'Reconciliação' },
+                { value: 'Profissão de fé', label: 'Profissão de fé' },
+                { value: 'Outro', label: 'Outro' },
+              ]}
+              disabled={isLoading}
+              error={errors.admission?.message}
+            />
             <Input
               label="Data de Recebimento (obrigatório)"
               placeholder="DD/MM/AAAA"
