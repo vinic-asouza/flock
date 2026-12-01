@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   IntegrationMemberPayload,
   IntegrationGender,
@@ -44,7 +43,6 @@ const integrationSchema = z.object({
   ]).optional(),
   phone: z.string().optional().refine(phoneRefine, phoneMessage),
   whatsapp: z.string().optional().refine(phoneRefine, phoneMessage),
-  expected_congregation_id: z.union([z.literal(''), z.string().uuid()]).optional(),
 }).merge(ecclesiasticalQuestionnaireSchema);
 
 type IntegrationFormData = z.infer<typeof integrationSchema>;
@@ -54,7 +52,6 @@ interface PublicIntegrationFormProps {
   onCancel?: () => void;
   isLoading?: boolean;
   churchName?: string;
-  congregations?: { id: string; name: string; abbreviation?: string | null }[];
   submitDisabled?: boolean;
 }
 
@@ -87,7 +84,6 @@ export function PublicIntegrationForm({
   onCancel,
   isLoading = false,
   churchName,
-  congregations = [],
   submitDisabled = false,
 }: PublicIntegrationFormProps) {
 
@@ -110,7 +106,6 @@ export function PublicIntegrationForm({
       marital_status: '',
       phone: '',
       whatsapp: '',
-      expected_congregation_id: '',
       ...ecclesiasticalDefaultValues,
     }
   });
@@ -136,7 +131,6 @@ export function PublicIntegrationForm({
       marital_status: data.marital_status ? (data.marital_status as IntegrationMaritalStatus) : null,
       phone: data.phone && data.phone.trim() !== '' ? data.phone.trim() : null,
       whatsapp: data.whatsapp && data.whatsapp.trim() !== '' ? data.whatsapp.trim() : null,
-      expected_congregation_id: data.expected_congregation_id && data.expected_congregation_id !== '' ? data.expected_congregation_id : null,
       expected_admission_type: null,
       mentor_id: null,
       notes: null,
@@ -150,20 +144,9 @@ export function PublicIntegrationForm({
     reset();
   };
 
-  const congregationOptions = useMemo(() => {
-    return [
-      { value: '', label: 'Não definida' },
-      ...congregations.map(congregation => ({
-        value: congregation.id,
-        label: getCongregationDisplayName(congregation)
-      }))
-    ];
-  }, [congregations]);
-
   useEffect(() => {
     register('gender');
     register('marital_status');
-    register('expected_congregation_id');
     register('evangelical_family');
     register('is_baptized');
     register('baptism_type');
@@ -239,14 +222,6 @@ export function PublicIntegrationForm({
         <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações eclesiásticas
         </h3>
-        <Select
-          options={congregationOptions}
-          value={watch('expected_congregation_id') ?? ''}
-          onChange={(value) => setValue('expected_congregation_id', value as IntegrationFormData['expected_congregation_id'])}
-          label="Congregação prevista"
-          placeholder="Selecione"
-          disabled={isLoading}
-        />
         <EcclesiasticalQuestionnaire
           churchName={churchName}
           isLoading={isLoading}

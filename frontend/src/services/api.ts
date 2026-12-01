@@ -1276,6 +1276,7 @@ class ApiService {
   async createIntegrationLink(data: {
     expires_at: string;
     max_uses?: number | null;
+    default_congregation_id: string;
     notes?: string | null;
   }) {
     const response = await this.api.post('/integration-links', data);
@@ -1287,6 +1288,7 @@ class ApiService {
     expires_at?: string;
     max_uses?: number | null;
     is_active?: boolean;
+    default_congregation_id?: string | null;
     notes?: string | null;
   }) {
     const response = await this.api.put(`/integration-links/${id}`, data);
