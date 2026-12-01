@@ -2,8 +2,6 @@
 
 import { X, RefreshCcw } from 'lucide-react';
 import { GroupFilters, GroupSorting } from '@/types';
-import { useFiltersData } from '@/hooks/useFiltersData';
-import { getCongregationDisplayName } from '@/utils/congregation';
 
 interface GroupActiveFiltersChipsProps {
   filters: GroupFilters;
@@ -35,21 +33,12 @@ export function GroupActiveFiltersChips({
   onRemoveSorting,
   defaultSorting = { sort_by: 'name', sort_order: 'asc' },
 }: GroupActiveFiltersChipsProps) {
-  const { congregations } = useFiltersData();
   const activeChips: { key: keyof GroupFilters; label: string }[] = [];
 
   if (filters.search.trim()) {
     activeChips.push({
       key: 'search',
       label: `Busca: ${filters.search.trim()}`,
-    });
-  }
-
-  if (filters.congregationId) {
-    const label = getCongregationDisplayName(congregations.find(c => c.id === filters.congregationId)) || 'Congregação selecionada';
-    activeChips.push({
-      key: 'congregationId',
-      label: `Congregação: ${label}`,
     });
   }
 

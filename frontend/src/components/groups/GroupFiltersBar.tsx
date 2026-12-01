@@ -2,10 +2,8 @@
 
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
-import { ArrowUpDown, ChevronDown, Loader } from 'lucide-react';
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
 import { GroupFilters, GroupSorting } from '@/types';
-import { useFiltersData } from '@/hooks/useFiltersData';
-import { getCongregationDisplayName } from '@/utils/congregation';
 
 const statusLabels: Record<GroupFilters['status'], string> = {
   active: 'Ativo',
@@ -28,29 +26,25 @@ interface GroupFiltersBarProps {
 }
 
 export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }: GroupFiltersBarProps) {
-  const { congregations, loading: filtersLoading, error } = useFiltersData();
   const [openSelect, setOpenSelect] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownPortalRef = useRef<HTMLDivElement>(null);
-  const congregationTriggerRef = useRef<HTMLButtonElement>(null);
   const statusTriggerRef = useRef<HTMLButtonElement>(null);
   const sortTriggerRef = useRef<HTMLButtonElement>(null);
   const [dropdownPlacement, setDropdownPlacement] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const activeDropdown = openSelect;
   const triggerRef =
-    activeDropdown === 'congregation'
-      ? congregationTriggerRef
-      : activeDropdown === 'status'
-        ? statusTriggerRef
-        : activeDropdown === 'sorting'
-          ? sortTriggerRef
-          : null;
+    activeDropdown === 'status'
+      ? statusTriggerRef
+      : activeDropdown === 'sorting'
+        ? sortTriggerRef
+        : null;
 
   const updateDropdownPlacement = useCallback(() => {
     if (!activeDropdown || !triggerRef?.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const width = activeDropdown === 'congregation' ? 240 : 192;
+    const width = 192;
     setDropdownPlacement({
       top: rect.bottom + 4,
       left: rect.right - width,
@@ -106,48 +100,8 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
     return order === 'asc' ? 'Antiga' : 'Recente';
   };
 
-  if (filtersLoading) {
-    return (
-      <div className="flex items-center gap-2 text-muted">
-        <Loader className="animate-spin" size={16} />
-        Carregando filtros...
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-red-500 text-sm">
-        Erro ao carregar filtros: {error}
-      </div>
-    );
-  }
-
   return (
     <div ref={containerRef} className="flex flex-wrap items-end gap-2 overflow-visible">
-      <div className="flex min-w-[8.5rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[12rem]">
-        <label className="block text-xs font-medium text-muted">Congregação</label>
-        <div className="relative overflow-visible">
-          <button
-            ref={congregationTriggerRef}
-            type="button"
-            onClick={() => handleToggle('congregation')}
-            className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-between rounded-lg border border-primary/10 bg-white px-3 pr-10 text-sm text-brand-700 transition-colors hover:border-primary/15 hover:bg-accent-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={filtersLoading}
-          >
-            <span>
-              {filters.congregationId
-                ? getCongregationDisplayName(congregations.find(c => c.id === filters.congregationId)) || 'Congregação selecionada'
-                : 'Todas as congregações'}
-            </span>
-            <ChevronDown
-              size={16}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none transition-transform duration-200 ${openSelect === 'congregation' ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
-      </div>
-
       <div className="flex min-w-[7rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[9rem]">
         <label className="block text-xs font-medium text-muted">Status</label>
         <div className="relative overflow-visible">
@@ -202,33 +156,6 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
               zIndex: 9999,
             }}
           >
-            {activeDropdown === 'congregation' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange({ congregationId: '' });
-                    setOpenSelect(null);
-                  }}
-                  className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${!filters.congregationId ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-                >
-                  Todas as congregações
-                </button>
-                {congregations.map(cong => (
-                  <button
-                    key={cong.id}
-                    type="button"
-                    onClick={() => {
-                      onChange({ congregationId: cong.id });
-                      setOpenSelect(null);
-                    }}
-                    className={`min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-accent-50 ${filters.congregationId === cong.id ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-                  >
-                    {getCongregationDisplayName(cong)}
-                  </button>
-                ))}
-              </>
-            )}
             {activeDropdown === 'status' && (
               <>
                 {(['active', 'inactive', 'all'] as const).map(option => (

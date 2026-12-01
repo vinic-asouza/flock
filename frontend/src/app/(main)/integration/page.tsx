@@ -13,7 +13,6 @@ import { EditIntegrationModal } from '@/components/integration/EditIntegrationMo
 import { DeleteIntegrationModal } from '@/components/integration/DeleteIntegrationModal';
 import { ConvertIntegrationModal } from '@/components/integration/ConvertIntegrationModal';
 import { IntegrationProvider, useIntegration } from '@/context/IntegrationContext';
-import { useFiltersData } from '@/hooks/useFiltersData';
 import { IntegrationFilters, IntegrationMember } from '@/types';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { IntegrationFiltersBar } from '@/components/integration/IntegrationFiltersBar';
@@ -21,6 +20,7 @@ import { IntegrationActiveFiltersChips } from '@/components/integration/Integrat
 import { MembersSkeleton } from '@/components/members/MembersSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
 import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
+import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import apiService from '@/services/api';
 
 const initialFilters: IntegrationFilters = {
@@ -44,8 +44,6 @@ function IntegrationPageContent() {
     updateIntegrationMemberOptimistic,
     removeIntegrationMemberOptimistic
   } = useIntegration();
-
-  const { congregations, loading: filtersLoading, error: filtersError } = useFiltersData();
 
   const [filters, setFilters] = useState<IntegrationFilters>(initialFilters);
   const [currentPage, setCurrentPage] = useState(1);
@@ -103,8 +101,17 @@ function IntegrationPageContent() {
   };
 
   const handleClearAllFilters = () => {
-    setFilters(initialFilters);
+    setFilters((prev) => ({
+      ...initialFilters,
+      expectedCongregationId: prev.expectedCongregationId,
+    }));
     setCurrentPage(1);
+  };
+
+  const handleScopeChange = (view: ScopeViewMode, congregationId?: string) => {
+    handleFilterChange({
+      expectedCongregationId: view === 'congregation' && congregationId ? congregationId : '',
+    });
   };
 
   const handlePageChange = (page: number) => {
@@ -193,13 +200,21 @@ function IntegrationPageContent() {
     }
   };
 
-  const isPageReady = !isInitializing && !filtersLoading;
+  const isPageReady = !isInitializing;
   if (!isPageReady) {
     return <MembersSkeleton />;
   }
 
+  const scopeViewMode: ScopeViewMode = filters.expectedCongregationId ? 'congregation' : 'all';
+
   return (
     <div className="flex flex-col gap-6">
+      <ActiveViewStickyBar
+        viewMode={scopeViewMode}
+        selectedCongregationId={filters.expectedCongregationId || undefined}
+        onScopeChange={handleScopeChange}
+        hideWhenSingleCongregation
+      />
       <PageHeader
         title="Integração"
         subtitle="Gerencie integrantes em processo de integração e converta-os em membros."
@@ -256,9 +271,6 @@ function IntegrationPageContent() {
           <IntegrationFiltersBar
             filters={filters}
             onChange={handleFilterChange}
-            congregations={congregations}
-            filtersLoading={filtersLoading}
-            filtersError={filtersError}
           />
         </div>
       </div>
@@ -267,7 +279,6 @@ function IntegrationPageContent() {
         filters={filters}
         onRemoveFilter={handleRemoveFilter}
         onClearAll={handleClearAllFilters}
-        congregations={congregations}
       />
 
       <IntegrationList

@@ -16,10 +16,12 @@ interface ActiveViewStickyBarProps {
   selectedCongregationId?: string;
   onScopeChange: (view: ViewMode, congregationId?: string, congregationName?: string) => void;
   actions?: ReactNode;
+  /** Em módulos de listagem: esconde a faixa quando há ≤1 congregação acessível. */
+  hideWhenSingleCongregation?: boolean;
 }
 
 /**
- * Faixa sticky no topo do Painel: escopo (Dados Gerais | igrejas) + ações.
+ * Faixa sticky de escopo (Dados Gerais | igrejas) + ações opcionais.
  * Ocupa altura no fluxo; -mt cancela o padding do main para colar no topo antes do scroll.
  */
 export function ActiveViewStickyBar({
@@ -27,6 +29,7 @@ export function ActiveViewStickyBar({
   selectedCongregationId,
   onScopeChange,
   actions,
+  hideWhenSingleCongregation = false,
 }: ActiveViewStickyBarProps) {
   const [congregations, setCongregations] = useState<Array<{ value: string; label: string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -57,14 +60,21 @@ export function ActiveViewStickyBar({
   }, []);
 
   useEffect(() => {
+    if (hideWhenSingleCongregation) return;
     if (loading || congregations.length !== 1 || singleCongregationApplied.current) return;
     const only = congregations[0];
     singleCongregationApplied.current = true;
     onScopeChange('congregation', only.value, only.label);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, congregations]);
+  }, [loading, congregations, hideWhenSingleCongregation]);
 
   const isSingleCongregation = !loading && congregations.length === 1;
+
+  // Em módulos: não montar até saber a contagem; ocultar se ≤1 acessível.
+  if (hideWhenSingleCongregation && (loading || congregations.length <= 1)) {
+    return null;
+  }
+
   const selectValue =
     viewMode === 'congregation' && selectedCongregationId
       ? selectedCongregationId

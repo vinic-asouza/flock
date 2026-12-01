@@ -15,6 +15,7 @@ import { Group, GroupPayload, GroupFilters, GroupSorting } from '@/types';
 import { apiService } from '@/services/api';
 import { Plus, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
 
 type GroupFormData = {
@@ -92,9 +93,18 @@ export default function MinistriesPage() {
   }, []);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters(initialFilters);
+    setFilters((prev) => ({
+      ...initialFilters,
+      congregationId: prev.congregationId,
+    }));
     setSorting(initialSorting);
   }, []);
+
+  const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    handleFilterChange({
+      congregationId: view === 'congregation' && congregationId ? congregationId : '',
+    });
+  }, [handleFilterChange]);
 
   const handleSearchChange = useCallback((value: string) => {
     setFilters(prev => ({ ...prev, search: value }));
@@ -149,15 +159,21 @@ export default function MinistriesPage() {
 
   const hasActiveFilters =
     filters.search.trim().length > 0 ||
-    filters.congregationId !== '' ||
     filters.status !== 'all' ||
     sorting.sort_by !== initialSorting.sort_by ||
     sorting.sort_order !== initialSorting.sort_order;
 
   const createFormId = 'create-ministry-form';
+  const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      <ActiveViewStickyBar
+        viewMode={scopeViewMode}
+        selectedCongregationId={filters.congregationId || undefined}
+        onScopeChange={handleScopeChange}
+        hideWhenSingleCongregation
+      />
       <PageHeader
         title="Ministérios"
         subtitle="Gerencie os ministérios da sua igreja"
