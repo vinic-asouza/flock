@@ -6,10 +6,6 @@ import { MemberReportsSummary } from '@/types';
 interface SummaryCardsProps {
   data: MemberReportsSummary;
   loading?: boolean;
-  filterInfo?: {
-    congregation_id: string | null;
-  };
-  congregationName?: string;
   integrationInProgress?: number;
   integrationUnavailable?: boolean;
   integrationErrorMessage?: string;
@@ -18,8 +14,6 @@ interface SummaryCardsProps {
 export function SummaryCards({
   data,
   loading = false,
-  filterInfo,
-  congregationName,
   integrationInProgress = 0,
   integrationUnavailable = false,
   integrationErrorMessage,
@@ -109,34 +103,9 @@ export function SummaryCards({
     );
   }
 
-  // Determina o texto do filtro aplicado
-  const getFilterText = () => {
-    if (!filterInfo?.congregation_id) return null;
-    
-    if (filterInfo.congregation_id && congregationName) {
-      return `Filtrado: ${congregationName}`;
-    }
-    
-    return `Filtrado: Congregação específica`;
-  };
-
-  const filterText = getFilterText();
-
   return (
-    <div className="space-y-4">
-      {/* Indicador de filtro aplicado */}
-      {filterText && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-            <span className="text-sm text-blue-500 font-medium">{filterText}</span>
-          </div>
-        </div>
-      )}
-      
-      {/* Cards de resumo */}
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        {cards.map((card, index) => {
+    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      {cards.map((card, index) => {
         const Icon = card.icon;
         return (
           <div
@@ -157,7 +126,7 @@ export function SummaryCards({
                   </div>
                 )}
               </div>
-              
+
               {/* Conteúdo principal */}
               <div className="flex-1">
                 <h3 className="text-sm font-medium text-[#090725] mb-1">
@@ -185,7 +154,6 @@ export function SummaryCards({
           </div>
         );
       })}
-      </div>
     </div>
   );
 }

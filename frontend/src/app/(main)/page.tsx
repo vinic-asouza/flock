@@ -243,8 +243,6 @@ export default function HomePage() {
                 <SummaryCards
                   data={reportsData.summary}
                   loading={loading}
-                  filterInfo={reportsData.filters}
-                  congregationName={selectedCongregationName}
                   integrationInProgress={reportsData.integration?.totals.inProgress ?? 0}
                   integrationUnavailable={reportsData.integrationMeta?.available === false}
                   integrationErrorMessage={reportsData.integrationMeta?.error}
