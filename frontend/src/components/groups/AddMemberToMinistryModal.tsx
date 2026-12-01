@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, UserPlus } from 'lucide-react';
+import { Loader2, Search, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
-import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { Member } from '@/types/reports';
+
+const SEARCH_DEBOUNCE_MS = 250;
 
 type ChurchMemberOption = { id: string; name: string };
 
@@ -32,6 +35,8 @@ export function AddMemberToMinistryModal({
   const [options, setOptions] = useState<ChurchMemberOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [searchDebounced, setSearchDebounced] = useState('');
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -69,6 +74,8 @@ export function AddMemberToMinistryModal({
 
   useEffect(() => {
     if (!isOpen) {
+      setSearch('');
+      setSearchDebounced('');
       setSelectedMemberId('');
       setError(null);
       return;
@@ -76,10 +83,21 @@ export function AddMemberToMinistryModal({
     loadOptions();
   }, [isOpen, loadOptions]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchDebounced(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const available = useMemo(() => {
     const excluded = new Set(excludedMemberIds);
     return options.filter((m) => !excluded.has(m.id));
   }, [excludedMemberIds, options]);
+
+  const filtered = useMemo(() => {
+    if (!searchDebounced) return available;
+    const query = searchDebounced.toLocaleLowerCase('pt-BR');
+    return available.filter((m) => m.name.toLocaleLowerCase('pt-BR').includes(query));
+  }, [available, searchDebounced]);
 
   const handleSubmit = async () => {
     if (!selectedMemberId) return;
@@ -102,7 +120,7 @@ export function AddMemberToMinistryModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Adicionar membro"
-      description="Busque um membro ativo da congregação para vincular a este ministério."
+      description="Busque pelo nome e selecione um membro ativo da congregação para vincular."
       size="md"
       footer={
         <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6">
@@ -144,28 +162,70 @@ export function AddMemberToMinistryModal({
           </div>
         ) : null}
 
+        <Input
+          type="search"
+          label="Buscar membro"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setSelectedMemberId('');
+          }}
+          placeholder="Digite o nome..."
+          aria-label="Buscar membro para vincular"
+          icon={<Search size={18} />}
+          className="min-h-11"
+          disabled={loading || submitting || Boolean(error)}
+          autoFocus
+        />
+
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
             <Loader2 size={18} className="animate-spin" />
             Carregando membros...
           </div>
-        ) : (
-          <Select
-            label="Membro"
-            value={selectedMemberId}
-            onChange={setSelectedMemberId}
-            options={[
-              { value: '', label: 'Selecione um membro' },
-              ...available.map((m) => ({ value: m.id, label: m.name })),
-            ]}
-            disabled={submitting}
-            searchable
-            placeholder="Buscar membro"
-          />
-        )}
-
-        {!loading && !error && available.length === 0 ? (
-          <p className="text-sm text-muted">Nenhum membro disponível para vincular.</p>
+        ) : !error ? (
+          <div
+            className="max-h-64 overflow-y-auto rounded-lg border border-primary/10"
+            role="listbox"
+            aria-label="Resultados da busca"
+          >
+            {filtered.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-muted">
+                {available.length === 0
+                  ? 'Nenhum membro disponível para vincular.'
+                  : searchDebounced
+                    ? `Nenhum membro encontrado para “${searchDebounced}”.`
+                    : 'Nenhum membro disponível.'}
+              </p>
+            ) : (
+              <ul className="divide-y divide-primary/10">
+                {filtered.map((member) => {
+                  const selected = member.id === selectedMemberId;
+                  return (
+                    <li key={member.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        disabled={submitting}
+                        onClick={() => setSelectedMemberId(member.id)}
+                        className={`flex w-full min-h-11 items-center gap-3 px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${
+                          selected
+                            ? 'bg-accent-50 text-foreground'
+                            : 'bg-white text-foreground hover:bg-accent-50/40'
+                        }`}
+                      >
+                        <MemberAvatar name={member.name} size="sm" />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                          {member.name}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         ) : null}
       </div>
     </Modal>
