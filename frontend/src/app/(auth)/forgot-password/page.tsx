@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -60,8 +61,8 @@ export default function ForgotPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">Email Enviado!</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Email Enviado!</h1>
+          <p className="mt-2 text-muted">
             Verifique sua caixa de entrada para instruções de recuperação de senha.
           </p>
         </div>
@@ -81,8 +82,8 @@ export default function ForgotPasswordPage() {
     <div className="space-y-8">
       {/* Header */}
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Recuperar Senha</h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="text-3xl font-semibold tracking-tight text-primary">Recuperar Senha</h1>
+        <p className="mt-2 text-muted">
           Digite seu email para receber instruções de recuperação
         </p>
       </div>
@@ -90,12 +91,11 @@ export default function ForgotPasswordPage() {
       {/* Formulário */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm font-medium text-red-600">{error}</p>
-            {errorDetails && (
-              <p className="text-sm text-red-500 mt-1">{errorDetails}</p>
-            )}
-          </div>
+          <Alert
+            variant="error"
+            title={errorDetails ? error : undefined}
+            message={errorDetails || error}
+          />
         )}
 
         <Input
@@ -118,7 +118,7 @@ export default function ForgotPasswordPage() {
 
       {/* Links */}
       <div className="text-center">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-muted">
           Lembrou sua senha?{' '}
           <Link
             href="/login"

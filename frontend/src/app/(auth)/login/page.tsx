@@ -7,6 +7,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -130,20 +131,19 @@ function LoginPageComponent() {
   return (
     <div className="space-y-8">
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Entrar no Flock</h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="text-3xl font-semibold tracking-tight text-primary">Entrar no Flock</h1>
+        <p className="mt-2 text-muted">
           Acesse sua conta para gerenciar sua igreja
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm font-medium text-red-600">{error}</p>
-            {errorDetails && (
-              <p className="text-sm text-red-500 mt-1">{errorDetails}</p>
-            )}
-          </div>
+          <Alert
+            variant="error"
+            title={errorDetails ? error : undefined}
+            message={errorDetails || error}
+          />
         )}
 
         <Input
@@ -182,8 +182,8 @@ function LoginPageComponent() {
         </Button>
       </form>
 
-      <div className="text-center pt-4 border-t border-gray-200 space-y-1">
-        <p className="text-sm text-gray-600">Ainda não possui conta?</p>
+      <div className="text-center pt-4 border-t border-primary/10 space-y-1">
+        <p className="text-sm text-muted">Ainda não possui conta?</p>
         <Link
           href={`${process.env.NEXT_PUBLIC_LANDING_URL || 'http://localhost:3000'}#pricing`}
           className="inline-block text-sm text-primary hover:text-primary/80 font-medium underline"
