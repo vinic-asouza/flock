@@ -379,7 +379,7 @@ Rota legada `/groups` redireciona para `/ministries`.
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; busca + filtros fazem wrap; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete e exports usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`MinistryDetailView` + `EntityDetailLayout`).
 
 - **Hub cards:** ícone, flags (status/cong.), responsável, hover `accent-50/40`, contagem tipográfica maior + facepile quando `memberCount > 1` (sem ícone Eye). Summary bar: badges de métricas + Atualizar/Exportar no padrão de Membros.
-- **Detalhe:** aside (congregação, responsável, descrição, badge de contagem — **sem** status duplicado; status fica no header) + aba **Membros** (`?tab=membros`, default). **Adicionar membro** abre modal com busca + Vincular (`AddMemberToMinistryModal`); remoção na lista. Export PDF de membros / Editar / Excluir no header da página. Aside empilha acima do painel em `<md`.
+- **Detalhe:** aside (congregação, responsável, descrição, badge de contagem — **sem** status duplicado; status fica no header) + aba **Membros** (`?tab=membros`, default). **Adicionar membro** (primário) fica no header da página junto de Exportar / Editar / Excluir e abre modal com busca + Vincular (`AddMemberToMinistryModal`); remoção na lista. Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário). Sem campo de tipo.
 - **Exports:** lista via `POST /api/export/groups/list` (filtros search/congregation/status); membros do ministério via modal de campos no detalhe (PDF). **Sem** `ExportGroupsTypesModal`.
 

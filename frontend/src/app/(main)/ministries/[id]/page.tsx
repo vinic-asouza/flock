@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Download, Loader2, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { GroupForm } from '@/components/groups/GroupForm';
 import { MinistryDetailView } from '@/components/groups/MinistryDetailView';
@@ -38,6 +38,7 @@ function MinistryDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadGroup = useCallback(async () => {
@@ -131,6 +132,12 @@ function MinistryDetailContent() {
         actions={
           group ? (
             <>
+              {!readOnly ? (
+                <Button className="min-h-11" onClick={() => setAddMemberOpen(true)}>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Adicionar membro
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 className="min-h-11"
@@ -170,7 +177,13 @@ function MinistryDetailContent() {
           Carregando…
         </div>
       ) : (
-        <MinistryDetailView group={group} readOnly={readOnly} onRosterChange={loadGroup} />
+        <MinistryDetailView
+          group={group}
+          readOnly={readOnly}
+          onRosterChange={loadGroup}
+          addMemberOpen={addMemberOpen}
+          onAddMemberOpenChange={setAddMemberOpen}
+        />
       )}
 
       {group ? (

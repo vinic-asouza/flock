@@ -42,6 +42,9 @@ interface MinistryDetailViewProps {
   group: GroupWithMembers;
   readOnly?: boolean;
   onRosterChange?: () => void;
+  /** Modal controlado pelo header da página */
+  addMemberOpen?: boolean;
+  onAddMemberOpenChange?: (open: boolean) => void;
 }
 
 function AsideField({
@@ -68,6 +71,8 @@ export function MinistryDetailView({
   group,
   readOnly = false,
   onRosterChange,
+  addMemberOpen,
+  onAddMemberOpenChange,
 }: MinistryDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(MINISTRY_TABS, 'membros');
 
@@ -78,7 +83,9 @@ export function MinistryDetailView({
   const [loadingRoster, setLoadingRoster] = useState(true);
   const [errorRoster, setErrorRoster] = useState<string | null>(null);
 
-  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [internalAddOpen, setInternalAddOpen] = useState(false);
+  const addModalOpen = addMemberOpen ?? internalAddOpen;
+  const setAddModalOpen = onAddMemberOpenChange ?? setInternalAddOpen;
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
@@ -224,24 +231,12 @@ export function MinistryDetailView({
           </Card>
         }
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Tabs
-            tabs={TAB_ITEMS}
-            activeTab={activeTab}
-            onTabChange={(id) => setActiveTab(id as MinistryTab)}
-            ariaLabel="Conteúdo do ministério"
-          />
-          {!readOnly ? (
-            <Button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              className="min-h-11 w-full shrink-0 sm:w-auto"
-            >
-              <UserPlus size={16} className="mr-2 shrink-0" />
-              Adicionar membro
-            </Button>
-          ) : null}
-        </div>
+        <Tabs
+          tabs={TAB_ITEMS}
+          activeTab={activeTab}
+          onTabChange={(id) => setActiveTab(id as MinistryTab)}
+          ariaLabel="Conteúdo do ministério"
+        />
 
         <section
           id={`${activeTab}-panel`}
