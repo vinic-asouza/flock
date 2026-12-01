@@ -3,8 +3,8 @@ type: modulo
 nome: integracao
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-09-21
-versao: "1.5"
+ultima_atualizacao: 2026-12-01
+versao: "1.6"
 owner: (não identificado no código)
 tags: [módulo, integracao]
 depende_de: [auth, igreja-config, membros, congregacoes]
@@ -378,11 +378,11 @@ stateDiagram-v2
 
 **Form público (`PublicIntegrationForm`):** duas seções — pessoais e eclesiásticas (questionário + congregação prevista). Sem mentor, tipo de recebimento previsto, observações nem status. Copy de `time_attending` usa o nome da igreja do link.
 
-**Detalhe (`IntegrationDetailView`):** página com `EntityDetailLayout` + `useEntityTab`. Aside (identidade com 2 iniciais, status, congregação prevista, contatos valor+copiar via `ContactRow`, CTAs por status: integrar/descartar). Tipo de recebimento previsto fica na **Ficha**, não no aside. Export PDF / editar no header. Abas (`?tab=`):
+**Detalhe (`IntegrationDetailView`):** página com `EntityDetailLayout` + `useEntityTab`. Identidade no header: círculo cinza com iniciais (`getNameInitials`), nome, badge de status e subtítulo com congregação prevista. Aside: seção **Contatos** (rótulo estilo aba ativa + `ContactRowsList` labeled; vazio “Nenhum contato informado.”), “Atualizado em” e CTAs por status (integrar/descartar/remover). Sem repetir nome/status/congregação/iniciais no aside. Tipo de recebimento previsto fica na **Ficha**; Telefone/WhatsApp só em Contatos (não no card pessoais). Export PDF / editar no header. Abas (`?tab=`):
 
 | Tab | Default | Conteúdo |
 | --- | --- | --- |
-| **Ficha** (`ficha`) | sim | Pessoais + eclesiásticas (incl. tipo de recebimento previsto) em leitura; questionário só com valores preenchidos. Cards em 2 colunas só em `min-width: 1920px` quando aplicável. |
+| **Ficha** (`ficha`) | sim | Pessoais (sem Tel/WhatsApp) + eclesiásticas (incl. tipo de recebimento previsto) em leitura; questionário só com valores preenchidos. Cards em 2 colunas só em `min-width: 1920px` quando aplicável. |
 | **Acompanhamento** (`acompanhamento`) | — | Mentor, status, observações (preparada para timeline futura) |
 
 | Ação (hub) | Visibilidade | Descrição |
@@ -520,6 +520,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.6 | Detalhe: iniciais no header; aside Contatos + CTAs sem identidade duplicada; Tel/WA só em Contatos | DEV-195 |
 | 2026-09-21 | 1.5 | Update de integrante sempre exclui o próprio id na unicidade de nome (BR-INT-002); suite unitária | DEV-127 |
 | 2026-09-17 | 1.4 | Aside alinhado a Membros (ContactRow); admission type na Ficha; grid ≥1920px | DEV-124 |
 | 2026-09-17 | 1.3 | Detalhe em página `/integration/[id]` (aside + abas Ficha/Acompanhamento); remove modal de view | DEV-120 |
