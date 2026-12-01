@@ -167,13 +167,14 @@ export default function MinistriesPage() {
   const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <>
       <ActiveViewStickyBar
         viewMode={scopeViewMode}
         selectedCongregationId={filters.congregationId || undefined}
         onScopeChange={handleScopeChange}
         hideWhenSingleCongregation
       />
+      <div className="flex min-w-0 flex-col gap-6">
       <PageHeader
         title="Ministérios"
         subtitle="Gerencie os ministérios da sua igreja"
@@ -267,6 +268,7 @@ export default function MinistriesPage() {
         <GroupForm formId={createFormId} showActions={false} mode="create" onSubmit={handleCreateGroup} onCancel={() => setCreateModalOpen(false)} isLoading={isSubmitting} selectedCongregationId={filters.congregationId} />
       </Modal>
 
-    </div>
+      </div>
+    </>
   );
 }

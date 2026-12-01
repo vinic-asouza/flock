@@ -458,13 +458,14 @@ function MembersPageContent() {
   const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <ActiveViewStickyBar
         viewMode={scopeViewMode}
         selectedCongregationId={filters.congregationId || undefined}
         onScopeChange={handleScopeChange}
         hideWhenSingleCongregation
       />
+      <div className="flex flex-col gap-6">
       <PageHeader
         title="Membros"
         subtitle="Visualize, cadastre e gerencie os membros da igreja."
@@ -664,7 +665,8 @@ function MembersPageContent() {
         onClose={() => setRegistrationLinksModalOpen(false)}
         canEdit={canEdit}
       />
-    </div>
+      </div>
+    </>
   );
 }
 

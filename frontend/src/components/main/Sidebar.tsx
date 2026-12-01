@@ -7,7 +7,7 @@ import { SHELL_SURFACE_CLASS } from '@/components/main/shellStyles';
 
 export function Sidebar() {
   return (
-    <aside className={`hidden md:flex flex-col w-64 h-full shrink-0 ${SHELL_SURFACE_CLASS}`}>
+    <aside className={`relative z-30 hidden md:flex flex-col w-64 h-full shrink-0 ${SHELL_SURFACE_CLASS}`}>
       <SidebarBrand />
       <MainNavLinks />
       <SidebarAccount />

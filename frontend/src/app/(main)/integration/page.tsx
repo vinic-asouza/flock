@@ -208,13 +208,14 @@ function IntegrationPageContent() {
   const scopeViewMode: ScopeViewMode = filters.expectedCongregationId ? 'congregation' : 'all';
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <ActiveViewStickyBar
         viewMode={scopeViewMode}
         selectedCongregationId={filters.expectedCongregationId || undefined}
         onScopeChange={handleScopeChange}
         hideWhenSingleCongregation
       />
+      <div className="flex flex-col gap-6">
       <PageHeader
         title="Integração"
         subtitle="Gerencie integrantes em processo de integração e converta-os em membros."
@@ -354,7 +355,8 @@ function IntegrationPageContent() {
         onClose={() => setIntegrationLinksModalOpen(false)}
         canEdit={canEdit}
       />
-    </div>
+      </div>
+    </>
   );
 }
 
