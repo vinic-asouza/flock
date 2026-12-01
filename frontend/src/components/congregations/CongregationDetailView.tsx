@@ -8,10 +8,13 @@ import {
   MapPin,
   Phone,
   Search,
+  Trash2,
   User,
   Users
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
+import { RemoveMemberFromCongregationModal } from '@/components/congregations/RemoveMemberFromCongregationModal';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -21,6 +24,7 @@ import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
 import { formatPhone } from '@/utils';
+import { formatMemberName } from '@/utils/formatMemberName';
 import type { Member } from '@/types/reports';
 
 const MEMBERS_PER_PAGE = 10;
@@ -33,9 +37,13 @@ const TAB_ITEMS = [{ id: 'membros', label: 'Membros', panelId: 'membros-panel' }
 
 interface CongregationDetailViewProps {
   congregation: Congregation;
+  readOnly?: boolean;
 }
 
-export function CongregationDetailView({ congregation }: CongregationDetailViewProps) {
+export function CongregationDetailView({
+  congregation,
+  readOnly = false,
+}: CongregationDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(CONGREGATION_TABS, 'membros');
 
   const congregationId = congregation.id;
@@ -50,6 +58,7 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
   } | null>(null);
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [errorMembers, setErrorMembers] = useState<string | null>(null);
+  const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -112,6 +121,7 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
     .join(', ');
 
   return (
+    <>
     <EntityDetailLayout
       aside={
         <Card className="space-y-4">
@@ -210,12 +220,27 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
         ) : members.length > 0 ? (
           <div className="flex flex-col">
             {members.map((member, index) => (
-              <MemberCardCompact
-                key={member.id}
-                href={`/members/${member.id}`}
-                listPosition={getStackedListPosition(index, members.length)}
-                member={member as Parameters<typeof MemberCardCompact>[0]['member']}
-              />
+              <div key={member.id} className="group relative min-w-0">
+                <MemberCardCompact
+                  href={`/members/${member.id}`}
+                  listPosition={getStackedListPosition(index, members.length)}
+                  member={member as Parameters<typeof MemberCardCompact>[0]['member']}
+                />
+                {!readOnly ? (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setMemberToDelete({ id: member.id, name: member.name });
+                    }}
+                    className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
+                    title="Excluir membro"
+                    aria-label={`Excluir ${formatMemberName(member.name)}`}
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                ) : null}
+              </div>
             ))}
 
             {totalPages > 1 ? (
@@ -279,5 +304,29 @@ export function CongregationDetailView({ congregation }: CongregationDetailViewP
         )}
       </section>
     </EntityDetailLayout>
+
+      {memberToDelete ? (
+        <RemoveMemberFromCongregationModal
+          isOpen
+          onClose={() => setMemberToDelete(null)}
+          memberId={memberToDelete.id}
+          memberName={memberToDelete.name}
+          onSuccess={(memberId) => {
+            setMembers((prev) => prev.filter((m) => m.id !== memberId));
+            setPagination((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    total: Math.max(0, (prev.total ?? 1) - 1),
+                  }
+                : prev
+            );
+            setMemberToDelete(null);
+            toast.success('Membro excluído com sucesso');
+            void loadMembers();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

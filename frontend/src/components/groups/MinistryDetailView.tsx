@@ -10,14 +10,15 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Trash2,
   User,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
 import { AddMemberToMinistryModal } from '@/components/groups/AddMemberToMinistryModal';
+import { RemoveMemberFromMinistryModal } from '@/components/groups/RemoveMemberFromMinistryModal';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -86,7 +87,7 @@ export function MinistryDetailView({
   const [internalAddOpen, setInternalAddOpen] = useState(false);
   const addModalOpen = addMemberOpen ?? internalAddOpen;
   const setAddModalOpen = onAddMemberOpenChange ?? setInternalAddOpen;
-  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null);
   const [page, setPage] = useState(1);
 
   const loadRoster = useCallback(
@@ -144,27 +145,12 @@ export function MinistryDetailView({
     onRosterChange?.();
   };
 
-  const handleRemoveMember = async (memberId: string) => {
-    const member = roster.find((m) => m.id === memberId);
-    const memberName = member?.name || 'este membro';
-    const confirmed = window.confirm(
-      `Tem certeza que deseja remover ${memberName} do ministério?\n\nEsta ação não poderá ser desfeita.`
-    );
-    if (!confirmed) return;
-
-    try {
-      setRemovingMemberId(memberId);
-      await apiService.removeMemberFromGroup(groupId, memberId);
-      setRoster((prev) => prev.filter((m) => m.id !== memberId));
-      await loadRoster({ silent: true });
-      onRosterChange?.();
-      toast.success('Membro removido do ministério');
-    } catch (err) {
-      toast.error(formatApiError(err));
-      await loadRoster({ silent: true });
-    } finally {
-      setRemovingMemberId(null);
-    }
+  const handleRemoveSuccess = (memberId: string) => {
+    setRoster((prev) => prev.filter((m) => m.id !== memberId));
+    void loadRoster({ silent: true });
+    onRosterChange?.();
+    toast.success('Membro removido do ministério');
+    setMemberToRemove(null);
   };
 
   const responsible = group.responsible;
@@ -265,18 +251,13 @@ export function MinistryDetailView({
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation();
-                        handleRemoveMember(member.id);
+                        setMemberToRemove({ id: member.id, name: member.name });
                       }}
-                      className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      className="absolute right-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
                       title="Remover do ministério"
                       aria-label={`Remover ${formatMemberName(member.name)} do ministério`}
-                      disabled={removingMemberId === member.id}
                     >
-                      {removingMemberId === member.id ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <X size={18} />
-                      )}
+                      <Trash2 size={18} />
                     </button>
                   ) : null}
                 </div>
@@ -361,6 +342,17 @@ export function MinistryDetailView({
           congregationId={congregationId}
           excludedMemberIds={roster.map((m) => m.id)}
           onAdded={handleMemberAdded}
+        />
+      ) : null}
+
+      {memberToRemove ? (
+        <RemoveMemberFromMinistryModal
+          isOpen
+          onClose={() => setMemberToRemove(null)}
+          groupId={groupId}
+          memberId={memberToRemove.id}
+          memberName={memberToRemove.name}
+          onSuccess={handleRemoveSuccess}
         />
       ) : null}
     </>
