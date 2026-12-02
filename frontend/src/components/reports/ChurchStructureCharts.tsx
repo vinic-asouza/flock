@@ -82,14 +82,14 @@ export function ChurchStructureCharts({ data, loading = false }: ChurchStructure
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[#090725]/10">
-            <Building size={16} className="text-[#090725]" />
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+            <Building size={16} className="text-accent-500" />
           </div>
           Estrutura da Igreja
         </h2>
         <button
           onClick={handleManageCongregations}
-          className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+          className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
         >
           <Settings size={14} />
           Gerenciar Congregações
@@ -109,5 +109,5 @@ export function ChurchStructureCharts({ data, loading = false }: ChurchStructure
 }
 
 function getCongregationColor(): string {
-  return '#090725';
+  return '#5346f0';
 }

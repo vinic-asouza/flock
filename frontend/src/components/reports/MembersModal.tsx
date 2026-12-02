@@ -248,7 +248,7 @@ export function MembersModal({
       >
         <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-[#090725]/10 flex-shrink-0">{icon}</div>
+            <div className="p-2 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100 flex-shrink-0">{icon}</div>
             <h2 className="text-base sm:text-xl font-semibold text-gray-900 truncate">{title}</h2>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">

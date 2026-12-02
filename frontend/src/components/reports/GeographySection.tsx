@@ -138,8 +138,8 @@ export function GeographySection({
   return (
     <div className="space-y-6">
       <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-[#090725]/10">
-          <MapPin size={16} className="text-[#090725]" />
+        <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+          <MapPin size={16} className="text-accent-500" />
         </div>
         Distribuição Geográfica
       </h2>
@@ -163,7 +163,7 @@ export function GeographySection({
               {/* Botão para visualizar membros */}
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
               >
                 <Eye size={14} />
                 Visualizar
@@ -179,7 +179,7 @@ export function GeographySection({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Membros por Localização"
-        icon={<MapPin size={20} className="text-[#090725]" />}
+        icon={<MapPin size={20} className="text-primary" />}
         filters={filters}
         selectedValues={selectedValues}
         onFilterChange={handleFilterChange}
@@ -193,10 +193,10 @@ export function GeographySection({
 // Funções auxiliares para cores
 function getCityColor(): string {
   // Todas as cidades usam a cor primária
-  return '#090725';
+  return '#5346f0';
 }
 
 function getStateColor(): string {
   // Todos os estados usam a cor primária
-  return '#090725';
+  return '#5346f0';
 }
