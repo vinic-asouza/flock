@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {
   EntityDetailLayout,
+  EntitySectionTitle,
   useEntityTab,
 } from '@/components/entity-detail';
 import { ContactRowsList } from '@/components/ui/ContactRow';
@@ -71,16 +72,6 @@ const TAB_ITEMS = [
 const DETAIL_GRID =
   'grid grid-cols-1 gap-6 min-[1920px]:grid-cols-2';
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <div className="min-w-0 overflow-hidden border-b border-primary/10">
-      <h2 className="-mb-px inline-flex min-h-11 items-center border-b-2 border-primary py-2 text-sm font-medium text-primary">
-        {children}
-      </h2>
-    </div>
-  );
-}
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
@@ -118,7 +109,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
       aside={
         <>
           <section className="space-y-4">
-            <SectionTitle>Informações Eclesiásticas</SectionTitle>
+            <EntitySectionTitle>Informações Eclesiásticas</EntitySectionTitle>
             <Card>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1">
                 <Field label="Igreja">{churchName}</Field>
@@ -130,7 +121,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
             </Card>
           </section>
           <section className="space-y-4">
-            <SectionTitle>Contatos</SectionTitle>
+            <EntitySectionTitle>Contatos</EntitySectionTitle>
             <Card>
               {hasContact ? (
                 <ContactRowsList
