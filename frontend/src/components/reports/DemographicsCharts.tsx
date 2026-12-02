@@ -44,26 +44,13 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
 
   // Converter dados de faixa etária para formato do gráfico
   const ageRangeData = useMemo(() => {
-    const regularAgeRanges = Object.entries(data.ageRanges).map(([range, value], index) => ({
+    return Object.entries(data.ageRanges).map(([range, value], index) => ({
       label: getAgeRangeLabel(range),
-      value: value as number, // Para o gráfico, value é o número
+      value: value as number,
       count: value as number,
       color: getAgeRangeColor(range, index),
-      rangeKey: range, // Adicionar o range original para uso no modal
+      rangeKey: range,
     }));
-
-    // Calcular total
-    const totalValue = Object.values(data.ageRanges).reduce((sum, value) => sum + (value as number), 0);
-    const totalItem = {
-      label: 'Total',
-      value: totalValue,
-      count: totalValue,
-      color: AGE_RANGE_COLOR.Total,
-      rangeKey: null, // Total não aparece no modal
-    };
-
-    // Total primeiro para alinhar tipografia com demais barras do Painel
-    return [totalItem, ...regularAgeRanges];
   }, [data.ageRanges]);
 
   if (loading) {
@@ -212,9 +199,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         onClose={() => setIsAgeRangeModalOpen(false)}
         title="Membros por Faixa Etária"
         icon={<Calendar size={20} className="text-primary" />}
-        tabs={ageRangeData
-          .filter(a => a.rangeKey !== null) // Excluir Total (apenas para visualização no gráfico)
-          .map(a => ({ ...a, value: a.rangeKey! }))}
+        tabs={ageRangeData.map((a) => ({ ...a, value: a.rangeKey }))}
         filterKey="age_range" // Não usado quando customParamsBuilder está presente
         viewMode={viewMode}
         selectedCongregationId={selectedCongregationId}
@@ -268,9 +253,8 @@ const HAS_CHILDREN_COLOR: Record<string, string> = {
   'sem filhos': '#2563eb', // blue
 };
 
-/** Uma cor por faixa + Total — sem repetir hex na mesma série. */
+/** Uma cor por faixa — sem repetir hex na mesma série. */
 const AGE_RANGE_COLOR: Record<string, string> = {
-  Total: '#090725', // primary (agregado)
   '0-12': '#2563eb', // blue
   '13-17': '#db2777', // magenta
   '18-25': '#0d9488', // teal
