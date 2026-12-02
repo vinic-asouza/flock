@@ -35,18 +35,6 @@ export function chartCategoryAt(index: number): string {
   return CHART_CATEGORY_PALETTE[index % CHART_CATEGORY_PALETTE.length];
 }
 
-/** Mistura hex com branco (0 = cor original, 1 = branco). */
-export function lightenHex(hex: string, amount: number): string {
-  const normalized = hex.replace('#', '');
-  if (normalized.length !== 6) return hex;
-  const t = Math.min(1, Math.max(0, amount));
-  const r = parseInt(normalized.slice(0, 2), 16);
-  const g = parseInt(normalized.slice(2, 4), 16);
-  const b = parseInt(normalized.slice(4, 6), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * t);
-  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-}
-
 /** Mistura hex com preto (0 = original, 1 = preto). */
 export function darkenHex(hex: string, amount: number): string {
   const normalized = hex.replace('#', '');
