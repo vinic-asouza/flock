@@ -88,9 +88,13 @@ backend/src/
 frontend/src/
 ├── app/page.tsx                  → Home = painel Vision UI
 ├── components/reports/           → cards, charts, filters, skeleton
+│   └── charts/                   → LineChart (área+gradiente accent), PieChart (donut), BarChart (fill em gradiente)
+├── utils/chartPalette.ts         → escala categórica brand/accent + helpers de gradiente
 ├── types/reports.ts              → MemberReports*
 └── components/*/Export*Modal.tsx → dispara /api/export
     members/ExportMemberFieldsModal.tsx → picker compartilhado (grupo + congregação)
+
+**UI dos charts (DEV-218):** tokens `--chart-*` em `globals.css`; stroke/área no accent (`#5346f0`); glow só no hover da linha; KPI cards com ícones em gradiente leve. Sem mudança de métricas/API.
 
 App mounts:
   app.use('/api/export', exportRoutes)
