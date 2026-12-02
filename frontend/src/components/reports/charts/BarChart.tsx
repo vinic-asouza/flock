@@ -1,7 +1,7 @@
 'use client';
 
 import { BarChartData } from '@/types';
-import { CHART_STROKE, barFillGradient, barFillGradientVertical } from '@/utils/chartPalette';
+import { CHART_STROKE } from '@/utils/chartPalette';
 
 interface BarChartProps {
   data: BarChartData[];
@@ -51,12 +51,12 @@ export function BarChart({
                   )}
                 </span>
               </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-accent-50/80">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent-50">
                 <div
-                  className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-all duration-300"
+                  className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${percentage}%`,
-                    background: barFillGradient(color),
+                    backgroundColor: color,
                     minWidth: item.value > 0 ? '6px' : '0px',
                   }}
                 />
@@ -84,7 +84,7 @@ export function BarChart({
               className="w-full rounded-t-md transition-all duration-300 hover:opacity-90"
               style={{
                 height: `${barHeight}px`,
-                background: barFillGradientVertical(color),
+                backgroundColor: color,
                 minHeight: item.value > 0 ? '4px' : '0px',
               }}
             />

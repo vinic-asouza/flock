@@ -176,12 +176,7 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
 
       <div className="mt-3 flex justify-center gap-6">
         <div className="flex items-center gap-2">
-          <div
-            className="h-0.5 w-5 rounded-full"
-            style={{
-              background: `linear-gradient(90deg, ${stroke}, ${withAlpha(stroke, 0.4)})`,
-            }}
-          />
+          <div className="h-0.5 w-5 rounded-full" style={{ backgroundColor: stroke }} />
           <span className="text-sm text-gray-700">Total de Membros (Acumulado)</span>
         </div>
       </div>
