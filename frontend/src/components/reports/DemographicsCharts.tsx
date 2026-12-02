@@ -235,8 +235,8 @@ const MARITAL_COLOR: Record<string, string> = {
 };
 
 const HAS_CHILDREN_COLOR: Record<string, string> = {
-  'com filhos': '#059669', // emerald — distinto do par gênero
-  'sem filhos': '#d97706', // amber
+  'com filhos': '#059669', // emerald
+  'sem filhos': '#2563eb', // blue
 };
 
 /** Uma cor por faixa + Total — sem repetir hex na mesma série. */
