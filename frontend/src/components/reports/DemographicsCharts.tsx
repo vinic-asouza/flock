@@ -142,7 +142,12 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
               Visualizar
             </button>
           </div>
-          <BarChart data={ageRangeData} orientation="horizontal" showPercentage={true} />
+          <BarChart
+            data={ageRangeData}
+            orientation="horizontal"
+            showPercentage={true}
+            scaleBy="total"
+          />
         </div>
       </div>
 
