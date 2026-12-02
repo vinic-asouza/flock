@@ -72,7 +72,7 @@ export function GeographySection({
       disabled: !selectedState
     }
   ];
-  // Converter dados de cidades para formato do gráfico
+  // Total primeiro + séries ordenadas (mesma ordem visual nas duas colunas)
   const citiesData = useMemo(() => {
     const regularCities = Object.entries(cities)
       .map(([label, value]) => ({
@@ -82,19 +82,13 @@ export function GeographySection({
       }))
       .sort((a, b) => b.value - a.value);
 
-    // Calcular total
     const totalValue = Object.values(cities).reduce((sum, value) => sum + value, 0);
-    const totalItem = {
-      label: 'Total',
-      value: totalValue,
-      color: getCityColor(),
-    };
-
-    // Combinar: cidades primeiro, Total por último
-    return [...regularCities, totalItem];
+    return [
+      { label: 'Total', value: totalValue, color: getCityColor() },
+      ...regularCities,
+    ];
   }, [cities]);
 
-  // Converter dados de estados para formato do gráfico
   const statesData = useMemo(() => {
     const regularStates = Object.entries(states)
       .map(([label, value]) => ({
@@ -104,16 +98,11 @@ export function GeographySection({
       }))
       .sort((a, b) => b.value - a.value);
 
-    // Calcular total
     const totalValue = Object.values(states).reduce((sum, value) => sum + value, 0);
-    const totalItem = {
-      label: 'Total',
-      value: totalValue,
-      color: getStateColor(),
-    };
-
-    // Combinar: Total primeiro, depois estados
-    return [totalItem, ...regularStates];
+    return [
+      { label: 'Total', value: totalValue, color: getStateColor() },
+      ...regularStates,
+    ];
   }, [states]);
 
   if (loading) {
@@ -144,32 +133,29 @@ export function GeographySection({
         Distribuição Geográfica
       </h2>
       
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="rounded-lg border border-gray-200 bg-white p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Cidades */}
-          <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
-              Cidades
-            </h3>
-            <BarChart data={citiesData} orientation="horizontal" />
+          <div className="min-w-0">
+            <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
+              <h3 className="text-base font-medium text-gray-900">Cidades</h3>
+            </div>
+            <BarChart data={citiesData} orientation="horizontal" maxBars={10} />
           </div>
 
           {/* Estados */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-medium text-gray-900">
-                Estados
-              </h3>
-              {/* Botão para visualizar membros */}
+          <div className="min-w-0">
+            <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
+              <h3 className="text-base font-medium text-gray-900">Estados</h3>
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+                className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-gray-200"
               >
                 <Eye size={14} />
                 Visualizar
               </button>
             </div>
-            <BarChart data={statesData} orientation="horizontal" />
+            <BarChart data={statesData} orientation="horizontal" maxBars={10} />
           </div>
         </div>
       </div>
