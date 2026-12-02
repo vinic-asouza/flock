@@ -6,7 +6,7 @@ import { PieChart } from '@/components/reports/charts/PieChart';
 import { BarChart } from '@/components/reports/charts/BarChart';
 import { MembersModal } from './MembersModal';
 import { Users, Heart, Calendar, Eye } from 'lucide-react';
-import { CHART_STROKE, chartColorAt } from '@/utils/chartPalette';
+import { CHART_STROKE, chartCategoryAt } from '@/utils/chartPalette';
 
 interface DemographicsChartsProps {
   data: Demographics;
@@ -24,7 +24,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   const genderData = Object.entries(data.gender).map(([label, value], index) => ({
     label,
     value: value as number,
-    color: chartColorAt(index),
+    color: getGenderColor(label, index),
   }));
 
   // Converter dados de estado civil para formato do gráfico
@@ -54,8 +54,8 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
       rangeKey: null, // Total não aparece no modal
     };
 
-    // Combinar: faixas etárias primeiro, Total por último
-    return [...regularAgeRanges, totalItem];
+    // Total primeiro para alinhar tipografia com demais barras do Painel
+    return [totalItem, ...regularAgeRanges];
   }, [data.ageRanges]);
 
   if (loading) {
@@ -191,47 +191,60 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   );
 }
 
-const MARITAL_COLOR_INDEX: Record<string, number> = {
-  'solteiro(a)': 0,
-  solteiro: 0,
-  solteira: 0,
-  'casado(a)': 1,
-  casado: 1,
-  casada: 1,
-  'divorciado(a)': 2,
-  divorciado: 2,
-  divorciada: 2,
-  'viúvo(a)': 3,
-  viúvo: 3,
-  viúva: 3,
-  'união estável': 4,
-  'uniao estavel': 4,
-  'não informado': 5,
-  'nao informado': 5,
-  'sem informação': 5,
-  'sem informacao': 5,
+const GENDER_COLOR: Record<string, string> = {
+  feminino: '#db2777', // magenta
+  masculino: '#2563eb', // blue
+  outro: '#0d9488', // teal
+  'não informado': '#6b6b8f',
+  'nao informado': '#6b6b8f',
+  'sem informação': '#6b6b8f',
+  'sem informacao': '#6b6b8f',
 };
 
-const AGE_RANGE_COLOR_INDEX: Record<string, number> = {
-  '0-12': 0,
-  '13-17': 1,
-  '18-25': 2,
-  '26-35': 3,
-  '36-50': 4,
-  '51-65': 5,
-  '65+': 6,
-  Total: 0,
+const MARITAL_COLOR: Record<string, string> = {
+  'solteiro(a)': '#5346f0',
+  solteiro: '#5346f0',
+  solteira: '#5346f0',
+  'casado(a)': '#0d9488',
+  casado: '#0d9488',
+  casada: '#0d9488',
+  'divorciado(a)': '#d97706',
+  divorciado: '#d97706',
+  divorciada: '#d97706',
+  'viúvo(a)': '#7c3aed',
+  viúvo: '#7c3aed',
+  viúva: '#7c3aed',
+  'união estável': '#db2777',
+  'uniao estavel': '#db2777',
+  'não informado': '#6b6b8f',
+  'nao informado': '#6b6b8f',
+  'sem informação': '#6b6b8f',
+  'sem informacao': '#6b6b8f',
 };
+
+const AGE_RANGE_COLOR: Record<string, string> = {
+  '0-12': '#2563eb', // blue
+  '13-17': '#db2777', // magenta
+  '18-25': '#0d9488', // teal
+  '26-35': '#d97706', // amber
+  '36-50': '#5346f0', // accent
+  '51-65': '#ea580c', // orange (longe do teal)
+  '65+': '#7c3aed', // purple
+  Total: CHART_STROKE,
+};
+
+function getGenderColor(label: string, fallbackIndex = 0): string {
+  const key = label.toLowerCase().trim();
+  return GENDER_COLOR[key] ?? chartCategoryAt(fallbackIndex);
+}
 
 function getMaritalStatusColor(status: string, fallbackIndex = 0): string {
   const normalizedStatus = status.toLowerCase().trim();
-  const index = MARITAL_COLOR_INDEX[normalizedStatus] ?? fallbackIndex;
-  return chartColorAt(index);
+  return MARITAL_COLOR[normalizedStatus] ?? chartCategoryAt(fallbackIndex);
 }
 
 function getAgeRangeColor(range: string, fallbackIndex = 0): string {
-  const index = AGE_RANGE_COLOR_INDEX[range] ?? fallbackIndex;
-  return chartColorAt(index);
+  return AGE_RANGE_COLOR[range] ?? chartCategoryAt(fallbackIndex);
 }
 
 // Função para obter nomenclatura da faixa etária

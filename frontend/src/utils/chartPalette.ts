@@ -1,19 +1,38 @@
-/** Escala categórica harmônica (brand / accent) para charts do Painel. */
+/** Escala mono-brand para séries únicas (geo, congregações, linha). */
 export const CHART_PALETTE = [
   '#5346f0', // accent-500
   '#090725', // primary
   '#6b6b8f', // brand-500
   '#4639d6', // accent-600
   '#1a1655', // brand-800
-  '#0d9488', // teal de apoio (6ª série)
+  '#0d9488', // teal de apoio
   '#33305a', // brand-700
   '#0d0a3a', // brand-900
+] as const;
+
+/**
+ * Escala categórica com maior separação de matiz (Demografia / donuts).
+ * Mantém accent como âncora; demais tons saturados o bastante para ler lado a lado.
+ */
+export const CHART_CATEGORY_PALETTE = [
+  '#5346f0', // accent violet
+  '#0d9488', // teal
+  '#db2777', // magenta
+  '#d97706', // amber
+  '#2563eb', // blue
+  '#059669', // emerald
+  '#7c3aed', // purple
+  '#6b6b8f', // muted (não informado / residual)
 ] as const;
 
 export const CHART_STROKE = CHART_PALETTE[0];
 
 export function chartColorAt(index: number): string {
   return CHART_PALETTE[index % CHART_PALETTE.length];
+}
+
+export function chartCategoryAt(index: number): string {
+  return CHART_CATEGORY_PALETTE[index % CHART_CATEGORY_PALETTE.length];
 }
 
 /** Gradiente horizontal CSS a partir de uma cor de série. */
