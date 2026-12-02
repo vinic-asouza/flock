@@ -21,36 +21,44 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   const [isHasChildrenModalOpen, setIsHasChildrenModalOpen] = useState(false);
   const [isAgeRangeModalOpen, setIsAgeRangeModalOpen] = useState(false);
 
-  // Converter dados de gênero para formato do gráfico
-  const genderData = Object.entries(data.gender).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getGenderColor(label, index),
-  }));
+  // Converter dados de gênero para formato do gráfico (maior → menor)
+  const genderData = Object.entries(data.gender)
+    .map(([label, value], index) => ({
+      label,
+      value: value as number,
+      color: getGenderColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
 
-  // Converter dados de estado civil para formato do gráfico
-  const maritalStatusData = Object.entries(data.maritalStatus).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getMaritalStatusColor(label, index),
-  }));
+  // Converter dados de estado civil para formato do gráfico (maior → menor)
+  const maritalStatusData = Object.entries(data.maritalStatus)
+    .map(([label, value], index) => ({
+      label,
+      value: value as number,
+      color: getMaritalStatusColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
 
   const hasChildrenSource = data.hasChildren ?? { 'Com filhos': 0, 'Sem filhos': 0 };
-  const hasChildrenData = Object.entries(hasChildrenSource).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getHasChildrenColor(label, index),
-  }));
-
-  // Converter dados de faixa etária para formato do gráfico
-  const ageRangeData = useMemo(() => {
-    return Object.entries(data.ageRanges).map(([range, value], index) => ({
-      label: getAgeRangeLabel(range),
+  const hasChildrenData = Object.entries(hasChildrenSource)
+    .map(([label, value], index) => ({
+      label,
       value: value as number,
-      count: value as number,
-      color: getAgeRangeColor(range, index),
-      rangeKey: range,
-    }));
+      color: getHasChildrenColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
+
+  // Converter dados de faixa etária para formato do gráfico (maior → menor)
+  const ageRangeData = useMemo(() => {
+    return Object.entries(data.ageRanges)
+      .map(([range, value], index) => ({
+        label: getAgeRangeLabel(range),
+        value: value as number,
+        count: value as number,
+        color: getAgeRangeColor(range, index),
+        rangeKey: range,
+      }))
+      .sort((a, b) => b.value - a.value);
   }, [data.ageRanges]);
 
   if (loading) {
