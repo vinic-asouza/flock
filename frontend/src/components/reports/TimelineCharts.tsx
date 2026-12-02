@@ -355,14 +355,14 @@ export function TimelineCharts({
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-[#090725]/10">
-          <TrendingUp size={16} className="text-[#090725]" />
+        <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+          <TrendingUp size={16} className="text-accent-500" />
         </div>
         Estatísticas de Membresia
       </h2>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
-        <div className="bg-white rounded-lg border border-[#090725]/10 p-4 h-full flex flex-col">
+        <div className="bg-white rounded-lg border border-primary/10 p-4 h-full flex flex-col">
           <div className="space-y-4 flex-1 flex flex-col">
             <div>
               <h3 className="text-base font-medium text-gray-900">
@@ -474,7 +474,7 @@ export function TimelineCharts({
                     <div className="text-[10px] sm:text-xs text-gray-500 truncate">
                       Batismos
                     </div>
-                    <div className="text-base sm:text-lg font-semibold text-[#090725]">
+                    <div className="text-base sm:text-lg font-semibold text-primary">
                       {selectedTotals.baptisms}
                     </div>
                   </div>
@@ -488,7 +488,7 @@ export function TimelineCharts({
                     <div className="text-[10px] sm:text-xs text-gray-500 truncate">
                       Recebimento
                     </div>
-                    <div className="text-base sm:text-lg font-semibold text-[#090725]">
+                    <div className="text-base sm:text-lg font-semibold text-primary">
                       {selectedTotals.admissions}
                     </div>
                   </div>
@@ -496,13 +496,13 @@ export function TimelineCharts({
 
                 <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-2 min-w-0">
                   <div className="p-1.5 sm:p-2 rounded-lg bg-gray-100 shrink-0">
-                    <Users size={16} className="text-[#090725] sm:w-[18px] sm:h-[18px]" />
+                    <Users size={16} className="text-primary sm:w-[18px] sm:h-[18px]" />
                   </div>
                   <div className="min-w-0 text-center sm:text-left">
                     <div className="text-[10px] sm:text-xs text-gray-500 truncate">
                       Total
                     </div>
-                    <div className="text-base sm:text-lg font-semibold text-[#090725]">
+                    <div className="text-base sm:text-lg font-semibold text-primary">
                       {selectedTotals.baptisms + selectedTotals.admissions}
                     </div>
                   </div>
@@ -512,7 +512,7 @@ export function TimelineCharts({
               <div className="pt-2 border-t border-gray-100">
                 <Link
                   href="/members"
-                  className="inline-flex items-center gap-1 text-xs text-[#090725] hover:text-[#090725]/80 font-medium"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
                 >
                   <ExternalLink size={12} />
                   Gerenciar Membros
@@ -522,7 +522,7 @@ export function TimelineCharts({
           </div>
         </div>
 
-        <div className="bg-white rounded-lg border border-[#090725]/10 p-4 h-full flex flex-col">
+        <div className="bg-white rounded-lg border border-primary/10 p-4 h-full flex flex-col">
           {integrationUnavailable ? (
             <div className="py-6 px-4 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
               <h3 className="text-base font-medium text-amber-900">Integração</h3>
@@ -637,7 +637,7 @@ export function TimelineCharts({
                     <div className="text-xs text-gray-500">
                       Em progresso
                     </div>
-                    <div className="text-lg font-semibold text-[#090725]">
+                    <div className="text-lg font-semibold text-primary">
                       {integrationSelectedTotals.inProgress}
                     </div>
                   </div>
@@ -646,7 +646,7 @@ export function TimelineCharts({
                 <div className="pt-2 border-t border-gray-100">
                   <Link
                     href="/integration"
-                    className="inline-flex items-center gap-1 text-xs text-[#090725] hover:text-[#090725]/80 font-medium"
+                    className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
                   >
                     <ExternalLink size={12} />
                     Gerenciar Integração
@@ -661,7 +661,7 @@ export function TimelineCharts({
               </p>
               <Link
                 href="/integration"
-                className="inline-flex items-center gap-1 text-sm text-[#090725] hover:text-[#090725]/80 font-medium"
+                className="inline-flex items-center gap-1 text-sm text-primary hover:text-primary/80 font-medium"
               >
                 <ExternalLink size={14} />
                 Acessar módulo de Integração

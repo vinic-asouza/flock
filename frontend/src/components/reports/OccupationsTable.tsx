@@ -140,7 +140,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
     return (
       <div className="space-y-4">
         <div className="h-5 bg-gray-200 rounded w-32 animate-pulse"></div>
-        <div className="bg-white rounded-lg border border-[#090725]/10 p-4 animate-pulse">
+        <div className="bg-white rounded-lg border border-primary/10 p-4 animate-pulse">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="px-4 py-3 border-b border-gray-100 last:border-b-0 md:odd:border-r md:odd:border-gray-100">
@@ -160,12 +160,12 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
     return (
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[#090725]/10">
-            <Briefcase size={16} className="text-[#090725]" />
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+            <Briefcase size={16} className="text-accent-500" />
           </div>
           Ocupações
         </h2>
-        <div className="bg-white rounded-lg border border-[#090725]/10 p-4">
+        <div className="bg-white rounded-lg border border-primary/10 p-4">
           <div className="text-center text-gray-500 py-6">
             Nenhuma ocupação registrada
           </div>
@@ -177,14 +177,14 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-[#090725]/10">
-          <Briefcase size={16} className="text-[#090725]" />
+        <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+          <Briefcase size={16} className="text-accent-500" />
         </div>
         Ocupações
       </h2>
       <p className="text-sm text-gray-500 -mt-2">Somente membros ativos</p>
 
-      <div className="bg-white rounded-lg border border-[#090725]/10 overflow-hidden">
+      <div className="bg-white rounded-lg border border-primary/10 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2">
@@ -194,7 +194,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
             {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
             >
               <Eye size={14} />
               Visualizar
@@ -212,7 +212,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-6 h-6 bg-[#090725]/10 text-[#090725] rounded-full text-xs font-medium">
+                    <div className="flex items-center justify-center w-6 h-6 bg-accent-50 text-primary rounded-full text-xs font-medium">
                       {index + 1}
                     </div>
                     <div>
@@ -223,7 +223,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
                   </div>
                   
                   <div className="text-right">
-                    <div className="text-base font-semibold text-[#090725]">
+                    <div className="text-base font-semibold text-primary">
                       {occupation.count}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -244,7 +244,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-6 h-6 bg-[#090725]/10 text-[#090725] rounded-full text-xs font-medium">
+                    <div className="flex items-center justify-center w-6 h-6 bg-accent-50 text-primary rounded-full text-xs font-medium">
                       {index + 6}
                     </div>
                     <div>
@@ -255,7 +255,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
                   </div>
                   
                   <div className="text-right">
-                    <div className="text-base font-semibold text-[#090725]">
+                    <div className="text-base font-semibold text-primary">
                       {occupation.count}
                     </div>
                     <div className="text-xs text-gray-500">
@@ -280,7 +280,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Membros por Ocupação"
-        icon={<Briefcase size={20} className="text-[#090725]" />}
+        icon={<Briefcase size={20} className="text-primary" />}
         filters={filters}
         selectedValues={selectedValues}
         onFilterChange={handleFilterChange}

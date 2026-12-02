@@ -6,6 +6,7 @@ import { PieChart } from '@/components/reports/charts/PieChart';
 import { BarChart } from '@/components/reports/charts/BarChart';
 import { MembersModal } from './MembersModal';
 import { Users, Heart, Calendar, Eye } from 'lucide-react';
+import { chartCategoryAt } from '@/utils/chartPalette';
 
 interface DemographicsChartsProps {
   data: Demographics;
@@ -20,26 +21,26 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   const [isAgeRangeModalOpen, setIsAgeRangeModalOpen] = useState(false);
 
   // Converter dados de gênero para formato do gráfico
-  const genderData = Object.entries(data.gender).map(([label, value]) => ({
+  const genderData = Object.entries(data.gender).map(([label, value], index) => ({
     label,
     value: value as number,
-    color: label === 'Masculino' ? '#60A5FA' : label === 'Feminino' ? '#F87171' : '#34D399',
+    color: getGenderColor(label, index),
   }));
 
   // Converter dados de estado civil para formato do gráfico
-  const maritalStatusData = Object.entries(data.maritalStatus).map(([label, value]) => ({
+  const maritalStatusData = Object.entries(data.maritalStatus).map(([label, value], index) => ({
     label,
     value: value as number,
-    color: getMaritalStatusColor(label),
+    color: getMaritalStatusColor(label, index),
   }));
 
   // Converter dados de faixa etária para formato do gráfico
   const ageRangeData = useMemo(() => {
-    const regularAgeRanges = Object.entries(data.ageRanges).map(([range, value]) => ({
+    const regularAgeRanges = Object.entries(data.ageRanges).map(([range, value], index) => ({
       label: getAgeRangeLabel(range),
       value: value as number, // Para o gráfico, value é o número
       count: value as number,
-      color: getAgeRangeColor(range),
+      color: getAgeRangeColor(range, index),
       rangeKey: range, // Adicionar o range original para uso no modal
     }));
 
@@ -49,12 +50,12 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
       label: 'Total',
       value: totalValue,
       count: totalValue,
-      color: getAgeRangeColor('Total'),
+      color: AGE_RANGE_COLOR.Total,
       rangeKey: null, // Total não aparece no modal
     };
 
-    // Combinar: faixas etárias primeiro, Total por último
-    return [...regularAgeRanges, totalItem];
+    // Total primeiro para alinhar tipografia com demais barras do Painel
+    return [totalItem, ...regularAgeRanges];
   }, [data.ageRanges]);
 
   if (loading) {
@@ -76,8 +77,8 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-        <div className="p-1.5 rounded-lg bg-[#090725]/10">
-          <Users size={16} className="text-[#090725]" />
+        <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+          <Users size={16} className="text-accent-500" />
         </div>
         Demografia
       </h2>
@@ -92,7 +93,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
             {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsGenderModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
             >
               <Eye size={14} />
               Visualizar
@@ -110,7 +111,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
             {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsMaritalStatusModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
             >
               <Eye size={14} />
               Visualizar
@@ -128,7 +129,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
             {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsAgeRangeModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
             >
               <Eye size={14} />
               Visualizar
@@ -143,7 +144,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         isOpen={isGenderModalOpen}
         onClose={() => setIsGenderModalOpen(false)}
         title="Membros por Gênero"
-        icon={<Users size={20} className="text-[#090725]" />}
+        icon={<Users size={20} className="text-primary" />}
         tabs={genderData.map(g => ({ ...g, value: g.label, count: g.value }))}
         filterKey="gender"
         viewMode={viewMode}
@@ -156,7 +157,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         isOpen={isMaritalStatusModalOpen}
         onClose={() => setIsMaritalStatusModalOpen(false)}
         title="Membros por Estado Civil"
-        icon={<Heart size={20} className="text-[#090725]" />}
+        icon={<Heart size={20} className="text-primary" />}
         tabs={maritalStatusData.map(m => ({ ...m, value: m.label, count: m.value }))}
         filterKey="marital_status"
         viewMode={viewMode}
@@ -169,7 +170,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         isOpen={isAgeRangeModalOpen}
         onClose={() => setIsAgeRangeModalOpen(false)}
         title="Membros por Faixa Etária"
-        icon={<Calendar size={20} className="text-[#090725]" />}
+        icon={<Calendar size={20} className="text-primary" />}
         tabs={ageRangeData
           .filter(a => a.rangeKey !== null) // Excluir Total (apenas para visualização no gráfico)
           .map(a => ({ ...a, value: a.rangeKey! }))}
@@ -190,47 +191,61 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
   );
 }
 
-// Funções auxiliares para cores
-function getMaritalStatusColor(status: string): string {
-  // Normalizar o status para comparação
-  const normalizedStatus = status.toLowerCase().trim();
-  
-  const colors: Record<string, string> = {
-    'solteiro(a)': '#60A5FA',      // Azul pastel mais intenso
-    'solteiro': '#60A5FA',
-    'solteira': '#60A5FA',
-    'casado(a)': '#F87171',        // Vermelho pastel mais intenso
-    'casado': '#F87171',
-    'casada': '#F87171',
-    'divorciado(a)': '#34D399',    // Verde pastel mais intenso
-    'divorciado': '#34D399',
-    'divorciada': '#34D399',
-    'viúvo(a)': '#FBBF24',         // Amarelo pastel mais intenso
-    'viúvo': '#FBBF24',
-    'viúva': '#FBBF24',
-    'união estável': '#A78BFA',    // Roxo pastel mais intenso
-    'uniao estavel': '#A78BFA',
-    'não informado': '#9CA3AF',    // Cinza pastel mais intenso
-    'nao informado': '#9CA3AF',
-    'sem informação': '#9CA3AF',
-    'sem informacao': '#9CA3AF',
-  };
-  
-  return colors[normalizedStatus] || '#D1D5DB';
+const GENDER_COLOR: Record<string, string> = {
+  feminino: '#db2777', // magenta
+  masculino: '#2563eb', // blue
+  outro: '#0d9488', // teal
+  'não informado': '#6b6b8f',
+  'nao informado': '#6b6b8f',
+  'sem informação': '#6b6b8f',
+  'sem informacao': '#6b6b8f',
+};
+
+const MARITAL_COLOR: Record<string, string> = {
+  'solteiro(a)': '#5346f0',
+  solteiro: '#5346f0',
+  solteira: '#5346f0',
+  'casado(a)': '#0d9488',
+  casado: '#0d9488',
+  casada: '#0d9488',
+  'divorciado(a)': '#d97706',
+  divorciado: '#d97706',
+  divorciada: '#d97706',
+  'viúvo(a)': '#7c3aed',
+  viúvo: '#7c3aed',
+  viúva: '#7c3aed',
+  'união estável': '#db2777',
+  'uniao estavel': '#db2777',
+  'não informado': '#6b6b8f',
+  'nao informado': '#6b6b8f',
+  'sem informação': '#6b6b8f',
+  'sem informacao': '#6b6b8f',
+};
+
+/** Uma cor por faixa + Total — sem repetir hex na mesma série. */
+const AGE_RANGE_COLOR: Record<string, string> = {
+  Total: '#090725', // primary (agregado)
+  '0-12': '#2563eb', // blue
+  '13-17': '#db2777', // magenta
+  '18-25': '#0d9488', // teal
+  '26-35': '#d97706', // amber
+  '36-50': '#5346f0', // accent
+  '51-65': '#0891b2', // cyan
+  '65+': '#7c3aed', // purple
+};
+
+function getGenderColor(label: string, fallbackIndex = 0): string {
+  const key = label.toLowerCase().trim();
+  return GENDER_COLOR[key] ?? chartCategoryAt(fallbackIndex);
 }
 
-function getAgeRangeColor(range: string): string {
-  const colors: Record<string, string> = {
-    '0-12': '#60A5FA',      // Crianças - Azul pastel mais intenso
-    '13-17': '#F87171',     // Adolescentes - Vermelho pastel mais intenso
-    '18-25': '#34D399',     // Jovens - Verde pastel mais intenso
-    '26-35': '#FBBF24',     // Jovens Adultos - Amarelo pastel mais intenso
-    '36-50': '#A78BFA',     // Adultos - Roxo pastel mais intenso
-    '51-65': '#22D3EE',     // Meia-idade - Ciano pastel mais intenso
-    '65+': '#F87171',       // Idosos - Vermelho pastel mais intenso
-    'Total': '#939393',     // Total - Cor primária
-  };
-  return colors[range] || '#9CA3AF';
+function getMaritalStatusColor(status: string, fallbackIndex = 0): string {
+  const normalizedStatus = status.toLowerCase().trim();
+  return MARITAL_COLOR[normalizedStatus] ?? chartCategoryAt(fallbackIndex);
+}
+
+function getAgeRangeColor(range: string, fallbackIndex = 0): string {
+  return AGE_RANGE_COLOR[range] ?? chartCategoryAt(fallbackIndex);
 }
 
 // Função para obter nomenclatura da faixa etária

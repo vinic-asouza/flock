@@ -4,6 +4,11 @@
   --background: #f5f6fa;
   --foreground: #171717;
   --primary: #090725;
+  --chart-stroke: #5346f0;
+  --chart-fill-from: rgba(83, 70, 240, 0.28);
+  --chart-fill-to: rgba(83, 70, 240, 0);
+  --chart-halo: rgba(83, 70, 240, 0.22);
+  --chart-track: #f4f2ff;
 }
 
 @theme inline {
@@ -23,6 +28,8 @@
   --color-danger: #dc2626;
   --color-shell-from: #16134a;
   --color-shell-to: #050416;
+  --color-chart-stroke: var(--chart-stroke);
+  --color-chart-track: var(--chart-track);
   --font-sans: var(--font-inter);
 }
 
