@@ -6,7 +6,7 @@ import { PieChart } from '@/components/reports/charts/PieChart';
 import { BarChart } from '@/components/reports/charts/BarChart';
 import { MembersModal } from './MembersModal';
 import { Users, Heart, Calendar, Eye } from 'lucide-react';
-import { CHART_STROKE, chartCategoryAt } from '@/utils/chartPalette';
+import { chartCategoryAt } from '@/utils/chartPalette';
 
 interface DemographicsChartsProps {
   data: Demographics;
@@ -50,7 +50,7 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
       label: 'Total',
       value: totalValue,
       count: totalValue,
-      color: CHART_STROKE,
+      color: AGE_RANGE_COLOR.Total,
       rangeKey: null, // Total não aparece no modal
     };
 
@@ -222,15 +222,16 @@ const MARITAL_COLOR: Record<string, string> = {
   'sem informacao': '#6b6b8f',
 };
 
+/** Uma cor por faixa + Total — sem repetir hex na mesma série. */
 const AGE_RANGE_COLOR: Record<string, string> = {
+  Total: '#090725', // primary (agregado)
   '0-12': '#2563eb', // blue
   '13-17': '#db2777', // magenta
   '18-25': '#0d9488', // teal
   '26-35': '#d97706', // amber
   '36-50': '#5346f0', // accent
-  '51-65': '#ea580c', // orange (longe do teal)
+  '51-65': '#0891b2', // cyan
   '65+': '#7c3aed', // purple
-  Total: CHART_STROKE,
 };
 
 function getGenderColor(label: string, fallbackIndex = 0): string {
