@@ -1330,7 +1330,8 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
           city,
           state,
           leader,
-          phone
+          phone,
+          is_primary
         )
       `)
       .eq('church_id', churchId)
@@ -1383,7 +1384,8 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
               city,
               state,
               leader,
-              phone
+              phone,
+              is_primary
             )
           `)
           .eq('church_id', churchId)
@@ -1461,13 +1463,31 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
     const congregationStats = activeMembersOnly.reduce((acc, member) => {
       const congregationName = member.congregations?.name || 'Sem congregação';
       const congregationId = member.congregations?.id || null;
+      const isPrimary = Boolean(member.congregations?.is_primary);
       
       if (!acc[congregationName]) {
-        acc[congregationName] = { count: 0, id: congregationId };
+        acc[congregationName] = { count: 0, id: congregationId, is_primary: isPrimary };
       }
       acc[congregationName].count++;
+      if (isPrimary) {
+        acc[congregationName].is_primary = true;
+      }
       return acc;
-    }, {} as Record<string, { count: number; id: string | null }>);
+    }, {} as Record<string, { count: number; id: string | null; is_primary: boolean }>);
+
+    // Estatísticas Com filhos / Sem filhos (apenas membros ativos)
+    const hasChildrenStats = activeMembersOnly.reduce(
+      (acc, member) => {
+        const hasChildren = Array.isArray(member.children) && member.children.length > 0;
+        if (hasChildren) {
+          acc['Com filhos'] += 1;
+        } else {
+          acc['Sem filhos'] += 1;
+        }
+        return acc;
+      },
+      { 'Com filhos': 0, 'Sem filhos': 0 } as Record<string, number>
+    );
 
 
     // Estatísticas por cidade (apenas membros ativos)
@@ -1839,6 +1859,7 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
       demographics: {
         gender: genderStatsSorted,
         maritalStatus: maritalStatsSorted,
+        hasChildren: hasChildrenStats,
         ageRanges,
         cities: cityStatsSorted,
         states: stateStatsSorted

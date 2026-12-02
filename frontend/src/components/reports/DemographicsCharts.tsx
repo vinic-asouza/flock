@@ -34,6 +34,13 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
     color: getMaritalStatusColor(label, index),
   }));
 
+  const hasChildrenSource = data.hasChildren ?? { 'Com filhos': 0, 'Sem filhos': 0 };
+  const hasChildrenData = Object.entries(hasChildrenSource).map(([label, value], index) => ({
+    label,
+    value: value as number,
+    color: getHasChildrenColor(label, index),
+  }));
+
   // Converter dados de faixa etária para formato do gráfico
   const ageRangeData = useMemo(() => {
     const regularAgeRanges = Object.entries(data.ageRanges).map(([range, value], index) => ({
@@ -60,8 +67,8 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {Array.from({ length: 3 }).map((_, index) => (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
             className="bg-white rounded-lg border border-gray-200 p-4 animate-pulse"
@@ -83,14 +90,13 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         Demografia
       </h2>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {/* Gráfico de Gênero */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-medium text-gray-900 flex items-center gap-2">
               Gênero
             </h3>
-            {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsGenderModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
@@ -108,7 +114,6 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
             <h3 className="text-base font-medium text-gray-900 flex items-center gap-2">
               Estado Civil
             </h3>
-            {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsMaritalStatusModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
@@ -120,13 +125,20 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
           <PieChart data={maritalStatusData} />
         </div>
 
+        {/* Gráfico de Filhos */}
+        <div className="bg-white rounded-lg border border-gray-200 p-4">
+          <div className="mb-3 flex min-h-11 items-center">
+            <h3 className="text-base font-medium text-gray-900">Filhos</h3>
+          </div>
+          <PieChart data={hasChildrenData} />
+        </div>
+
         {/* Gráfico de Faixa Etária */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-medium text-gray-900 flex items-center gap-2">
               Faixa Etária
             </h3>
-            {/* Botão para visualizar membros */}
             <button
               onClick={() => setIsAgeRangeModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
@@ -222,6 +234,11 @@ const MARITAL_COLOR: Record<string, string> = {
   'sem informacao': '#6b6b8f',
 };
 
+const HAS_CHILDREN_COLOR: Record<string, string> = {
+  'com filhos': '#059669', // emerald — distinto do par gênero
+  'sem filhos': '#d97706', // amber
+};
+
 /** Uma cor por faixa + Total — sem repetir hex na mesma série. */
 const AGE_RANGE_COLOR: Record<string, string> = {
   Total: '#090725', // primary (agregado)
@@ -242,6 +259,11 @@ function getGenderColor(label: string, fallbackIndex = 0): string {
 function getMaritalStatusColor(status: string, fallbackIndex = 0): string {
   const normalizedStatus = status.toLowerCase().trim();
   return MARITAL_COLOR[normalizedStatus] ?? chartCategoryAt(fallbackIndex);
+}
+
+function getHasChildrenColor(label: string, fallbackIndex = 0): string {
+  const key = label.toLowerCase().trim();
+  return HAS_CHILDREN_COLOR[key] ?? chartCategoryAt(fallbackIndex);
 }
 
 function getAgeRangeColor(range: string, fallbackIndex = 0): string {

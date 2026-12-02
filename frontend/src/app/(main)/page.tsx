@@ -269,15 +269,6 @@ export default function HomePage() {
                   selectedCongregationId={selectedCongregationId}
                 />
 
-                <div className="border-t border-primary/10" />
-
-                <GroupsCharts
-                  loading={loading}
-                  viewMode={viewMode}
-                  selectedCongregationId={selectedCongregationId}
-                  totalMembers={reportsData.summary.totalMembers}
-                />
-
                 {viewMode !== 'congregation' && (
                   <>
                     <div className="border-t border-primary/10" />
@@ -288,6 +279,15 @@ export default function HomePage() {
                     />
                   </>
                 )}
+
+                <div className="border-t border-primary/10" />
+
+                <GroupsCharts
+                  loading={loading}
+                  viewMode={viewMode}
+                  selectedCongregationId={selectedCongregationId}
+                  totalMembers={reportsData.summary.totalMembers}
+                />
 
                 <div className="border-t border-primary/10" />
 
