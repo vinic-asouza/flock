@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import {
-  Calendar,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -220,24 +219,20 @@ export function MinistryDetailView({
                 </AsideField>
               ) : null}
 
-              <AsideField icon={Calendar} label="Datas">
-                <div className="rounded-lg border border-primary/10 bg-canvas px-2.5 py-2">
-                  <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="min-w-0">
-                      <dt className="text-xs font-medium text-muted">Criado em</dt>
-                      <dd className="leading-snug text-foreground">
-                        {formatDate(group.created_at) || '—'}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-xs font-medium text-muted">Atualizado em</dt>
-                      <dd className="leading-snug text-foreground">
-                        {formatDate(group.updated_at) || '—'}
-                      </dd>
-                    </div>
-                  </dl>
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted">Criado em</dt>
+                  <dd className="leading-snug text-foreground">
+                    {formatDate(group.created_at) || '—'}
+                  </dd>
                 </div>
-              </AsideField>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted">Atualizado em</dt>
+                  <dd className="leading-snug text-foreground">
+                    {formatDate(group.updated_at) || '—'}
+                  </dd>
+                </div>
+              </dl>
 
               <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
                 {totalMembers} {totalMembers === 1 ? 'membro' : 'membros'}
