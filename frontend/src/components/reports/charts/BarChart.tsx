@@ -51,9 +51,9 @@ export function BarChart({
                   )}
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent-50">
+              <div className="h-3 w-full overflow-hidden rounded-full bg-accent-50/80">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-all duration-300"
                   style={{
                     width: `${percentage}%`,
                     background: barFillGradient(color),

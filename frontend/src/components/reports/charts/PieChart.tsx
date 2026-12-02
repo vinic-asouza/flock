@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { PieChartData } from '@/types';
-import { CHART_STROKE, withAlpha } from '@/utils/chartPalette';
+import { CHART_STROKE, donutGradientStops, legendDotGradient } from '@/utils/chartPalette';
 
 interface PieChartProps {
   data: PieChartData[];
@@ -72,18 +72,25 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="overflow-visible">
           <defs>
-            {slices.map((slice) => (
-              <radialGradient
-                key={`grad-${slice.index}`}
-                id={`${gradientPrefix}-${slice.index}`}
-                cx="50%"
-                cy="50%"
-                r="70%"
-              >
-                <stop offset="0%" stopColor={withAlpha(slice.color || CHART_STROKE, 0.85)} />
-                <stop offset="100%" stopColor={slice.color || CHART_STROKE} />
-              </radialGradient>
-            ))}
+            {slices.map((slice) => {
+              const base = slice.color || CHART_STROKE;
+              const stops = donutGradientStops(base);
+              return (
+                <radialGradient
+                  key={`grad-${slice.index}`}
+                  id={`${gradientPrefix}-${slice.index}`}
+                  cx="50%"
+                  cy="50%"
+                  r="75%"
+                  fx="42%"
+                  fy="38%"
+                >
+                  <stop offset="0%" stopColor={stops.inner} />
+                  <stop offset="55%" stopColor={stops.mid} />
+                  <stop offset="100%" stopColor={stops.outer} />
+                </radialGradient>
+              );
+            })}
           </defs>
           {slices.map((slice) => {
             if (slice.value <= 0 || slice.endAngle - slice.startAngle < 0.01) return null;
@@ -134,9 +141,9 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
           >
             <div className="flex min-w-0 items-center gap-2">
               <div
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/5"
                 style={{
-                  background: `radial-gradient(circle at 30% 30%, ${withAlpha(slice.color || CHART_STROKE, 0.65)}, ${slice.color || CHART_STROKE})`,
+                  background: legendDotGradient(slice.color || CHART_STROKE),
                 }}
               />
               <span className="truncate text-gray-700">{slice.label}</span>
