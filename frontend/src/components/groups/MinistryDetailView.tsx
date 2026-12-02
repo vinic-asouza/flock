@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import {
+  Calendar,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -28,6 +29,7 @@ import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { GroupWithMembers } from '@/types';
 import { Member } from '@/types/reports';
+import { formatDate } from '@/utils';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
 
@@ -217,6 +219,25 @@ export function MinistryDetailView({
                   <p className="whitespace-pre-wrap break-words">{group.description}</p>
                 </AsideField>
               ) : null}
+
+              <AsideField icon={Calendar} label="Datas">
+                <div className="rounded-lg border border-primary/10 bg-canvas px-2.5 py-2">
+                  <dl className="grid grid-cols-1 gap-1.5 text-sm">
+                    <div>
+                      <dt className="text-xs font-medium text-muted">Criado em</dt>
+                      <dd className="leading-snug text-foreground">
+                        {formatDate(group.created_at) || '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-muted">Atualizado em</dt>
+                      <dd className="leading-snug text-foreground">
+                        {formatDate(group.updated_at) || '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </AsideField>
 
               <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
                 {totalMembers} {totalMembers === 1 ? 'membro' : 'membros'}
