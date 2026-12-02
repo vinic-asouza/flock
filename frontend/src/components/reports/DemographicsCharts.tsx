@@ -18,6 +18,7 @@ interface DemographicsChartsProps {
 export function DemographicsCharts({ data, loading = false, viewMode = 'all', selectedCongregationId }: DemographicsChartsProps) {
   const [isGenderModalOpen, setIsGenderModalOpen] = useState(false);
   const [isMaritalStatusModalOpen, setIsMaritalStatusModalOpen] = useState(false);
+  const [isHasChildrenModalOpen, setIsHasChildrenModalOpen] = useState(false);
   const [isAgeRangeModalOpen, setIsAgeRangeModalOpen] = useState(false);
 
   // Converter dados de gênero para formato do gráfico
@@ -127,8 +128,15 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
 
         {/* Gráfico de Filhos */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="mb-3 flex min-h-11 items-center">
+          <div className="mb-3 flex items-center justify-between">
             <h3 className="text-base font-medium text-gray-900">Filhos</h3>
+            <button
+              onClick={() => setIsHasChildrenModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+            >
+              <Eye size={14} />
+              Visualizar
+            </button>
           </div>
           <PieChart data={hasChildrenData} />
         </div>
@@ -175,6 +183,27 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         viewMode={viewMode}
         selectedCongregationId={selectedCongregationId}
         sideLayout={true}
+      />
+
+      {/* Modal de Membros por Filhos */}
+      <MembersModal
+        isOpen={isHasChildrenModalOpen}
+        onClose={() => setIsHasChildrenModalOpen(false)}
+        title="Membros por Filhos"
+        icon={<Users size={20} className="text-primary" />}
+        tabs={hasChildrenData.map((item) => ({
+          ...item,
+          value: item.label,
+          count: item.value,
+        }))}
+        filterKey="has_children"
+        viewMode={viewMode}
+        selectedCongregationId={selectedCongregationId}
+        sideLayout={true}
+        customParamsBuilder={(tabValue) => ({
+          has_children: tabValue === 'Com filhos',
+          active: true,
+        })}
       />
 
       {/* Modal de Membros por Faixa Etária */}
