@@ -59,19 +59,19 @@ export function darkenHex(hex: string, amount: number): string {
   return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Gradiente horizontal CSS — claro → cor → leve fade (neon-soft). */
+/** Gradiente horizontal CSS — cor → escurece (sem branquear). */
 export function barFillGradient(color: string = CHART_STROKE): string {
-  return `linear-gradient(90deg, ${lightenHex(color, 0.42)} 0%, ${color} 48%, ${lightenHex(color, 0.12)} 100%)`;
+  return `linear-gradient(90deg, ${color} 0%, ${darkenHex(color, 0.18)} 55%, ${darkenHex(color, 0.32)} 100%)`;
 }
 
 /** Gradiente vertical CSS (barras verticais). */
 export function barFillGradientVertical(color: string = CHART_STROKE): string {
-  return `linear-gradient(180deg, ${lightenHex(color, 0.38)} 0%, ${color} 55%, ${darkenHex(color, 0.12)} 100%)`;
+  return `linear-gradient(180deg, ${color} 0%, ${darkenHex(color, 0.16)} 55%, ${darkenHex(color, 0.3)} 100%)`;
 }
 
 /** Dot/legenda com o mesmo idioma de gradiente. */
 export function legendDotGradient(color: string = CHART_STROKE): string {
-  return `radial-gradient(circle at 30% 28%, ${lightenHex(color, 0.45)} 0%, ${color} 55%, ${darkenHex(color, 0.08)} 100%)`;
+  return `radial-gradient(circle at 32% 28%, ${color} 0%, ${darkenHex(color, 0.22)} 70%, ${darkenHex(color, 0.34)} 100%)`;
 }
 
 /** Stops SVG para fatia de donut (radial do centro para fora). */
@@ -81,9 +81,9 @@ export function donutGradientStops(color: string = CHART_STROKE): {
   outer: string;
 } {
   return {
-    inner: lightenHex(color, 0.48),
-    mid: color,
-    outer: darkenHex(color, 0.1),
+    inner: color,
+    mid: darkenHex(color, 0.14),
+    outer: darkenHex(color, 0.28),
   };
 }
 
