@@ -24,7 +24,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
-import { formatPhone } from '@/utils';
+import { formatDate, formatPhone } from '@/utils';
 import { formatMemberName } from '@/utils/formatMemberName';
 import type { Member } from '@/types/reports';
 
@@ -127,25 +127,25 @@ export function CongregationDetailView({
       aside={
         <section className="space-y-4">
           <EntitySectionTitle>Informações da congregação</EntitySectionTitle>
-          <Card className="space-y-4">
+          <Card className="space-y-3">
             {congregation.abbreviation?.trim() ? (
               <div className="min-w-0">
-                <p className="mb-1 text-sm font-medium text-muted">Nome completo</p>
+                <p className="mb-0.5 text-sm font-medium text-muted">Nome completo</p>
                 <p className="break-words text-sm text-foreground">{congregation.name}</p>
               </div>
             ) : null}
 
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                <MapPin size={16} className="shrink-0 text-brand-500" />
+              <p className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                <MapPin size={14} className="shrink-0 text-brand-500" />
                 Endereço
               </p>
               <p className="break-words text-sm text-foreground">{fullAddress || '—'}</p>
             </div>
 
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                <Phone size={16} className="shrink-0 text-brand-500" />
+              <p className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                <Phone size={14} className="shrink-0 text-brand-500" />
                 Contato
               </p>
               <p className="text-sm text-foreground">
@@ -163,12 +163,27 @@ export function CongregationDetailView({
             </div>
 
             <div className="min-w-0">
-              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                <User size={16} className="shrink-0 text-brand-500" />
+              <p className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                <User size={14} className="shrink-0 text-brand-500" />
                 Líder
               </p>
               <p className="break-words text-sm text-foreground">{congregation.leader || '—'}</p>
             </div>
+
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-muted">Criado em</dt>
+                <dd className="leading-snug text-foreground">
+                  {formatDate(congregation.created_at) || '—'}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-muted">Atualizado em</dt>
+                <dd className="leading-snug text-foreground">
+                  {formatDate(congregation.updated_at) || '—'}
+                </dd>
+              </div>
+            </dl>
 
             <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
               {activeMembersCount} {activeMembersCount === 1 ? 'membro' : 'membros'}
