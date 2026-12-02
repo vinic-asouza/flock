@@ -77,6 +77,20 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     const age_from = req.query.age_from ? parseInt(req.query.age_from as string) : undefined;
     const age_to = req.query.age_to ? parseInt(req.query.age_to as string) : undefined;
 
+    // Filtro demográfico Filhos (JSONB children.length > 0)
+    const hasChildrenRaw = req.query.has_children as string | undefined;
+    let hasChildrenFilter: boolean | undefined;
+    if (hasChildrenRaw === 'true') {
+      hasChildrenFilter = true;
+    } else if (hasChildrenRaw === 'false') {
+      hasChildrenFilter = false;
+    } else if (hasChildrenRaw !== undefined && hasChildrenRaw !== '') {
+      return res.status(400).json({
+        error: 'Filtro inválido',
+        details: 'has_children deve ser true ou false',
+      });
+    }
+
     // ACHADO 07: whitelist de campos para sort_by — evita acesso indireto a colunas sensíveis
     const ALLOWED_SORT_FIELDS = ['name', 'birth', 'created_at', 'updated_at', 'admission_date', 'city', 'state'];
     const sort_by_raw = req.query.sort_by as string || 'name';
@@ -234,11 +248,10 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     // Aplica ordenação
     query = query.order(sort_by, { ascending: sort_order === 'asc' });
 
-    // ACHADO 01: quando há filtro de faixa etária, a idade é calculada a partir de 'birth'
-    // que não é uma coluna filterable no banco. A solução segura é buscar todos os membros
-    // que passam nos demais filtros, aplicar o filtro de idade em memória e depois paginar.
-    // Para volumes moderados (até alguns milhares), esta abordagem é aceitável.
+    // ACHADO 01: filtros derivados (idade a partir de birth; filhos a partir de JSONB children)
+    // não são pagináveis de forma confiável no PostgREST — buscar universo filtrado e paginar em memória.
     const hasAgeFilter = age_from !== undefined || age_to !== undefined;
+    const needsMemoryFilter = hasAgeFilter || hasChildrenFilter !== undefined;
 
     // Função auxiliar de cálculo de idade (timezone-safe: parse manual de YYYY-MM-DD)
     const calcAge = (birth: string): number | null => {
@@ -254,9 +267,13 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       return age >= 0 ? age : null;
     };
 
+    const memberHasChildren = (member: { children?: unknown }): boolean =>
+      Array.isArray(member.children) && member.children.length > 0;
+
     type MemberListRow = {
       id: string;
       birth?: string | null;
+      children?: unknown;
       congregations?: unknown;
       [key: string]: unknown;
     };
@@ -264,31 +281,39 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     let filteredMembers: MemberListRow[];
     let actualCount: number;
 
-    if (hasAgeFilter) {
+    if (needsMemoryFilter) {
       // Buscar TODOS os membros que passam nos filtros normais (sem paginação)
       const { data: allMembers, error: allMembersError } = await query;
 
       if (allMembersError) {
-        logError('Erro ao buscar membros (age filter):', allMembersError);
+        logError('Erro ao buscar membros (memory filter):', allMembersError);
         return res.status(500).json({
           error: 'Erro ao buscar membros',
           details: allMembersError.message
         });
       }
 
-      // Aplica filtro de idade em memória sobre o universo completo
-      const ageFiltered = (allMembers || []).filter(member => {
-        if (!member.birth) return false;
-        const age = calcAge(member.birth);
-        if (age === null) return false;
-        if (age_from !== undefined && age < age_from) return false;
-        if (age_to !== undefined && age > age_to) return false;
-        return true;
-      });
+      let memoryFiltered = (allMembers || []) as MemberListRow[];
 
-      // Paginação manual sobre o resultado filtrado
-      actualCount = ageFiltered.length;
-      filteredMembers = ageFiltered.slice(offset, offset + limit);
+      if (hasAgeFilter) {
+        memoryFiltered = memoryFiltered.filter(member => {
+          if (!member.birth) return false;
+          const age = calcAge(member.birth);
+          if (age === null) return false;
+          if (age_from !== undefined && age < age_from) return false;
+          if (age_to !== undefined && age > age_to) return false;
+          return true;
+        });
+      }
+
+      if (hasChildrenFilter !== undefined) {
+        memoryFiltered = memoryFiltered.filter(
+          (member) => memberHasChildren(member) === hasChildrenFilter
+        );
+      }
+
+      actualCount = memoryFiltered.length;
+      filteredMembers = memoryFiltered.slice(offset, offset + limit);
 
     } else {
       // Caminho normal: paginação no banco
@@ -392,7 +417,8 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
         admission_date_from: admission_date_from || null,
         admission_date_to: admission_date_to || null,
         age_from: age_from || null,
-        age_to: age_to || null
+        age_to: age_to || null,
+        has_children: hasChildrenFilter !== undefined ? hasChildrenFilter : null,
       },
       sorting: {
         sort_by,

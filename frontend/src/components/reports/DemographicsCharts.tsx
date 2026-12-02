@@ -18,51 +18,47 @@ interface DemographicsChartsProps {
 export function DemographicsCharts({ data, loading = false, viewMode = 'all', selectedCongregationId }: DemographicsChartsProps) {
   const [isGenderModalOpen, setIsGenderModalOpen] = useState(false);
   const [isMaritalStatusModalOpen, setIsMaritalStatusModalOpen] = useState(false);
+  const [isHasChildrenModalOpen, setIsHasChildrenModalOpen] = useState(false);
   const [isAgeRangeModalOpen, setIsAgeRangeModalOpen] = useState(false);
 
-  // Converter dados de gênero para formato do gráfico
-  const genderData = Object.entries(data.gender).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getGenderColor(label, index),
-  }));
+  // Converter dados de gênero para formato do gráfico (maior → menor)
+  const genderData = Object.entries(data.gender)
+    .map(([label, value], index) => ({
+      label,
+      value: value as number,
+      color: getGenderColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
 
-  // Converter dados de estado civil para formato do gráfico
-  const maritalStatusData = Object.entries(data.maritalStatus).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getMaritalStatusColor(label, index),
-  }));
+  // Converter dados de estado civil para formato do gráfico (maior → menor)
+  const maritalStatusData = Object.entries(data.maritalStatus)
+    .map(([label, value], index) => ({
+      label,
+      value: value as number,
+      color: getMaritalStatusColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
 
   const hasChildrenSource = data.hasChildren ?? { 'Com filhos': 0, 'Sem filhos': 0 };
-  const hasChildrenData = Object.entries(hasChildrenSource).map(([label, value], index) => ({
-    label,
-    value: value as number,
-    color: getHasChildrenColor(label, index),
-  }));
+  const hasChildrenData = Object.entries(hasChildrenSource)
+    .map(([label, value], index) => ({
+      label,
+      value: value as number,
+      color: getHasChildrenColor(label, index),
+    }))
+    .sort((a, b) => b.value - a.value);
 
-  // Converter dados de faixa etária para formato do gráfico
+  // Converter dados de faixa etária para formato do gráfico (maior → menor)
   const ageRangeData = useMemo(() => {
-    const regularAgeRanges = Object.entries(data.ageRanges).map(([range, value], index) => ({
-      label: getAgeRangeLabel(range),
-      value: value as number, // Para o gráfico, value é o número
-      count: value as number,
-      color: getAgeRangeColor(range, index),
-      rangeKey: range, // Adicionar o range original para uso no modal
-    }));
-
-    // Calcular total
-    const totalValue = Object.values(data.ageRanges).reduce((sum, value) => sum + (value as number), 0);
-    const totalItem = {
-      label: 'Total',
-      value: totalValue,
-      count: totalValue,
-      color: AGE_RANGE_COLOR.Total,
-      rangeKey: null, // Total não aparece no modal
-    };
-
-    // Total primeiro para alinhar tipografia com demais barras do Painel
-    return [totalItem, ...regularAgeRanges];
+    return Object.entries(data.ageRanges)
+      .map(([range, value], index) => ({
+        label: getAgeRangeLabel(range),
+        value: value as number,
+        count: value as number,
+        color: getAgeRangeColor(range, index),
+        rangeKey: range,
+      }))
+      .sort((a, b) => b.value - a.value);
   }, [data.ageRanges]);
 
   if (loading) {
@@ -127,8 +123,15 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
 
         {/* Gráfico de Filhos */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="mb-3 flex min-h-11 items-center">
+          <div className="mb-3 flex items-center justify-between">
             <h3 className="text-base font-medium text-gray-900">Filhos</h3>
+            <button
+              onClick={() => setIsHasChildrenModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+            >
+              <Eye size={14} />
+              Visualizar
+            </button>
           </div>
           <PieChart data={hasChildrenData} />
         </div>
@@ -147,7 +150,12 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
               Visualizar
             </button>
           </div>
-          <BarChart data={ageRangeData} orientation="horizontal" showPercentage={true} />
+          <BarChart
+            data={ageRangeData}
+            orientation="horizontal"
+            showPercentage={true}
+            scaleBy="total"
+          />
         </div>
       </div>
 
@@ -177,15 +185,34 @@ export function DemographicsCharts({ data, loading = false, viewMode = 'all', se
         sideLayout={true}
       />
 
+      {/* Modal de Membros por Filhos */}
+      <MembersModal
+        isOpen={isHasChildrenModalOpen}
+        onClose={() => setIsHasChildrenModalOpen(false)}
+        title="Membros por Filhos"
+        icon={<Users size={20} className="text-primary" />}
+        tabs={hasChildrenData.map((item) => ({
+          ...item,
+          value: item.label,
+          count: item.value,
+        }))}
+        filterKey="has_children"
+        viewMode={viewMode}
+        selectedCongregationId={selectedCongregationId}
+        sideLayout={true}
+        customParamsBuilder={(tabValue) => ({
+          has_children: tabValue === 'Com filhos',
+          active: true,
+        })}
+      />
+
       {/* Modal de Membros por Faixa Etária */}
       <MembersModal
         isOpen={isAgeRangeModalOpen}
         onClose={() => setIsAgeRangeModalOpen(false)}
         title="Membros por Faixa Etária"
         icon={<Calendar size={20} className="text-primary" />}
-        tabs={ageRangeData
-          .filter(a => a.rangeKey !== null) // Excluir Total (apenas para visualização no gráfico)
-          .map(a => ({ ...a, value: a.rangeKey! }))}
+        tabs={ageRangeData.map((a) => ({ ...a, value: a.rangeKey }))}
         filterKey="age_range" // Não usado quando customParamsBuilder está presente
         viewMode={viewMode}
         selectedCongregationId={selectedCongregationId}
@@ -239,9 +266,8 @@ const HAS_CHILDREN_COLOR: Record<string, string> = {
   'sem filhos': '#2563eb', // blue
 };
 
-/** Uma cor por faixa + Total — sem repetir hex na mesma série. */
+/** Uma cor por faixa — sem repetir hex na mesma série. */
 const AGE_RANGE_COLOR: Record<string, string> = {
-  Total: '#090725', // primary (agregado)
   '0-12': '#2563eb', // blue
   '13-17': '#db2777', // magenta
   '18-25': '#0d9488', // teal

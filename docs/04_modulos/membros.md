@@ -3,8 +3,8 @@ type: modulo
 nome: membros
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-12-01
-versao: "1.12"
+ultima_atualizacao: 2026-12-02
+versao: "1.14"
 owner: (não identificado no código)
 tags: [módulo, membros]
 depende_de: [auth, igreja-config, billing, congregacoes, grupos]
@@ -298,6 +298,7 @@ Hub `/members` abre o detalhe em **página** (não modal). Shell: `EntityDetailL
 ```typescript
 // Query: page (default 1), limit (1–100), search, active, congregation_id,
 // gender, marital_status, city, state, date ranges, age_from/to,
+// has_children=true|false (JSONB children.length > 0; filtro em memória + paginação),
 // sort_by whitelist, sort_order
 
 // 200:
@@ -601,6 +602,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-02 | 1.14 | Listagem: filtro `has_children` (drill-down Filhos no Painel) | DEV-220 |
 | 2026-12-01 | 1.13 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 1.12 | Sticky de escopo (Dados Gerais \| igrejas) no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-10-19 | 1.11 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |

@@ -4,7 +4,7 @@ nome: relatorios
 status: Ativo
 complexidade: Alta
 ultima_atualizacao: 2026-12-02
-versao: "1.12"
+versao: "1.13"
 owner: (não identificado no código)
 tags: [módulo, relatorios]
 depende_de: [auth, igreja-config, membros, integracao, congregacoes, grupos]
@@ -30,7 +30,7 @@ Produto: [[01_produto/visao-do-produto]].
 
 **Hub escopo (`ActiveViewStickyBar`):** sem card Visualização. Faixa sticky **fixa** no topo (wash azul-navy `#d8dcf0` + blur): texto “Visualizando” + Select (**Todas as igrejas** | congregações com `Nome (SIGLA)`); CTAs Atualizar / PDF à direita. Default = Todas as igrejas. Conta com uma só igreja: força o filtro e omite o Select.
 
-**Ordem das seções (Home):** Summary → Timeline → Demografia → **Congregações** (oculto em filtro de uma congregação) → Ministérios → Distribuição Geográfica → Ocupações. Demografia: Gênero | Estado Civil | Filhos | Faixa Etária (grid 4/2/1). Congregações e Geografia usam layout ~70% barras + ~30% donut no desktop.
+**Ordem das seções (Home):** Summary → Timeline → Demografia → **Congregações** (oculto em filtro de uma congregação) → Ministérios → Distribuição Geográfica → Ocupações. Demografia: Gênero | Estado Civil | Filhos | Faixa Etária (grid 4/2/1); Visualizar em Gênero, Estado Civil, Filhos e Faixa Etária (`has_children` na listagem para Filhos). Congregações e Geografia usam layout ~70% barras + ~30% donut no desktop.
 
 **Responsividade (mobile/tablet):** sticky e CTAs tocáveis (label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, ChurchStructure/Congregações, Groups, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
@@ -583,6 +583,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-02 | 1.13 | Visualizar no card Filhos (`has_children` na listagem) | DEV-220 |
 | 2026-12-02 | 1.12 | Demografia Filhos; Congregações/Geo 70/30 + donut; rename/ordem; `hasChildren` + `is_primary` | DEV-219 |
 | 2026-12-01 | 1.11 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 1.10 | Sticky fixo de escopo (Dados Gerais \| igrejas); remove bloco Visualização / ViewSelector do hub | DEV-196 |

@@ -376,6 +376,7 @@ class ApiService {
     neighborhood?: string;
     age_from?: string | number;
     age_to?: string | number;
+    has_children?: boolean | string;
     occupation?: string;
     birth_date_from?: string;
     birth_date_to?: string;
@@ -412,6 +413,10 @@ class ApiService {
     // Filtros de idade
     if (params.age_from !== undefined) queryParams.append('age_from', params.age_from.toString());
     if (params.age_to !== undefined) queryParams.append('age_to', params.age_to.toString());
+
+    if (params.has_children !== undefined && params.has_children !== null && params.has_children !== '') {
+      queryParams.append('has_children', String(params.has_children));
+    }
 
     // Filtros de data de nascimento
     if (params.birth_date_from) queryParams.append('birth_date_from', params.birth_date_from);
