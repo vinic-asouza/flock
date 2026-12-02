@@ -16,9 +16,10 @@ import {
   Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
+import { EntityDetailLayout, EntitySectionTitle, useEntityTab } from '@/components/entity-detail';
 import { AddMemberToMinistryModal } from '@/components/groups/AddMemberToMinistryModal';
 import { RemoveMemberFromMinistryModal } from '@/components/groups/RemoveMemberFromMinistryModal';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -159,62 +160,65 @@ export function MinistryDetailView({
     <>
       <EntityDetailLayout
         aside={
-          <Card className="space-y-4">
-            <AsideField icon={MapPin} label="Congregação">
-              <p className="break-words">
-                {getCongregationDisplayName(group.congregations) || '—'}
-              </p>
-            </AsideField>
-
-            {responsible ? (
-              <AsideField icon={User} label="Responsável">
-                <p className="break-words font-medium">{responsible.name || '—'}</p>
-                {responsible.email || responsible.phone || responsible.whatsapp ? (
-                  <div className="mt-1 flex flex-col gap-0.5 text-muted">
-                    {responsible.email ? (
-                      <a
-                        href={`mailto:${responsible.email}`}
-                        className="flex min-h-9 items-center gap-1.5 break-all transition-colors hover:text-primary"
-                      >
-                        <Mail size={14} className="shrink-0 text-brand-500" />
-                        {responsible.email}
-                      </a>
-                    ) : null}
-                    {responsible.phone ? (
-                      <a
-                        href={`tel:${responsible.phone.replace(/\D/g, '')}`}
-                        className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-primary"
-                      >
-                        <Phone size={14} className="shrink-0 text-brand-500" />
-                        {responsible.phone}
-                      </a>
-                    ) : null}
-                    {responsible.whatsapp ? (
-                      <a
-                        href={`https://wa.me/${responsible.whatsapp.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-green-600"
-                      >
-                        <MessageCircle size={14} className="shrink-0 text-brand-500" />
-                        {responsible.whatsapp}
-                      </a>
-                    ) : null}
-                  </div>
-                ) : null}
+          <section className="space-y-4">
+            <EntitySectionTitle>Informações do ministério</EntitySectionTitle>
+            <Card className="space-y-4">
+              <AsideField icon={MapPin} label="Congregação">
+                <p className="break-words">
+                  {getCongregationDisplayName(group.congregations) || '—'}
+                </p>
               </AsideField>
-            ) : null}
 
-            {group.description ? (
-              <AsideField icon={FileText} label="Descrição">
-                <p className="whitespace-pre-wrap break-words">{group.description}</p>
-              </AsideField>
-            ) : null}
+              {responsible ? (
+                <AsideField icon={User} label="Responsável">
+                  <p className="break-words font-medium">{responsible.name || '—'}</p>
+                  {responsible.email || responsible.phone || responsible.whatsapp ? (
+                    <div className="mt-1 flex flex-col gap-0.5 text-muted">
+                      {responsible.email ? (
+                        <a
+                          href={`mailto:${responsible.email}`}
+                          className="flex min-h-9 items-center gap-1.5 break-all transition-colors hover:text-primary"
+                        >
+                          <Mail size={14} className="shrink-0 text-brand-500" />
+                          {responsible.email}
+                        </a>
+                      ) : null}
+                      {responsible.phone ? (
+                        <a
+                          href={`tel:${responsible.phone.replace(/\D/g, '')}`}
+                          className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-primary"
+                        >
+                          <Phone size={14} className="shrink-0 text-brand-500" />
+                          {responsible.phone}
+                        </a>
+                      ) : null}
+                      {responsible.whatsapp ? (
+                        <a
+                          href={`https://wa.me/${responsible.whatsapp.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-green-600"
+                        >
+                          <MessageCircle size={14} className="shrink-0 text-brand-500" />
+                          {responsible.whatsapp}
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </AsideField>
+              ) : null}
 
-            <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
-              {totalMembers} {totalMembers === 1 ? 'membro' : 'membros'}
-            </span>
-          </Card>
+              {group.description ? (
+                <AsideField icon={FileText} label="Descrição">
+                  <p className="whitespace-pre-wrap break-words">{group.description}</p>
+                </AsideField>
+              ) : null}
+
+              <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
+                {totalMembers} {totalMembers === 1 ? 'membro' : 'membros'}
+              </span>
+            </Card>
+          </section>
         }
       >
         <Tabs
@@ -244,6 +248,7 @@ export function MinistryDetailView({
                     href={`/members/${member.id}`}
                     listPosition={getStackedListPosition(index, paginatedMembers.length)}
                     showCongregation={false}
+                    leading={<MemberAvatar name={member.name} size="sm" />}
                     member={member as Parameters<typeof MemberCardCompact>[0]['member']}
                   />
                   {!readOnly ? (

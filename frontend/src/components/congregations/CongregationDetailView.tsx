@@ -13,8 +13,9 @@ import {
   Users
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
+import { EntityDetailLayout, EntitySectionTitle, useEntityTab } from '@/components/entity-detail';
 import { RemoveMemberFromCongregationModal } from '@/components/congregations/RemoveMemberFromCongregationModal';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -124,53 +125,56 @@ export function CongregationDetailView({
     <>
     <EntityDetailLayout
       aside={
-        <Card className="space-y-4">
-          {congregation.abbreviation?.trim() ? (
+        <section className="space-y-4">
+          <EntitySectionTitle>Informações da congregação</EntitySectionTitle>
+          <Card className="space-y-4">
+            {congregation.abbreviation?.trim() ? (
+              <div className="min-w-0">
+                <p className="mb-1 text-sm font-medium text-muted">Nome completo</p>
+                <p className="break-words text-sm text-foreground">{congregation.name}</p>
+              </div>
+            ) : null}
+
             <div className="min-w-0">
-              <p className="mb-1 text-sm font-medium text-muted">Nome completo</p>
-              <p className="break-words text-sm text-foreground">{congregation.name}</p>
+              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <MapPin size={16} className="shrink-0 text-brand-500" />
+                Endereço
+              </p>
+              <p className="break-words text-sm text-foreground">{fullAddress || '—'}</p>
             </div>
-          ) : null}
 
-          <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-              <MapPin size={16} className="shrink-0 text-brand-500" />
-              Endereço
-            </p>
-            <p className="break-words text-sm text-foreground">{fullAddress || '—'}</p>
-          </div>
+            <div className="min-w-0">
+              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <Phone size={16} className="shrink-0 text-brand-500" />
+                Contato
+              </p>
+              <p className="text-sm text-foreground">
+                {congregation.phone ? (
+                  <a
+                    href={`tel:${congregation.phone.replace(/\D/g, '')}`}
+                    className="text-primary transition-colors hover:underline"
+                  >
+                    {formatPhone(congregation.phone)}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </p>
+            </div>
 
-          <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-              <Phone size={16} className="shrink-0 text-brand-500" />
-              Contato
-            </p>
-            <p className="text-sm text-foreground">
-              {congregation.phone ? (
-                <a
-                  href={`tel:${congregation.phone.replace(/\D/g, '')}`}
-                  className="text-primary transition-colors hover:underline"
-                >
-                  {formatPhone(congregation.phone)}
-                </a>
-              ) : (
-                '—'
-              )}
-            </p>
-          </div>
+            <div className="min-w-0">
+              <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <User size={16} className="shrink-0 text-brand-500" />
+                Líder
+              </p>
+              <p className="break-words text-sm text-foreground">{congregation.leader || '—'}</p>
+            </div>
 
-          <div className="min-w-0">
-            <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-              <User size={16} className="shrink-0 text-brand-500" />
-              Líder
-            </p>
-            <p className="break-words text-sm text-foreground">{congregation.leader || '—'}</p>
-          </div>
-
-          <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
-            {activeMembersCount} {activeMembersCount === 1 ? 'membro' : 'membros'}
-          </span>
-        </Card>
+            <span className="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
+              {activeMembersCount} {activeMembersCount === 1 ? 'membro' : 'membros'}
+            </span>
+          </Card>
+        </section>
       }
     >
       <Tabs
@@ -224,6 +228,7 @@ export function CongregationDetailView({
                 <MemberCardCompact
                   href={`/members/${member.id}`}
                   listPosition={getStackedListPosition(index, members.length)}
+                  leading={<MemberAvatar name={member.name} size="sm" />}
                   member={member as Parameters<typeof MemberCardCompact>[0]['member']}
                 />
                 {!readOnly ? (
