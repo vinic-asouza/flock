@@ -46,32 +46,21 @@ export function ChurchStructureCharts({ data, loading = false }: ChurchStructure
         }
       : null;
 
-    const totalValue = Object.values(data.congregations).reduce((sum, item) => sum + item.count, 0);
-    const totalItem: ChartDataItem = {
-      label: 'Total',
-      value: totalValue,
-      id: null,
-      color: getCongregationColor(),
-    };
-
     const result: ChartDataItem[] = [];
     if (noCongregationItem) {
       result.push(noCongregationItem);
     }
     result.push(...regularCongregations);
-    result.push(totalItem);
 
     return result;
   }, [data.congregations]);
 
   const congregationsPieData = useMemo(() => {
-    const slices = congregationsData
-      .filter((item) => item.label !== 'Total')
-      .map((item, index) => ({
-        label: item.label,
-        value: item.value,
-        color: chartCategoryAt(index),
-      }));
+    const slices = congregationsData.map((item, index) => ({
+      label: item.label,
+      value: item.value,
+      color: chartCategoryAt(index),
+    }));
 
     if (slices.length <= 10) {
       return slices;

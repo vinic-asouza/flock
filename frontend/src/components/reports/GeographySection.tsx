@@ -76,35 +76,23 @@ export function GeographySection({
   ];
 
   const citiesData = useMemo(() => {
-    const regularCities = Object.entries(cities)
+    return Object.entries(cities)
       .map(([label, value]) => ({
         label,
         value,
         color: getCityColor(),
       }))
       .sort((a, b) => b.value - a.value);
-
-    const totalValue = Object.values(cities).reduce((sum, value) => sum + value, 0);
-    return [
-      { label: 'Total', value: totalValue, color: getCityColor() },
-      ...regularCities,
-    ];
   }, [cities]);
 
   const statesData = useMemo(() => {
-    const regularStates = Object.entries(states)
+    return Object.entries(states)
       .map(([label, value]) => ({
         label,
         value,
         color: getStateColor(),
       }))
       .sort((a, b) => b.value - a.value);
-
-    const totalValue = Object.values(states).reduce((sum, value) => sum + value, 0);
-    return [
-      { label: 'Total', value: totalValue, color: getStateColor() },
-      ...regularStates,
-    ];
   }, [states]);
 
   const citiesPieData = useMemo(() => {
