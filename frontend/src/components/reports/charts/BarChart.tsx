@@ -8,6 +8,8 @@ interface BarChartProps {
   orientation?: 'horizontal' | 'vertical';
   maxBars?: number;
   showPercentage?: boolean;
+  /** `max` = maior barra 100%; `total` = largura/altura = valor/soma (proporção real). */
+  scaleBy?: 'max' | 'total';
 }
 
 export function BarChart({
@@ -15,6 +17,7 @@ export function BarChart({
   orientation = 'vertical',
   maxBars = 10,
   showPercentage = false,
+  scaleBy = 'max',
 }: BarChartProps) {
   if (!data || data.length === 0) {
     return (
@@ -25,23 +28,31 @@ export function BarChart({
   }
 
   const sortedData = [...data].sort((a, b) => b.value - a.value).slice(0, maxBars);
+  const seriesWithoutTotal = sortedData.filter((item) => item.label !== 'Total');
   const maxValue = Math.max(...sortedData.map((item) => item.value), 1);
+  const totalValue = seriesWithoutTotal.reduce((sum, item) => sum + item.value, 0);
+  const scaleDenominator = scaleBy === 'total' ? Math.max(totalValue, 1) : maxValue;
 
-  const totalForPercentage = showPercentage
-    ? sortedData.filter((item) => item.label !== 'Total').reduce((sum, item) => sum + item.value, 0)
-    : 0;
+  const totalForPercentage = showPercentage ? totalValue : 0;
 
   if (orientation === 'horizontal') {
     return (
       <div className="space-y-3.5">
         {sortedData.map((item, index) => {
-          const percentage = (item.value / maxValue) * 100;
+          const percentage = (item.value / scaleDenominator) * 100;
           const color = item.color || CHART_STROKE;
 
           return (
             <div key={`${item.label}-${index}`} className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate text-gray-700">{item.label}</span>
+                <span className="flex min-w-0 items-center gap-2 text-gray-700">
+                  <span className="truncate">{item.label}</span>
+                  {item.badge ? (
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="shrink-0 tabular-nums">
                   <span className="font-semibold text-primary">{item.value.toLocaleString('pt-BR')}</span>
                   {showPercentage && item.label !== 'Total' && totalForPercentage > 0 && (
@@ -71,7 +82,7 @@ export function BarChart({
   return (
     <div className="flex h-64 items-end justify-between gap-2">
       {sortedData.map((item, index) => {
-        const percentage = (item.value / maxValue) * 100;
+        const percentage = (item.value / scaleDenominator) * 100;
         const barHeight = (percentage / 100) * 200;
         const color = item.color || CHART_STROKE;
 

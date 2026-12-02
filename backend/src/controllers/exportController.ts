@@ -571,13 +571,28 @@ export const exportMembersList = async (req: AuthRequest, res: Response) => {
       query = query.order('name', { ascending: true });
     }
 
-    const { data: members, error: membersError } = await query;
+    const { data: membersRaw, error: membersError } = await query;
 
     if (membersError) {
       console.error('Erro ao buscar membros:', membersError);
       return res.status(500).json({
         error: 'Erro ao buscar membros',
         details: membersError.message
+      });
+    }
+
+    const hasChildrenFilter =
+      filters?.has_children === true || filters?.has_children === 'true'
+        ? true
+        : filters?.has_children === false || filters?.has_children === 'false'
+          ? false
+          : undefined;
+
+    let members = membersRaw || [];
+    if (hasChildrenFilter !== undefined) {
+      members = members.filter((member: { children?: unknown }) => {
+        const hasChildren = Array.isArray(member.children) && member.children.length > 0;
+        return hasChildren === hasChildrenFilter;
       });
     }
 
