@@ -60,8 +60,8 @@ function AsideField({
 }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-        <Icon size={16} className="shrink-0 text-brand-500" />
+      <p className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+        <Icon size={14} className="shrink-0 text-brand-500" />
         {label}
       </p>
       <div className="text-sm text-foreground">{children}</div>
@@ -162,7 +162,7 @@ export function MinistryDetailView({
         aside={
           <section className="space-y-4">
             <EntitySectionTitle>Informações do ministério</EntitySectionTitle>
-            <Card className="space-y-4">
+            <Card className="space-y-3">
               <AsideField icon={MapPin} label="Congregação">
                 <p className="break-words">
                   {getCongregationDisplayName(group.congregations) || '—'}
@@ -171,40 +171,44 @@ export function MinistryDetailView({
 
               {responsible ? (
                 <AsideField icon={User} label="Responsável">
-                  <p className="break-words font-medium">{responsible.name || '—'}</p>
-                  {responsible.email || responsible.phone || responsible.whatsapp ? (
-                    <div className="mt-1 flex flex-col gap-0.5 text-muted">
-                      {responsible.email ? (
-                        <a
-                          href={`mailto:${responsible.email}`}
-                          className="flex min-h-9 items-center gap-1.5 break-all transition-colors hover:text-primary"
-                        >
-                          <Mail size={14} className="shrink-0 text-brand-500" />
-                          {responsible.email}
-                        </a>
-                      ) : null}
-                      {responsible.phone ? (
-                        <a
-                          href={`tel:${responsible.phone.replace(/\D/g, '')}`}
-                          className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-primary"
-                        >
-                          <Phone size={14} className="shrink-0 text-brand-500" />
-                          {responsible.phone}
-                        </a>
-                      ) : null}
-                      {responsible.whatsapp ? (
-                        <a
-                          href={`https://wa.me/${responsible.whatsapp.replace(/\D/g, '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex min-h-9 items-center gap-1.5 transition-colors hover:text-green-600"
-                        >
-                          <MessageCircle size={14} className="shrink-0 text-brand-500" />
-                          {responsible.whatsapp}
-                        </a>
-                      ) : null}
-                    </div>
-                  ) : null}
+                  <div className="rounded-lg border border-primary/10 bg-canvas px-2.5 py-2">
+                    <p className="break-words text-sm font-medium leading-snug">
+                      {responsible.name || '—'}
+                    </p>
+                    {responsible.email || responsible.phone || responsible.whatsapp ? (
+                      <div className="mt-1.5 flex flex-col gap-0.5 border-t border-primary/10 pt-1.5 text-muted">
+                        {responsible.email ? (
+                          <a
+                            href={`mailto:${responsible.email}`}
+                            className="flex items-center gap-1.5 break-all py-0.5 text-sm leading-snug transition-colors hover:text-primary"
+                          >
+                            <Mail size={13} className="shrink-0 text-brand-500" />
+                            {responsible.email}
+                          </a>
+                        ) : null}
+                        {responsible.phone ? (
+                          <a
+                            href={`tel:${responsible.phone.replace(/\D/g, '')}`}
+                            className="flex items-center gap-1.5 py-0.5 text-sm leading-snug transition-colors hover:text-primary"
+                          >
+                            <Phone size={13} className="shrink-0 text-brand-500" />
+                            {responsible.phone}
+                          </a>
+                        ) : null}
+                        {responsible.whatsapp ? (
+                          <a
+                            href={`https://wa.me/${responsible.whatsapp.replace(/\D/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 py-0.5 text-sm leading-snug transition-colors hover:text-green-600"
+                          >
+                            <MessageCircle size={13} className="shrink-0 text-brand-500" />
+                            {responsible.whatsapp}
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </AsideField>
               ) : null}
 
