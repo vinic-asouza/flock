@@ -171,6 +171,12 @@ export function MinistryDetailView({
                 </p>
               </AsideField>
 
+              {group.description ? (
+                <AsideField icon={FileText} label="Descrição">
+                  <p className="whitespace-pre-wrap break-words">{group.description}</p>
+                </AsideField>
+              ) : null}
+
               {responsible ? (
                 <AsideField icon={User} label="Responsável">
                   <div className="rounded-lg border border-primary/10 bg-canvas px-2.5 py-2">
@@ -214,22 +220,16 @@ export function MinistryDetailView({
                 </AsideField>
               ) : null}
 
-              {group.description ? (
-                <AsideField icon={FileText} label="Descrição">
-                  <p className="whitespace-pre-wrap break-words">{group.description}</p>
-                </AsideField>
-              ) : null}
-
               <AsideField icon={Calendar} label="Datas">
                 <div className="rounded-lg border border-primary/10 bg-canvas px-2.5 py-2">
-                  <dl className="grid grid-cols-1 gap-1.5 text-sm">
-                    <div>
+                  <dl className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-muted">Criado em</dt>
                       <dd className="leading-snug text-foreground">
                         {formatDate(group.created_at) || '—'}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-medium text-muted">Atualizado em</dt>
                       <dd className="leading-snug text-foreground">
                         {formatDate(group.updated_at) || '—'}
