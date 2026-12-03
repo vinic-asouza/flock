@@ -244,6 +244,7 @@ Fonte de labels: `memberCsvFieldLabels` em `utils/pdf/listFields.ts`. Modelo: `f
 - **Fora:** questionário eclesiástico.
 - **Legado só no import** (aliases; colunas no final do modelo): `nationality`, `document`, `baptism_date`.
 - **Skip no import:** cabeçalhos Idade / Status / Congregação não viram cadastro. Congregação = modal (BR-MEM-017).
+- **Defaults de situação no import:** o serviço injeta `situation=ativo` e `situation_changed_at`; o Joi de `validateMember` (modo `import`) aceita esses campos — o modelo CSV **não** os declara como colunas.
 - **Export:** `POST /api/export/members/list/csv` ([[04_modulos/relatorios]]); UI sem nationality/document/baptism; labels oficiais reimportáveis.
 - **Permissões:** import editor+; export reader+.
 
@@ -602,6 +603,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-03 | 1.15 | Import CSV: `validateMember` aceita `situation` / `situation_changed_at` (defaults do import) | DEV-230 |
 | 2026-12-02 | 1.14 | Listagem: filtro `has_children` (drill-down Filhos no Painel) | DEV-220 |
 | 2026-12-01 | 1.13 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
 | 2026-12-01 | 1.12 | Sticky de escopo (Dados Gerais \| igrejas) no hub; remove filtro de congregação do corpo | DEV-209 |
