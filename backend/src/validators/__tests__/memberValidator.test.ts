@@ -83,6 +83,15 @@ describe('validateMember contact and gender', () => {
     expect(error).toBeUndefined();
   });
 
+  it('accepts situation fields injected by CSV import', () => {
+    const { error } = validateMember({
+      ...validMember,
+      situation: 'ativo',
+      situation_changed_at: new Date().toISOString(),
+    } as never, { mode: 'import' });
+    expect(error).toBeUndefined();
+  });
+
   it('keeps the phone validation message', () => {
     const { error } = validateMember({
       ...validMember,

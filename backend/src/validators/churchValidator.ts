@@ -8,7 +8,8 @@ const churchSchema = Joi.object<ChurchRegistrationData>({
     .required()
     .messages({
       'string.email': 'Email inválido',
-      'any.required': 'Email é obrigatório'
+      'any.required': 'Email é obrigatório',
+      'string.empty': 'Email é obrigatório'
     }),
   
   password: Joi.string()
@@ -18,7 +19,8 @@ const churchSchema = Joi.object<ChurchRegistrationData>({
     .messages({
       'string.min': 'A senha deve ter no mínimo 8 caracteres',
       'string.pattern.base': 'A senha deve conter pelo menos uma letra minúscula, uma maiúscula e um número',
-      'any.required': 'Senha é obrigatória'
+      'any.required': 'Senha é obrigatória',
+      'string.empty': 'Senha é obrigatória'
     }),
 
   phone: Joi.string()
@@ -28,6 +30,7 @@ const churchSchema = Joi.object<ChurchRegistrationData>({
     .max(11)
     .messages({
       'any.required': 'Telefone é obrigatório',
+      'string.empty': 'Telefone é obrigatório',
       'string.pattern.base': 'Telefone deve conter apenas números',
       'string.min': 'Telefone deve ter pelo menos 10 dígitos',
       'string.max': 'Telefone deve ter no máximo 11 dígitos'
@@ -36,25 +39,29 @@ const churchSchema = Joi.object<ChurchRegistrationData>({
   name: Joi.string()
     .required()
     .messages({
-      'any.required': 'Nome da igreja é obrigatório'
+      'any.required': 'Nome da igreja é obrigatório',
+      'string.empty': 'Nome da igreja é obrigatório'
     }),
 
   denomination: Joi.string()
     .required()
     .messages({
-      'any.required': 'Denominação é obrigatória'
+      'any.required': 'Denominação é obrigatória',
+      'string.empty': 'Denominação é obrigatória'
     }),
 
   address: Joi.string()
     .required()
     .messages({
-      'any.required': 'Endereço é obrigatório'
+      'any.required': 'Endereço é obrigatório',
+      'string.empty': 'Endereço é obrigatório'
     }),
 
   city: Joi.string()
     .required()
     .messages({
-      'any.required': 'Cidade é obrigatória'
+      'any.required': 'Cidade é obrigatória',
+      'string.empty': 'Cidade é obrigatória'
     }),
 
   state: Joi.string()
@@ -62,6 +69,7 @@ const churchSchema = Joi.object<ChurchRegistrationData>({
     .length(2)
     .messages({
       'any.required': 'Estado é obrigatório',
+      'string.empty': 'Estado é obrigatório',
       'string.length': 'Estado deve ter 2 caracteres'
     }),
 

@@ -303,7 +303,7 @@ export const login = async (req: Request<{}, {}, { email: string; password: stri
       }
       return res.status(401).json({
         error: 'Credenciais inválidas',
-        details: authError?.message
+        details: 'Email ou senha incorretos. Verifique e tente novamente.'
       });
     }
 

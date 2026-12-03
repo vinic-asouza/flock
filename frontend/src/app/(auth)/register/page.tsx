@@ -32,7 +32,8 @@ const registerSchema = z.object({
   address: z.string().min(5, 'Endereço deve ter pelo menos 5 caracteres'),
   city: z.string().min(2, 'Cidade deve ter pelo menos 2 caracteres'),
   state: z.string().length(2, 'Estado deve ter 2 caracteres'),
-  cnpj: z.string()
+  cnpj: z.string({ required_error: 'CNPJ é obrigatório' })
+    .min(1, 'CNPJ é obrigatório')
     .length(14, 'CNPJ deve ter 14 dígitos')
     .regex(/^\d+$/, 'CNPJ deve conter apenas números')
     .refine(validateCNPJ, 'CNPJ inválido — verifique os dígitos'),
@@ -271,7 +272,7 @@ function RegisterPageContent() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* ACHADO 12: reordenado — Email → Senha → Confirmar Senha → Telefone */}
         <Input
           label="Email"

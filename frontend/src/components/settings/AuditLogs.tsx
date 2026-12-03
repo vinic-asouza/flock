@@ -96,7 +96,6 @@ const ENTITY_FILTER_OPTIONS = [
   { value: 'account', label: 'Conta' },
   { value: 'congregation', label: 'Congregações' },
   { value: 'group', label: 'Ministérios' },
-  { value: 'calendar_item', label: 'Calendário' },
   { value: 'integration_member', label: 'Integração' },
 ];
 
