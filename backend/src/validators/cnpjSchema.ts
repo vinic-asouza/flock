@@ -18,7 +18,8 @@ export const cnpjSchema = Joi.string()
     'string.length': 'CNPJ deve ter 14 dígitos',
     'string.pattern.base': 'CNPJ deve conter apenas números',
     'cnpj.invalid': 'CNPJ inválido - dígitos verificadores incorretos',
-    'any.required': 'CNPJ é obrigatório'
+    'any.required': 'CNPJ é obrigatório',
+    'string.empty': 'CNPJ é obrigatório'
   });
 
 /**

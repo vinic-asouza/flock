@@ -16,6 +16,7 @@ export const waitlistSchema = Joi.object({
     .messages({
       'string.pattern.base': 'Telefone deve conter apenas números (10 ou 11 dígitos)',
       'any.required': 'Telefone é obrigatório',
+      'string.empty': 'Telefone é obrigatório',
     }),
   churchName: Joi.string().min(2).max(255).required().messages({
     'string.min': 'Nome da igreja deve ter pelo menos 2 caracteres',

@@ -290,6 +290,21 @@ const memberSchema = Joi.object({
   active: Joi.boolean()
     .default(true),
 
+  // Import/create podem enviar situation* (defaults do serviço de import CSV)
+  situation: Joi.string()
+    .valid('ativo', 'inativo', 'transferido', 'desligado', 'falecido')
+    .optional()
+    .messages({
+      'any.only': 'Situação inválida'
+    }),
+
+  situation_changed_at: Joi.alternatives()
+    .try(
+      Joi.string().isoDate(),
+      Joi.date()
+    )
+    .optional(),
+
   // Campo auxiliar para grupos (processado separadamente - não faz parte do tipo Member)
   groups: Joi.array()
     .items(Joi.string().uuid())
