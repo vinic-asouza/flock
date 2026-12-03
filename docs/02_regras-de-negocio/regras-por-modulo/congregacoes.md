@@ -1,8 +1,8 @@
 ---
 type: regras-modulo
 modulo: congregacoes
-ultima_atualizacao: 2026-07-16
-versao: "1.2"
+ultima_atualizacao: 2026-12-03
+versao: "1.3"
 total_regras: 14
 tags: [regras, modulo:congregacoes]
 ver_tambem:
@@ -50,13 +50,13 @@ Organizar unidades locais da igreja. Toda igreja possui exatamente uma congrega�
 - **Depende de:** [[BR-CON-013]]
 
 ### BR-CON-002: Nome único na igreja
-- **Declaração:** Nome completo único por igreja (case-insensitive).
+- **Declaração:** Nome completo único por igreja sob equivalência normalizada: caixa, acento e cedilha (e espaços colapsados) não diferenciam nomes. Ex.: `Congregação` ≡ `Congregacao` ≡ `CONGREGAÇÃO`.
 - **Tipo:** Restrição
 - **Gatilho:** Create/update
 - **Comportamento esperado:** OK
 - **Comportamento em violação:** 400 Congregação já existe
-- **Implementado em:** `congregationController.ts`
-- **Testado em:** N/A — sem suite dedicada
+- **Implementado em:** `congregationController.ts` + `congregationName.ts` (`normalizeCongregationName` / comparação em memória; unicidade permanece aplicacional)
+- **Testado em:** `backend/src/utils/__tests__/congregationName.test.ts`
 - **Depende de:** —
 
 ### BR-CON-003: Batch unicidade

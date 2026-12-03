@@ -11,6 +11,10 @@ import {
   congregationIsSoleScopeForAnyUser,
   resolveScopedCongregationFilter,
 } from '../utils/congregationScope';
+import {
+  findCongregationNameConflict,
+  findDuplicateNormalizedNamesInList,
+} from '../utils/congregationName';
 
 const normalizeAbbreviation = (value: unknown): string | null => {
   if (value === undefined || value === null) return null;
@@ -30,7 +34,7 @@ const isUniqueViolation = (error: { code?: string; message?: string } | null | u
  * @param res - Response com a congregação criada
  * 
  * @remarks
- * - Valida duplicidade de nome (case-insensitive)
+ * - Valida duplicidade de nome (caixa + acento/cedilha, BR-CON-002)
  * - Valida duplicidade de abreviação (case-insensitive) quando preenchida
  * - Normaliza telefone (remove formatação)
  * - Normaliza estado (uppercase)
@@ -60,12 +64,11 @@ export const createCongregation = async (req: AuthRequest, res: Response) => {
     // Buscar church_id do usuário autenticado
     const churchId = req.church!.churchId;
 
-    // Verificar se já existe uma congregação com o mesmo nome na igreja (case-insensitive)
+    // Unicidade de nome: equivalência por caixa + diacríticos (não usar ILIKE literal)
     const { data: existingCongregations, error: existingCongregationError } = await supabase
       .from('congregations')
-      .select('id')
-      .eq('church_id', churchId)
-      .ilike('name', name.trim());
+      .select('id, name')
+      .eq('church_id', churchId);
 
     if (existingCongregationError) {
       logError('Erro ao verificar congregação existente:', existingCongregationError);
@@ -75,7 +78,7 @@ export const createCongregation = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    if (existingCongregations && existingCongregations.length > 0) {
+    if (findCongregationNameConflict(name, existingCongregations || [])) {
       return res.status(400).json({ 
         error: 'Congregação já existe',
         details: 'Já existe uma congregação com este nome nesta igreja'
@@ -364,14 +367,12 @@ export const updateCongregation = async (req: AuthRequest, res: Response) => {
 
     const { name, address, city, state, leader, phone, abbreviation } = req.body;
 
-    // Se o nome foi fornecido, verificar se já existe outra congregação com o mesmo nome (case-insensitive)
+    // Se o nome foi fornecido, verificar equivalência (caixa + acento/cedilha) com outra congregação
     if (name) {
       const { data: existingCongregations, error: duplicateError } = await supabase
         .from('congregations')
-        .select('id')
-        .eq('church_id', churchId)
-        .ilike('name', name.trim())
-        .neq('id', id);
+        .select('id, name')
+        .eq('church_id', churchId);
 
       if (duplicateError) {
         logError('Erro ao verificar duplicidade de nome:', duplicateError);
@@ -381,7 +382,7 @@ export const updateCongregation = async (req: AuthRequest, res: Response) => {
         });
       }
 
-      if (existingCongregations && existingCongregations.length > 0) {
+      if (findCongregationNameConflict(name, existingCongregations || [], id)) {
         return res.status(400).json({ 
           error: 'Congregação já existe',
           details: 'Já existe uma congregação com este nome nesta igreja'
@@ -674,14 +675,7 @@ export const createCongregationsBatch = async (req: AuthRequest, res: Response) 
     }
 
     const congregationNames = req.body.map((congregation: { name: string }) => congregation.name.trim());
-    const normalizedBatchNames = congregationNames.map((name: string) => name.toLowerCase());
-    const duplicateNamesInPayload = Array.from(
-      new Set(
-        congregationNames.filter((name: string, index: number) =>
-          normalizedBatchNames.indexOf(name.toLowerCase()) !== index
-        )
-      )
-    );
+    const duplicateNamesInPayload = findDuplicateNormalizedNamesInList(congregationNames);
 
     if (duplicateNamesInPayload.length > 0) {
       return res.status(400).json({
@@ -709,10 +703,10 @@ export const createCongregationsBatch = async (req: AuthRequest, res: Response) 
       });
     }
 
-    // Verificar se já existem congregações com os mesmos nomes/abreviações (case-insensitive)
+    // Verificar se já existem congregações com os mesmos nomes/abreviações
     const { data: allCongregations, error: existingCongregationsError } = await supabase
       .from('congregations')
-      .select('name, abbreviation')
+      .select('id, name, abbreviation')
       .eq('church_id', churchId);
 
     if (existingCongregationsError) {
@@ -723,10 +717,10 @@ export const createCongregationsBatch = async (req: AuthRequest, res: Response) 
       });
     }
 
-    // Verificar duplicatas (case-insensitive)
-    const existingNamesLower = (allCongregations || []).map(c => c.name.toLowerCase());
-    const duplicateNames = congregationNames.filter((name: string) => 
-      existingNamesLower.includes(name.toLowerCase())
+    // Duplicatas de nome: equivalência por caixa + diacríticos (BR-CON-002 / BR-CON-003)
+    const existingNameRows = (allCongregations || []).map((c) => ({ id: c.id, name: c.name }));
+    const duplicateNames = congregationNames.filter((name: string) =>
+      Boolean(findCongregationNameConflict(name, existingNameRows))
     );
 
     if (duplicateNames.length > 0) {
