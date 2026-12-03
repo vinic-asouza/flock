@@ -26,8 +26,12 @@ export const memberSchema = z.object({
       if (!date) return false;
       return new Date(date) <= new Date();
     }, { message: 'Data de nascimento deve estar no formato DD/MM/YYYY (ex: 05/01/2001)' }),
-  gender: z.enum(['Masculino', 'Feminino']).or(z.literal('')),
-  marital_status: z.enum(['Solteiro', 'Casado', 'Divorciado', 'Viúvo', 'Outro', 'União Estável']),
+  gender: z.enum(['Masculino', 'Feminino'], {
+    errorMap: () => ({ message: 'Selecione o gênero' }),
+  }).or(z.literal('')),
+  marital_status: z.enum(['Solteiro', 'Casado', 'Divorciado', 'Viúvo', 'Outro', 'União Estável'], {
+    errorMap: () => ({ message: 'Estado civil é obrigatório' }),
+  }),
   hometown: z.string().optional().or(z.literal('')),
   // nationality mantido para não quebrar leitura legada, mas não exibido no form
   nationality: z.string().optional().or(z.literal('')),

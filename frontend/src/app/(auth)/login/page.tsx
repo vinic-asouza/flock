@@ -117,9 +117,22 @@ function LoginPageComponent() {
       }
 
       const combined = `${errorMessage} ${errorDetailsValue || ''}`.toLowerCase();
-      if (combined.includes('email não confirmado') || combined.includes('confirm')) {
+      if (combined.includes('email não confirmado') || combined.includes('email not confirmed') || combined.includes('confirm your email')) {
         errorMessage = 'Necessário realizar confirmação de email';
         errorDetailsValue = 'Verifique sua caixa de entrada e clique no link de confirmação.';
+      } else if (
+        combined.includes('credenciais inválidas') ||
+        combined.includes('invalid login') ||
+        combined.includes('invalid credentials')
+      ) {
+        errorMessage = 'Credenciais inválidas';
+        errorDetailsValue = null;
+      } else if (errorDetailsValue && /[A-Za-z]/.test(errorDetailsValue) && !/[àáâãéêíóôõúç]/i.test(errorDetailsValue)) {
+        // Evita ecoar detalhes técnicos/em inglês (ex.: mensagem crua do Supabase)
+        const looksEnglish = /\b(invalid|credentials|login|error|allowed|required|empty)\b/i.test(errorDetailsValue);
+        if (looksEnglish) {
+          errorDetailsValue = null;
+        }
       }
 
       setError(errorMessage);
@@ -137,7 +150,7 @@ function LoginPageComponent() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {error && (
           <Alert
             variant="error"
