@@ -2,14 +2,15 @@
 type: template-linear
 agente: Product Analyst
 destino: Issue Linear via MCP
-ultima_atualizacao: 2026-08-31
+versao: "2.0.0"
+ultima_atualizacao: 2026-12-04
 ---
 
 # Template — Refinamento de Produto (Linear)
 
 > **Não salve este conteúdo como arquivo no repositório.**  
 > Cole / publique na **própria Issue do Linear** via MCP.  
-> Workflow: `docs/00_meta/linear-cursor-workflow.md` (§8.3 Gate de UX/UI)
+> Workflow Ledger Flow: `knowledge/00_meta/linear-cursor-workflow.md`
 
 Use como estrutura da seção:
 
@@ -40,16 +41,16 @@ _Uma ou duas frases: o que será feito e por quê._
 | --- | --- | --- | --- |
 | | | Novo / Alterado / Removido | |
 
-Consulte: `docs/02_regras-de-negocio/`
+Consulte: `knowledge/02_regras-de-negocio/`
 
 ### Impacto nos Usuários
 | Persona | Como é afetada | Benefício |
 | --- | --- | --- |
 | | | |
 
-Consulte: `docs/01_produto/personas-e-usuarios.md`
+Consulte: `knowledge/01_produto/personas-e-usuarios.md`
 
-### Impacto visual (UX/UI)
+### Impacto visual (UX/UI) _(somente se `roles.ux_ui`)_
 **Classificação:** nenhum | menor | maior
 **Justificativa:** _O que o usuário vê mudar, ou por que nada visível muda._
 **Próximo:** UX/UI Designer | Software Architect
@@ -70,11 +71,12 @@ Heurística: workflow §8.3. `nenhum` = API/job/infra/docs/refactor/bugfix que s
 _(Bloqueantes devem estar resolvidas antes de Todo.)_
 
 ### Próximo Passo
-UX/UI Designer (se menor/maior) · Software Architect (se nenhum)
+_(se `roles.ux_ui`:)_ UX/UI Designer (se menor/maior) · Software Architect (se nenhum)  
+_(senão:)_ Software Architect — Análise Técnica
 
 ## Handoff
 **Status:** concluído | requer ajustes | bloqueado
-**Próximo agente recomendado:** UX/UI Designer | Software Architect
+**Próximo agente recomendado:** _(se `roles.ux_ui`:)_ UX/UI Designer | Software Architect · _(senão:)_ Software Architect
 **Motivo:**
 **Pontos de atenção:**
 - 
