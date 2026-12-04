@@ -2,14 +2,15 @@
 type: template-linear
 agente: Software Architect
 destino: Issue Linear via MCP
-ultima_atualizacao: 2026-07-14
+versao: "2.0.0"
+ultima_atualizacao: 2026-12-04
 ---
 
 # Template — Análise Técnica / Arquitetura da Issue (Linear)
 
 > **Não salve este conteúdo como arquivo no repositório.**  
-> Publique na **Issue do Linear** após o refinamento do Product Analyst **e** após a spec/skip do UX/UI Designer quando o Gate §8.3 exigir.  
-> Stack de referência: Express REST + Supabase + Next.js (ver `docs/03_arquitetura/`).
+> Publique na **Issue do Linear** após o refinamento do Product Analyst **e**, se `roles.ux_ui`, após a spec ou o skip do UX/UI Designer quando o Gate §8.3 exigir.  
+> Stack de referência: a documentada em `knowledge/03_arquitetura/` **deste** projeto.
 
 ```markdown
 ## Software Architect — Análise Técnica
@@ -26,28 +27,29 @@ _2–3 frases: abordagem escolhida e por que é adequada._
 **Fluxo de dados (alto nível):**
 1. 
 
-**Camadas tocadas:** routes / controllers / services / validators / jobs / frontend / landing
+**Camadas / pacotes tocados:**
+- _(ex.: API, domínio, persistência, jobs, UI — use os nomes reais do projeto)_
 
 ### Banco de Dados (se aplicável)
-- Tabelas / colunas / índices / RLS:
-- Atualizar `backend/bd-structure.sql`? Sim / Não
+- Tabelas / colunas / índices / políticas de acesso:
+- Schema / migration precisa ser atualizado? Sim / Não — onde:
 
 ### API (se aplicável)
-| Method | Path | Auth / Roles | Observação |
+| Method | Path / operação | Auth / papéis | Observação |
 | --- | --- | --- | --- |
 | | | | |
 
 ### Frontend / UX (se aplicável)
-- Spec de UX/UI lida: sim (menor/maior) / skip / N/A (nenhum)
-- Rotas / telas / estados (alinhar à spec, não contradizer):
+- Spec de UX/UI lida: sim (menor/maior) / skip / N/A (nenhum) _(se `roles.ux_ui`; senão N/A)_
+- Rotas / telas / estados:
 
 ### Integrações (se aplicável)
-- Stripe / Resend / Supabase / Sentry / outras:
+- Serviços externos afetados (consultar `knowledge/06_integracoes/`):
 
 ### Complexidade e Estimativa
 - Complexidade: P1–P5
 - Estimativa (dias):
-- Stack impactado: [backend, frontend, supabase, …]
+- Superfícies impactadas: [backend, frontend, dados, infra, …]
 
 ### Riscos Técnicos
 | Risco | Mitigação |
@@ -62,7 +64,7 @@ _2–3 frases: abordagem escolhida e por que é adequada._
 ### Critérios para Todo
 - [ ] Abordagem clara
 - [ ] Escopo técnico alinhado ao de produto
-- [ ] UX/UI tratado (spec, skip ou N/A — §8.3)
+- [ ] UX/UI tratado (spec, skip ou N/A — §8.3) _(se `roles.ux_ui`)_
 - [ ] Sem perguntas bloqueantes
 - [ ] Dependências registradas
 
@@ -71,7 +73,7 @@ Mover para Todo (se autorizado) · Backend/Frontend Engineer
 
 ## Handoff
 **Status:** concluído | requer ajustes | bloqueado
-**Próximo agente recomendado:** usuário no chat
+**Próximo agente recomendado:** Backend Engineer / Frontend Engineer
 **Motivo:**
 **Pontos de atenção:**
 - 
@@ -79,9 +81,10 @@ Mover para Todo (se autorizado) · Backend/Frontend Engineer
 
 ---
 
-## Notas de stack (referência rápida)
+## Notas (preencher com o projeto atual)
 
-- Backend: `routes` → `controllers` → `services` (+ validators, middlewares, jobs)
-- Multi-tenant: header `X-Church-Id`; roles `owner | admin | editor | reader`
-- Dados: `@supabase/supabase-js` (`db` / `supabaseAdmin`); sem Prisma
-- Jobs: `node-cron` em `backend/src/jobs/`
+Não copie stack de outro produto. Antes de analisar, leia:
+
+- `knowledge/03_arquitetura/` — runtime, persistência, API, infra
+- `knowledge/05_padroes/` — convenções de código, API, banco, testes
+- `knowledge/04_modulos/` — limites de domínio já documentados
