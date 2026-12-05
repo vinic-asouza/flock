@@ -101,8 +101,8 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
   };
 
   return (
-    <div ref={containerRef} className="flex flex-wrap items-end gap-2 overflow-visible">
-      <div className="flex min-w-[7rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[9rem]">
+    <div ref={containerRef} className="flex w-full flex-col gap-2 overflow-visible sm:w-auto sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="flex w-full min-w-0 flex-col gap-1 overflow-visible sm:w-auto sm:min-w-[9rem]">
         <label className="block text-xs font-medium text-muted">Status</label>
         <div className="relative overflow-visible">
           <button
@@ -120,7 +120,7 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
         </div>
       </div>
 
-      <div className="flex min-w-[8.5rem] flex-1 flex-col gap-1 overflow-visible sm:flex-initial sm:min-w-[10rem]">
+      <div className="flex w-full min-w-0 flex-col gap-1 overflow-visible sm:w-auto sm:min-w-[10rem]">
         <label className="block text-xs font-medium text-muted">Ordenar por</label>
         <div className="relative overflow-visible">
           <button
@@ -175,24 +175,32 @@ export function GroupFiltersBar({ filters, onChange, sorting, onSortingChange }:
             )}
             {activeDropdown === 'sorting' && (
               <>
-                {(Object.keys(SORT_LABELS) as GroupSorting['sort_by'][]).map(field => (
-                  <button
-                    key={field}
-                    type="button"
-                    onClick={() =>
-                      handleSortingChange(
-                        field,
-                        sorting.sort_by === field && sorting.sort_order === 'desc' ? 'asc' : 'desc'
-                      )
-                    }
-                    className={`flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-accent-50 ${sorting.sort_by === field ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
-                  >
-                    <span>{SORT_LABELS[field]}</span>
-                    {sorting.sort_by === field && (
-                      <span className="text-xs text-muted">{getOrderHint(field, sorting.sort_order)}</span>
-                    )}
-                  </button>
-                ))}
+                {(Object.keys(SORT_LABELS) as GroupSorting['sort_by'][]).map(field => {
+                  const defaultOrderForField = (f: GroupSorting['sort_by']): 'asc' | 'desc' => {
+                    if (f === 'name') return 'asc';
+                    if (f === 'status') return 'desc'; // Ativo → Inativo
+                    return 'desc'; // datas: Recente primeiro
+                  };
+                  const nextOrder =
+                    sorting.sort_by === field
+                      ? sorting.sort_order === 'desc'
+                        ? 'asc'
+                        : 'desc'
+                      : defaultOrderForField(field);
+                  return (
+                    <button
+                      key={field}
+                      type="button"
+                      onClick={() => handleSortingChange(field, nextOrder)}
+                      className={`flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-accent-50 ${sorting.sort_by === field ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
+                    >
+                      <span>{SORT_LABELS[field]}</span>
+                      {sorting.sort_by === field && (
+                        <span className="text-xs text-muted">{getOrderHint(field, sorting.sort_order)}</span>
+                      )}
+                    </button>
+                  );
+                })}
               </>
             )}
           </div>,

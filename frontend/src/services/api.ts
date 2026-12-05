@@ -178,6 +178,18 @@ class ApiService {
           return Promise.reject(timeoutError);
         }
 
+        if (
+          error.code === 'ERR_NETWORK' ||
+          (typeof error.message === 'string' &&
+            (/^network error$/i.test(error.message) || /failed to fetch/i.test(error.message)))
+        ) {
+          const networkError = new Error(
+            'Sem conexão com a internet. Verifique a rede e tente novamente.'
+          ) as Error & { code?: string };
+          networkError.code = 'ERR_NETWORK';
+          return Promise.reject(networkError);
+        }
+
         return Promise.reject(error);
       }
     );
@@ -1079,6 +1091,8 @@ class ApiService {
     search?: string;
     congregation_id?: string;
     status?: string;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
   }): Promise<Blob> {
     const response = await this.api.post('/export/groups/list', {
       filters: filters ?? {},
@@ -1343,6 +1357,7 @@ export function formatApiError(err: unknown): string {
     code?: string;
     details?: string | string[];
     message?: string;
+    response?: { status?: number };
   };
   const message = axiosLike.message || '';
   if (
@@ -1350,6 +1365,14 @@ export function formatApiError(err: unknown): string {
     /timeout of \d+ms exceeded/i.test(message)
   ) {
     return 'A consulta demorou mais que o esperado. Tente novamente.';
+  }
+
+  if (
+    axiosLike.code === 'ERR_NETWORK' ||
+    /^network error$/i.test(message) ||
+    /failed to fetch/i.test(message)
+  ) {
+    return 'Sem conexão com a internet. Verifique a rede e tente novamente.';
   }
 
   const details = axiosLike.details;

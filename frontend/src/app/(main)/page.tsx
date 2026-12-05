@@ -286,7 +286,7 @@ export default function HomePage() {
                   loading={loading}
                   viewMode={viewMode}
                   selectedCongregationId={selectedCongregationId}
-                  totalMembers={reportsData.summary.totalMembers}
+                  totalMembers={reportsData.summary.activeMembers ?? reportsData.summary.totalMembers}
                 />
 
                 <div className="border-t border-primary/10" />
