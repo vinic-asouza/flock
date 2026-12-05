@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -112,6 +112,7 @@ export function ChurchManagement() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const cnpjRef = useRef('');
   
   const [formData, setFormData] = useState<ChurchFormData>({
     name: '',
@@ -136,9 +137,43 @@ export function ChurchManagement() {
       email_church: church.email_church || '',
       phone_church: church.phone_church || ''
     };
+    cnpjRef.current = data.cnpj.replace(/\D/g, '');
     setFormData(data);
     setChurchBaseline(data);
   };
+
+  const applyCnpjFieldError = useCallback((raw: string) => {
+    const cleanedCNPJ = raw.replace(/\D/g, '');
+    if (!cleanedCNPJ) {
+      setFieldErrors((prev) => {
+        if (!prev.cnpj) return prev;
+        const next = { ...prev };
+        delete next.cnpj;
+        return next;
+      });
+      return;
+    }
+    if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ inválido. Verifique os dígitos verificadores.',
+      }));
+      return;
+    }
+    if (cleanedCNPJ.length !== 14) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ deve ter 14 dígitos.',
+      }));
+      return;
+    }
+    setFieldErrors((prev) => {
+      if (!prev.cnpj) return prev;
+      const next = { ...prev };
+      delete next.cnpj;
+      return next;
+    });
+  }, []);
 
   // Hidratar do auth (já veio de /refresh/check). Fetch só se ainda não houver user.
   useEffect(() => {
@@ -255,6 +290,7 @@ export function ChurchManagement() {
   const handleCNPJChange = (value: string) => {
     const cleaned = value.replace(/\D/g, '');
     if (cleaned.length <= 14) {
+      cnpjRef.current = cleaned;
       setFormData(prev => ({
         ...prev,
         cnpj: cleaned
@@ -267,6 +303,15 @@ export function ChurchManagement() {
       });
       if (error) setError(null);
     }
+  };
+
+  const handleCnpjBlur = (value: string) => {
+    const cleaned = value.replace(/\D/g, '') || cnpjRef.current;
+    cnpjRef.current = cleaned;
+    if (cleaned !== formData.cnpj) {
+      setFormData((prev) => ({ ...prev, cnpj: cleaned }));
+    }
+    applyCnpjFieldError(cleaned);
   };
 
   const handlePhoneChange = (field: 'phone_church', value: string) => {
@@ -508,18 +553,7 @@ export function ChurchManagement() {
                   placeholder="00.000.000/0000-00"
                   maxLength={18}
                   error={fieldErrors.cnpj}
-                  onBlur={() => {
-                    if (formData.cnpj) {
-                      const cleanedCNPJ = formData.cnpj.replace(/\D/g, '');
-                      if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
-                        const message = 'CNPJ inválido. Verifique os dígitos verificadores.';
-                        setFieldErrors((prev) => ({ ...prev, cnpj: message }));
-                      } else if (cleanedCNPJ.length > 0 && cleanedCNPJ.length !== 14) {
-                        const message = 'CNPJ deve ter 14 dígitos.';
-                        setFieldErrors((prev) => ({ ...prev, cnpj: message }));
-                      }
-                    }
-                  }}
+                  onBlur={(e) => handleCnpjBlur(e.target.value)}
                 />
               </div>
 
