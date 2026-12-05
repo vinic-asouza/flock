@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { MemberForm } from './MemberForm';
 import { LoaderCircle } from 'lucide-react';
@@ -101,6 +102,8 @@ export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMe
       
       // Buscar os dados atualizados do membro para garantir que temos todos os dados
       const updatedMember = await apiService.getMember(memberId);
+      toast.success('Membro atualizado com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       
       // Passar os dados do membro atualizado com a estrutura completa
       onSuccess(updatedMember);

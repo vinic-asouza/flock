@@ -39,11 +39,16 @@ const TAB_ITEMS = [{ id: 'membros', label: 'Membros', panelId: 'membros-panel' }
 interface CongregationDetailViewProps {
   congregation: Congregation;
   readOnly?: boolean;
+  /** Incrementado pelo pai quando memberUpdated dispara (recarrega lista) */
+  membersRefreshKey?: number;
+  onMembersChanged?: () => void;
 }
 
 export function CongregationDetailView({
   congregation,
   readOnly = false,
+  membersRefreshKey = 0,
+  onMembersChanged,
 }: CongregationDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(CONGREGATION_TABS, 'membros');
 
@@ -108,7 +113,7 @@ export function CongregationDetailView({
 
   useEffect(() => {
     loadMembers();
-  }, [loadMembers]);
+  }, [loadMembers, membersRefreshKey]);
 
   const activeMembersCount = congregation.activeMembersCount ?? pagination?.total ?? 0;
   const totalMembers = pagination?.total ?? activeMembersCount;
@@ -342,7 +347,9 @@ export function CongregationDetailView({
                 : prev
             );
             setMemberToDelete(null);
-            toast.success('Membro excluído com sucesso');
+            toast.success('Membro removido da congregação');
+            onMembersChanged?.();
+            window.dispatchEvent(new CustomEvent('memberUpdated'));
             void loadMembers();
           }}
         />

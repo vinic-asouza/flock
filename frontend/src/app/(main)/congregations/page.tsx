@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Plus } from 'lucide-react';
@@ -20,11 +20,12 @@ const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igre
 const CREATE_DISABLED_TOOLTIP =
   'Seu usuário não tem permissão para criar congregações.';
 
-export default function CongregationsPage() {
+function CongregationsPageContent() {
   const { canEdit, canCreateCongregations } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [exporting, setExporting] = useState(false);
   const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('list', {
     storageKey: 'flock_congregation_view_mode',
@@ -39,7 +40,37 @@ export default function CongregationsPage() {
   const [selectedCongregationMembersCount, setSelectedCongregationMembersCount] = useState<number>(0);
   const [selectedCongregationIsPrimary, setSelectedCongregationIsPrimary] = useState<boolean>(false);
 
+  // Sincronizar busca com a URL (preservar ao voltar do detalhe)
+  useEffect(() => {
+    const fromUrl = searchParams.get('search') || '';
+    setSearch((prev) => (prev === fromUrl ? prev : fromUrl));
+  }, [searchParams]);
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearch(value);
+      const params = new URLSearchParams(searchParams.toString());
+      const trimmed = value.trim();
+      if (trimmed) {
+        params.set('search', trimmed);
+      } else {
+        params.delete('search');
+      }
+      const qs = params.toString();
+      router.replace(qs ? `/congregations?${qs}` : '/congregations', { scroll: false });
+    },
+    [router, searchParams]
+  );
+
   const handleViewCongregation = (id: string) => {
+    const trimmed = search.trim();
+    if (typeof window !== 'undefined') {
+      if (trimmed) {
+        sessionStorage.setItem('flock_congregation_search', trimmed);
+      } else {
+        sessionStorage.removeItem('flock_congregation_search');
+      }
+    }
     router.push(`/congregations/${id}`);
   };
 
@@ -121,7 +152,7 @@ export default function CongregationsPage() {
       <div className="w-full min-w-0">
         <MemberSearchInput
           value={search}
-          onChange={setSearch}
+          onChange={handleSearchChange}
           isLoading={false}
           placeholder="Busque por nome da congregação"
         />
@@ -165,5 +196,13 @@ export default function CongregationsPage() {
         onSuccess={handleDeleteSuccess}
       />
     </div>
+  );
+}
+
+export default function CongregationsPage() {
+  return (
+    <Suspense fallback={<div className="py-8 text-sm text-muted">Carregando…</div>}>
+      <CongregationsPageContent />
+    </Suspense>
   );
 }

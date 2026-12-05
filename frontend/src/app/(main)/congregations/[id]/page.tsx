@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Download, Loader2, Pencil, Trash2 } from 'lucide-react';
@@ -18,6 +18,13 @@ import { getCongregationDisplayName } from '@/utils/congregation';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
+function buildCongregationsBackHref(): string {
+  if (typeof window === 'undefined') return '/congregations';
+  const stored = sessionStorage.getItem('flock_congregation_search')?.trim();
+  if (!stored) return '/congregations';
+  return `/congregations?search=${encodeURIComponent(stored)}`;
+}
+
 function CongregationDetailContent() {
   const { canEdit } = useAuth();
   const readOnly = canEdit === false;
@@ -31,6 +38,9 @@ function CongregationDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [membersRefreshKey, setMembersRefreshKey] = useState(0);
+
+  const backHref = useMemo(() => buildCongregationsBackHref(), []);
 
   const loadCongregation = useCallback(async () => {
     if (!congregationId) return;
@@ -52,11 +62,21 @@ function CongregationDetailContent() {
     loadCongregation();
   }, [loadCongregation]);
 
+  // Padrão DEV-231 item 9: atualizar contadores/chip sem F5
+  useEffect(() => {
+    const handleMemberUpdate = () => {
+      void loadCongregation();
+      setMembersRefreshKey((k) => k + 1);
+    };
+    window.addEventListener('memberUpdated', handleMemberUpdate);
+    return () => window.removeEventListener('memberUpdated', handleMemberUpdate);
+  }, [loadCongregation]);
+
   if (!loading && (notFound || !congregation)) {
     return (
       <div className="space-y-4">
         <EntityDetailPageHeader
-          backHref="/congregations"
+          backHref={backHref}
           backLabel="Voltar às congregações"
           title="Congregação"
         />
@@ -66,11 +86,12 @@ function CongregationDetailContent() {
   }
 
   const canExportMembers = (congregation?.activeMembersCount ?? 0) > 0;
+  const deleteDisabled = readOnly || Boolean(congregation?.is_primary);
 
   return (
     <div className="space-y-4">
       <EntityDetailPageHeader
-        backHref="/congregations"
+        backHref={backHref}
         backLabel="Voltar às congregações"
         title={congregation ? getCongregationDisplayName(congregation) : 'Congregação'}
         badge={
@@ -88,16 +109,21 @@ function CongregationDetailContent() {
         actions={
           congregation ? (
             <>
-              <Button
-                variant="secondary"
-                className="min-h-11"
-                onClick={() => setExportOpen(true)}
-                disabled={!canExportMembers}
-                title={canExportMembers ? undefined : 'Não há membros ativos para exportar'}
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Exportar lista
-              </Button>
+              <div className="flex flex-col items-stretch gap-1 sm:items-end">
+                <Button
+                  variant="secondary"
+                  className="min-h-11"
+                  onClick={() => setExportOpen(true)}
+                  disabled={!canExportMembers}
+                  title={canExportMembers ? undefined : 'Não há membros ativos para exportar'}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Exportar lista
+                </Button>
+                {!canExportMembers ? (
+                  <p className="text-xs text-muted">Não há membros ativos para exportar.</p>
+                ) : null}
+              </div>
               <Button
                 variant="secondary"
                 className="min-h-11"
@@ -110,8 +136,12 @@ function CongregationDetailContent() {
               </Button>
               <Button
                 variant="ghost"
-                className="min-h-11 text-red-600 hover:text-red-700"
-                disabled={readOnly || congregation.is_primary}
+                className={
+                  deleteDisabled
+                    ? 'min-h-11 text-muted hover:text-muted'
+                    : 'min-h-11 text-red-600 hover:text-red-700'
+                }
+                disabled={deleteDisabled}
                 title={
                   congregation.is_primary
                     ? 'A congregação principal não pode ser excluída'
@@ -135,7 +165,14 @@ function CongregationDetailContent() {
           Carregando…
         </div>
       ) : (
-        <CongregationDetailView congregation={congregation} readOnly={readOnly} />
+        <CongregationDetailView
+          congregation={congregation}
+          readOnly={readOnly}
+          membersRefreshKey={membersRefreshKey}
+          onMembersChanged={() => {
+            window.dispatchEvent(new CustomEvent('memberUpdated'));
+          }}
+        />
       )}
 
       {congregation ? (
@@ -159,7 +196,7 @@ function CongregationDetailContent() {
             isPrimary={congregation.is_primary}
             onSuccess={() => {
               setDeleteOpen(false);
-              router.push('/congregations');
+              router.push(backHref);
             }}
           />
 

@@ -71,7 +71,11 @@ export function ExportMemberFieldsModal({
     try {
       setExporting(true);
       setExportError(null);
-      await onExport(selectedFields);
+      // Ordem das colunas do PDF = ordem do modal (catálogo), não a ordem de clique
+      const orderedFields = FIELD_OPTIONS.map((f) => f.id).filter((id) =>
+        selectedFields.includes(id)
+      );
+      await onExport(orderedFields);
       resetFields();
       onClose();
     } catch (err) {
@@ -107,7 +111,7 @@ export function ExportMemberFieldsModal({
           </Button>
           <Button
             onClick={handleExport}
-            disabled={exporting || selectedFields.length === 0}
+            disabled={exporting}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
           >
             {exporting ? (
@@ -129,6 +133,14 @@ export function ExportMemberFieldsModal({
         {exportError && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="break-words text-sm text-red-700">{exportError}</p>
+          </div>
+        )}
+
+        {selectedFields.length === 0 && !exportError && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="break-words text-sm text-amber-800">
+              Selecione pelo menos um campo para exportar.
+            </p>
           </div>
         )}
 

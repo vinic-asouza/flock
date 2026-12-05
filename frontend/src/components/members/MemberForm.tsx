@@ -13,7 +13,7 @@ import { useProfessions } from '@/hooks/useProfessions';
 import { apiService } from '@/services/api';
 import { Group } from '@/types';
 import { fetchCEPData, validateDateFormat } from '@/utils/validations';
-import { formatDateToISO, formatPhone, maskPhoneInput } from '@/utils';
+import { formatDateToISO, formatPhone, maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
 import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasMemberContact } from './memberFormSchema';
 
@@ -448,8 +448,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>, field: 'phone' | 'whatsapp') => {
     const formatted = maskPhoneInput(e.target.value);
-    if (field === 'phone') { setPhoneDisplay(formatted); setValue('phone', e.target.value.replace(/\D/g, '').slice(0, 11)); }
-    else { setWhatsappDisplay(formatted); setValue('whatsapp', e.target.value.replace(/\D/g, '').slice(0, 11)); }
+    const digits = normalizeBrazilPhoneDigits(e.target.value);
+    if (field === 'phone') { setPhoneDisplay(formatted); setValue('phone', digits, { shouldValidate: true }); }
+    else { setWhatsappDisplay(formatted); setValue('whatsapp', digits, { shouldValidate: true }); }
   };
 
   const handleCEPChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

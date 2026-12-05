@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { MemberForm } from './MemberForm';
 import apiService from '@/services/api';
@@ -23,6 +24,8 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
       // ✅ TRANSAÇÃO: Backend agora processa membro + grupos atomicamente
       // Enviar dados completos incluindo grupos
       const response = await apiService.createMember(data);
+      toast.success('Membro criado com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       
       // Passar os dados do membro criado (incluindo o ID retornado pela API)
       onSuccess(response);

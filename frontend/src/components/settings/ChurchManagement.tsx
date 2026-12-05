@@ -259,6 +259,7 @@ export function ChurchManagement() {
       applyChurchToForm(refreshed);
 
       setSuccess('Dados da igreja atualizados com sucesso!');
+      toast.success('Dados da igreja atualizados com sucesso!');
       setIsEditing(false);
       
     } catch (error: unknown) {
