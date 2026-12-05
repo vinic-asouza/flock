@@ -309,6 +309,21 @@ export const login = async (req: Request<{}, {}, { email: string; password: stri
 
     const memberships = await listChurchMembershipsForUser(authData.user.id);
     if (memberships.length === 0) {
+      // Distinguir usuário desativado (church_users.status=disabled) de sem vínculo
+      const { data: disabledRows } = await supabaseAdmin
+        .from('church_users')
+        .select('id')
+        .eq('user_id', authData.user.id)
+        .eq('status', 'disabled')
+        .limit(1);
+
+      if (disabledRows && disabledRows.length > 0) {
+        return res.status(403).json({
+          error: 'Conta desativada',
+          details: 'Sua conta foi desativada. Contate o administrador da igreja.',
+        });
+      }
+
       return res.status(404).json({
         error: 'Igreja não encontrada',
         details: 'Usuário não está vinculado a nenhuma igreja.',

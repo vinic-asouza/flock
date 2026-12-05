@@ -3,7 +3,7 @@ import { logError } from './logger';
 import { AuthRequest } from '../types';
 
 interface AuditLogData {
-  entity: 'member' | 'congregation' | 'integration_member' | 'public_registration_link' | 'public_integration_link' | 'group' | 'member_group' | 'calendar_item' | 'account' | 'church';
+  entity: 'member' | 'congregation' | 'integration_member' | 'public_registration_link' | 'public_integration_link' | 'group' | 'member_group' | 'calendar_item' | 'account' | 'church' | 'church_user';
   entityId: string | null;
   action: 'create' | 'update' | 'delete' | 'convert' | 'import' | 'export' | 'deactivate';
   changesBefore?: any;

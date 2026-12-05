@@ -5,6 +5,7 @@ import { ChurchUserRole } from '../types';
 import { sendEmail } from '../services/emailService';
 import { getChurchUserInvitationTemplate } from '../templates/emailTemplates';
 import { logError } from '../utils/logger';
+import { logAudit } from '../utils/auditLogger';
 import {
   parseCongregationScopeForRole,
   syncChurchUserCongregationScope,
@@ -79,6 +80,29 @@ export const listChurchUsers = async (req: AuthRequest, res: Response) => {
     }
 
     const typedRows = (rows || []) as ChurchUserRow[];
+    const listedUserIds = new Set(typedRows.map((r) => r.user_id));
+
+    // Owner legado: churches.user_id sem linha em church_users (F1 / BR-ONB-005)
+    const { data: churchRow } = await supabase
+      .from('churches')
+      .select('id, user_id, created_at')
+      .eq('id', churchId)
+      .maybeSingle();
+
+    const ownerUserId = churchRow?.user_id as string | undefined;
+    const ownerMissingFromList = Boolean(ownerUserId && !listedUserIds.has(ownerUserId));
+
+    if (ownerMissingFromList && ownerUserId) {
+      typedRows.unshift({
+        id: `owner:${ownerUserId}`,
+        user_id: ownerUserId,
+        role: 'owner',
+        status: 'active',
+        created_at: churchRow?.created_at || new Date().toISOString(),
+        access_all_congregations: true,
+      });
+    }
+
     const userIds = [...new Set(typedRows.map((r) => r.user_id))];
     const emails: Record<string, string> = {};
 
@@ -89,7 +113,9 @@ export const listChurchUsers = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    const scopeMap = await loadScopeMap(typedRows.map((r) => r.id));
+    const scopeMap = await loadScopeMap(
+      typedRows.filter((r) => !r.id.startsWith('owner:')).map((r) => r.id)
+    );
 
     const list = typedRows.map((r) => {
       const isFullRole = r.role === 'owner' || r.role === 'admin';
@@ -104,6 +130,7 @@ export const listChurchUsers = async (req: AuthRequest, res: Response) => {
         roleLabel: ROLE_LABELS[r.role as ChurchUserRole],
         accessAllCongregations,
         congregationIds,
+        isLegacyOwner: r.id.startsWith('owner:'),
       };
     });
 
@@ -249,6 +276,26 @@ export const createChurchUser = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // BR-CFG-010: owner legado (churches.user_id) sem church_users
+    const { data: ownedChurch } = await supabase
+      .from('churches')
+      .select('id')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (ownedChurch) {
+      if (ownedChurch.id === churchId) {
+        return res.status(400).json({
+          error: 'Usuário já faz parte desta igreja',
+          details: 'Este e-mail já é o dono desta igreja'
+        });
+      }
+      return res.status(400).json({
+        error: 'Email já em uso em outra igreja',
+        details: 'Cada usuário pode pertencer apenas a uma igreja'
+      });
+    }
+
     const { data: inserted, error: insertError } = await supabase
       .from('church_users')
       .insert({
@@ -306,6 +353,19 @@ export const createChurchUser = async (req: AuthRequest, res: Response) => {
     } catch (emailErr) {
       logError('Erro ao enviar email de convite (não bloqueante):', emailErr);
     }
+
+    await logAudit(req, {
+      entity: 'church_user',
+      entityId: inserted.id,
+      action: 'create',
+      changesAfter: {
+        email: normalizedEmail,
+        role,
+        status: 'active',
+        access_all_congregations: scope.accessAllCongregations,
+        congregationIds: scope.congregationIds,
+      },
+    });
 
     return res.status(201).json({
       message: 'Usuário adicionado com sucesso',
@@ -472,14 +532,32 @@ export const updateChurchUser = async (req: AuthRequest, res: Response) => {
       Boolean(updated.access_all_congregations) ||
       (parsedScope?.ok ? parsedScope.accessAllCongregations : false);
 
+    const responseData = {
+      ...updated,
+      roleLabel: ROLE_LABELS[updated.role as ChurchUserRole],
+      accessAllCongregations: accessAll,
+      congregationIds: accessAll ? [] : (scopeMap[id]?.congregationIds ?? []),
+    };
+
+    await logAudit(req, {
+      entity: 'church_user',
+      entityId: id,
+      action: 'update',
+      changesBefore: {
+        role: current.role,
+        access_all_congregations: current.access_all_congregations,
+      },
+      changesAfter: {
+        role: updated.role,
+        status: updated.status,
+        access_all_congregations: accessAll,
+        congregationIds: responseData.congregationIds,
+      },
+    });
+
     return res.json({
       message: 'Usuário atualizado',
-      data: {
-        ...updated,
-        roleLabel: ROLE_LABELS[updated.role as ChurchUserRole],
-        accessAllCongregations: accessAll,
-        congregationIds: accessAll ? [] : (scopeMap[id]?.congregationIds ?? []),
-      }
+      data: responseData
     });
   } catch (err) {
     logError('Erro em updateChurchUser:', err);
@@ -501,7 +579,7 @@ export const deleteChurchUser = async (req: AuthRequest, res: Response) => {
 
     const { data: current } = await supabase
       .from('church_users')
-      .select('id, church_id, role')
+      .select('id, church_id, role, user_id, status')
       .eq('id', id)
       .eq('church_id', churchId)
       .single();
@@ -533,6 +611,17 @@ export const deleteChurchUser = async (req: AuthRequest, res: Response) => {
         details: error.message
       });
     }
+
+    await logAudit(req, {
+      entity: 'church_user',
+      entityId: id,
+      action: 'delete',
+      changesBefore: {
+        user_id: current.user_id,
+        role: current.role,
+        status: current.status,
+      },
+    });
 
     return res.json({ message: 'Usuário removido da igreja' });
   } catch (err) {
