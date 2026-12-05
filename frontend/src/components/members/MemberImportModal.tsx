@@ -26,6 +26,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
   const [congregations, setCongregations] = useState<Congregation[]>([]);
   const [selectedCongregationId, setSelectedCongregationId] = useState<string>('');
   const [loadingCongregations, setLoadingCongregations] = useState(false);
+  const [fileSelectError, setFileSelectError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const {
     validating,
@@ -60,10 +62,17 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
+    setFileSelectError(null);
+    setUploadError(null);
     if (selectedFile) {
-      // Validar se é CSV
       if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
-        alert('Por favor, selecione um arquivo CSV');
+        setFileSelectError('Por favor, selecione um arquivo CSV');
+        return;
+      }
+      const maxBytes = 10 * 1024 * 1024;
+      if (selectedFile.size > maxBytes) {
+        setFileSelectError('O arquivo excede o limite de 10MB. Selecione um arquivo menor.');
+        setFile(null);
         return;
       }
       setFile(selectedFile);
@@ -71,7 +80,11 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
   };
 
   const handleValidate = async () => {
-    if (!file) return;
+    setUploadError(null);
+    if (!file) {
+      setUploadError('Por favor, selecione um arquivo CSV');
+      return;
+    }
 
     try {
       await validateImport(file, selectedCongregationId);
@@ -101,6 +114,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
     
     setStep('upload');
     setFile(null);
+    setFileSelectError(null);
+    setUploadError(null);
     setCommunicationConsent(false);
     reset();
     onClose();
@@ -166,6 +181,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                       <li>Abra o arquivo no Excel, Google Sheets ou editor de planilhas e preencha os dados dos membros (pode apagar a linha de exemplo)</li>
                       <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">falecido</code>)</li>
                       <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
+                      <li className="break-words">Datas no formato brasileiro <strong>D/M/AAAA</strong> ou <strong>DD/MM/AAAA</strong> (ex.: <code className="bg-accent-100 px-1 rounded text-xs">5/3/1990</code> ou <code className="bg-accent-100 px-1 rounded text-xs">05/03/1990</code>). Datas impossíveis são rejeitadas.</li>
                       <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade, Status e Congregação de um CSV exportado são ignorados (a congregação é a selecionada acima).</li>
                       <li>Salve/exporte como CSV (valores separados por vírgula) e faça upload neste modal</li>
                     </ol>
@@ -235,13 +251,13 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               </div>
             </div>
 
-            {error && (
+            {(uploadError || fileSelectError || error) && (
               <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
                   <div>
                     <p className="text-sm font-medium text-red-800">Erro</p>
-                    <p className="text-sm text-red-600 mt-1">{error}</p>
+                    <p className="text-sm text-red-600 mt-1">{uploadError || fileSelectError || error}</p>
                   </div>
                 </div>
               </div>
@@ -253,7 +269,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               </Button>
               <Button
                 onClick={handleValidate}
-                disabled={!file || !selectedCongregationId || validating || loadingCongregations}
+                disabled={!selectedCongregationId || validating || loadingCongregations}
                 className="min-h-11 w-full sm:w-auto"
               >
                 {validating ? (
@@ -296,6 +312,25 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                         </p>
                       </div>
                     )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {validationResult?.limitExceeded && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="text-amber-700 flex-shrink-0 mt-0.5" size={20} />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-amber-900">Limite de membros atingido</p>
+                    <p className="text-sm text-amber-800 mt-1">
+                      {validationResult.limitMessage ||
+                        'Não há vagas disponíveis no plano atual.'}
+                      {typeof validationResult.currentCount === 'number' &&
+                        typeof validationResult.limit === 'number' && (
+                          <> ({validationResult.currentCount}/{validationResult.limit})</>
+                        )}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -385,6 +420,25 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               </div>
             )}
 
+            {(validationResult.warnings?.length ?? 0) > 0 && (
+              <div>
+                <h4 className="text-sm font-medium text-foreground mb-2">Avisos:</h4>
+                <div className="max-h-60 overflow-y-auto border border-yellow-200 rounded-lg bg-yellow-50">
+                  {validationResult.warnings?.map((warning, index) => (
+                    <div
+                      key={index}
+                      className="p-2 border-b border-yellow-200 last:border-b-0 text-sm text-yellow-800 flex items-start gap-2"
+                    >
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-yellow-100 text-yellow-800 font-medium text-xs w-16 justify-center shrink-0">
+                        {warning.row}
+                      </span>
+                      <span>{warning.messages.join(' ')}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Erros */}
             {validationResult.errors.length > 0 && (
               <div>
@@ -444,7 +498,9 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                           Importando...
                         </>
                       ) : (
-                        `Importar ${validationResult.validRows} Membros`
+                        validationResult.validRows === 1
+                          ? 'Importar 1 membro'
+                          : `Importar ${validationResult.validRows} membros`
                       )}
                     </Button>
                   )}
@@ -467,13 +523,15 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
         {step === 'result' && importResult && (
           <div className="space-y-6">
             <div className="text-center">
-              {importResult.success ? (
-                <CheckCircle className="mx-auto text-green-600 mb-4" size={48} />
-              ) : (
+              {importResult.errorRows > 0 || importResult.skippedRows > 0 ? (
                 <AlertCircle className="mx-auto text-yellow-600 mb-4" size={48} />
+              ) : (
+                <CheckCircle className="mx-auto text-green-600 mb-4" size={48} />
               )}
               <h3 className="text-lg font-medium text-foreground mb-3">
-                {importResult.success ? 'Importação Concluída!' : 'Importação Parcial'}
+                {importResult.errorRows > 0 || importResult.skippedRows > 0
+                  ? 'Importação Parcial'
+                  : 'Importação Concluída!'}
               </h3>
             </div>
 

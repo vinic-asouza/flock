@@ -86,17 +86,14 @@ export interface MemberLimitCheck {
 }
 
 /**
- * Verifica se a igreja pode adicionar mais membros baseado no plano
- * @param churchId ID da igreja
- * @param quantityToAdd Quantidade de membros que se deseja adicionar (padrão: 1)
- * @returns Informações sobre o limite e se pode adicionar
+ * Checagem somente leitura do limite (sem e-mail e sem mexer no cache de avisos).
+ * Use em fluxos de preview/validação (ex.: validateImport).
  */
-export async function checkMemberLimit(
+export async function getMemberLimitStatus(
   churchId: string,
   quantityToAdd: number = 1
 ): Promise<MemberLimitCheck> {
   try {
-    // Buscar dados da igreja (plano e status de assinatura)
     const { data: church, error: churchError } = await supabase
       .from('churches')
       .select('id, plan_type, subscription_status')
@@ -117,7 +114,6 @@ export async function checkMemberLimit(
     const planType = church.plan_type;
     const subscriptionStatus = church.subscription_status;
 
-    // Se não tem plano, permitir sem limite
     if (!planType) {
       return {
         canAdd: true,
@@ -130,16 +126,12 @@ export async function checkMemberLimit(
       };
     }
 
-    // SL05: assinatura "com direito" inclui active e trialing; past_due entra em grace period
     const hasActiveSubscription =
       subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
 
-    // SL05: past_due = grace period — mantém limites do plano mas bloqueia adição de novos membros
     const isPastDue = subscriptionStatus === 'past_due';
-
     const limit = PLAN_LIMITS[planType] ?? Infinity;
 
-    // Se o limite é infinito (plano não definido), permitir sempre
     if (limit === Infinity) {
       return {
         canAdd: true,
@@ -152,7 +144,6 @@ export async function checkMemberLimit(
       };
     }
 
-    // Contar membros ativos da igreja
     const { count: currentCount, error: countError } = await supabase
       .from('members')
       .select('*', { count: 'exact', head: true })
@@ -175,13 +166,9 @@ export async function checkMemberLimit(
 
     const totalCount = currentCount || 0;
     const remaining = Math.max(0, limit - totalCount);
-
-    // SL05: past_due = grace period — bloqueia adição independente de limite numérico
     const blockedByPastDue = isPastDue && quantityToAdd > 0;
-
     const withinLimit =
       quantityToAdd === 0 ? remaining > 0 : totalCount + quantityToAdd <= limit;
-
     const canAdd = !blockedByPastDue && withinLimit;
 
     let message: string | undefined;
@@ -196,6 +183,43 @@ export async function checkMemberLimit(
         message = `Limite de membros atingido. Você possui ${totalCount} de ${limit} membros permitidos no plano ${planType}. Faça upgrade para adicionar mais membros.`;
       }
     }
+
+    return {
+      canAdd,
+      currentCount: totalCount,
+      limit,
+      remaining,
+      planType,
+      subscriptionStatus,
+      hasActiveSubscription,
+      isPastDue,
+      message,
+    };
+  } catch (error) {
+    console.error('Erro ao verificar limite de membros:', error);
+    return {
+      canAdd: false,
+      currentCount: 0,
+      limit: 0,
+      remaining: 0,
+      hasActiveSubscription: false,
+      message: 'Erro ao verificar limite de membros',
+    };
+  }
+}
+
+/**
+ * Verifica se a igreja pode adicionar mais membros baseado no plano.
+ * Pode enviar e-mail de aviso 80/90/100% (efeito colateral).
+ * Para validação/preview use {@link getMemberLimitStatus}.
+ */
+export async function checkMemberLimit(
+  churchId: string,
+  quantityToAdd: number = 1
+): Promise<MemberLimitCheck> {
+  try {
+    const result = await getMemberLimitStatus(churchId, quantityToAdd);
+    const { planType, limit, currentCount: totalCount, remaining } = result;
 
     // Verificar e enviar avisos de limite (80%, 90%, 100%)
     // Apenas se tiver plano definido e limite finito
@@ -293,17 +317,7 @@ export async function checkMemberLimit(
       }
     }
 
-    return {
-      canAdd,
-      currentCount: totalCount,
-      limit,
-      remaining,
-      planType,
-      subscriptionStatus,
-      hasActiveSubscription,
-      isPastDue,
-      message,
-    };
+    return result;
   } catch (error) {
     console.error('Erro ao verificar limite de membros:', error);
     return {

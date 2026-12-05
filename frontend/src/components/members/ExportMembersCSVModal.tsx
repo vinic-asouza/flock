@@ -9,6 +9,7 @@ import {
   MEMBER_EXPORT_FIELD_OPTIONS,
   type MemberExportFieldCategory,
 } from './memberExportFields';
+import toast from 'react-hot-toast';
 
 interface ExportMembersCSVModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export function ExportMembersCSVModal({ isOpen, onClose, onExport }: ExportMembe
   const [delimiter, setDelimiter] = useState<string>(',');
   const [includeHeaders, setIncludeHeaders] = useState<boolean>(true);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const handleClose = () => {
     if (!exporting) onClose();
@@ -48,12 +50,15 @@ export function ExportMembersCSVModal({ isOpen, onClose, onExport }: ExportMembe
 
   const handleExport = async () => {
     if (selectedFields.length === 0) {
-      alert('Selecione pelo menos um campo para exportar');
+      const message = 'Selecione pelo menos um campo para exportar.';
+      setExportError(message);
+      toast.error(message);
       return;
     }
 
     try {
       setExporting(true);
+      setExportError(null);
       await onExport(selectedFields, delimiter, includeHeaders);
       onClose();
     } catch {
@@ -88,7 +93,7 @@ export function ExportMembersCSVModal({ isOpen, onClose, onExport }: ExportMembe
           </Button>
           <Button
             onClick={handleExport}
-            disabled={exporting || selectedFields.length === 0}
+            disabled={exporting}
             className="inline-flex items-center justify-center gap-2 min-h-11 w-full sm:w-auto"
           >
             {exporting ? (
@@ -107,6 +112,20 @@ export function ExportMembersCSVModal({ isOpen, onClose, onExport }: ExportMembe
       }
     >
       <div className="p-4 sm:p-6">
+        {exportError && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="break-words text-sm text-red-700">{exportError}</p>
+          </div>
+        )}
+
+        {selectedFields.length === 0 && !exportError && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="break-words text-sm text-amber-800">
+              Selecione pelo menos um campo para exportar.
+            </p>
+          </div>
+        )}
+
         <div className="mb-6 p-4 bg-canvas rounded-lg border border-primary/10 space-y-4">
           <h3 className="text-sm font-semibold text-foreground mb-3">Configurações do CSV</h3>
           

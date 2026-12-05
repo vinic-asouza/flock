@@ -25,12 +25,14 @@ export function MemberList({
   viewMode,
   isViewModeLoaded,
   onExport,
-  onExportCSV
+  onExportCSV,
+  onPageChange,
 }: { 
   onTotalChange?: (total: number) => void; 
   filters: MemberFilters;
   sorting?: { sort_by: string; sort_order: 'asc' | 'desc' };
   canEdit?: boolean;
+  onPageChange?: (page: number) => void;
   onView?: (id: string, name: string) => void;
   onEdit?: (id: string) => void;
   onChangeSituation?: (id: string, name: string, situation?: string, active?: boolean) => void;
@@ -51,16 +53,38 @@ export function MemberList({
     setPage
   } = useMembers();
   const isInitialMount = useRef(true);
+  const filtersKeyRef = useRef(JSON.stringify(filters));
+  const sortingKeyRef = useRef(JSON.stringify(sorting));
 
   // Carregar membros quando filtros, ordenação ou página mudarem (pula o primeiro run: a página já carregou na inicialização)
   useEffect(() => {
     if (!sorting) return;
     if (isInitialMount.current) {
       isInitialMount.current = false;
+      filtersKeyRef.current = JSON.stringify(filters);
+      sortingKeyRef.current = JSON.stringify(sorting);
       return;
     }
+
+    const filtersKey = JSON.stringify(filters);
+    const sortingKey = JSON.stringify(sorting);
+    const filtersOrSortingChanged =
+      filtersKeyRef.current !== filtersKey || sortingKeyRef.current !== sortingKey;
+
+    if (filtersOrSortingChanged) {
+      filtersKeyRef.current = filtersKey;
+      sortingKeyRef.current = sortingKey;
+      if (onPageChange) {
+        onPageChange(1);
+      } else if (currentPage !== 1) {
+        setPage(1);
+      }
+      loadMembers(filters, sorting, 1);
+      return;
+    }
+
     loadMembers(filters, sorting, currentPage);
-  }, [filters, sorting, currentPage, loadMembers]);
+  }, [filters, sorting, currentPage, loadMembers, setPage, onPageChange]);
 
   // Recarregar lista quando necessário
   useEffect(() => {
@@ -98,7 +122,11 @@ export function MemberList({
   };
 
   const handlePageChange = (newPage: number) => {
-    setPage(newPage);
+    if (onPageChange) {
+      onPageChange(newPage);
+    } else {
+      setPage(newPage);
+    }
   };
 
   const handleRefresh = () => {
@@ -137,6 +165,12 @@ export function MemberList({
     );
   }
   
+  const total = pagination?.total ?? 0;
+  const page = pagination?.page ?? currentPage;
+  const limit = pagination?.limit ?? 10;
+  const from = total === 0 ? 0 : (page - 1) * limit + 1;
+  const to = total === 0 ? 0 : Math.min(page * limit, total);
+
   if (!members.length) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
@@ -158,7 +192,9 @@ export function MemberList({
       {/* Seletor de modo de visualização e botão exportar */}
       <div className="flex flex-col gap-2 mb-2 sm:flex-row sm:items-center sm:justify-between min-w-0">
         {typeof pagination?.total === 'number' && (
-          <div className="text-muted text-sm shrink-0">{pagination.total} membros encontrados</div>
+          <div className="text-muted text-sm shrink-0">
+            {total === 0 ? '0 membros encontrados' : `${from}–${to} de ${total}`}
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <button

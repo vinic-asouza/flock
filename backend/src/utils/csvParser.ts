@@ -429,66 +429,74 @@ export function mapColumns(
   });
 }
 
+/** Valida calendário civil (mês 1–12, dia dentro do mês, sem overflow do Date). */
+function isValidCivilDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    return false;
+  }
+  if (month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  const maxDay = new Date(year, month, 0).getDate();
+  if (day > maxDay) {
+    return false;
+  }
+  const reconstructed = new Date(year, month - 1, day);
+  return (
+    reconstructed.getFullYear() === year &&
+    reconstructed.getMonth() === month - 1 &&
+    reconstructed.getDate() === day
+  );
+}
+
+function dateFromCivilParts(year: number, month: number, day: number): Date | null {
+  if (!isValidCivilDate(year, month, day)) {
+    return null;
+  }
+  return new Date(year, month - 1, day);
+}
+
 /**
- * Normaliza uma data de múltiplos formatos para Date
+ * Normaliza uma data de múltiplos formatos para Date (validação estrita; inválidas → null).
+ * Formato brasileiro: d/m/aaaa ou dd/mm/aaaa (1 ou 2 dígitos no dia e no mês).
  */
 export function normalizeDate(dateString: string | undefined | null): Date | null {
   if (!dateString || dateString.trim() === '') return null;
-  
+
   const trimmed = dateString.trim();
-  
-  // Tenta diferentes formatos
-  const ddmmyyyy = /^(\d{2})\/(\d{2})\/(\d{4})$/; // DD/MM/YYYY
-  const ddmmyyyyDash = /^(\d{2})-(\d{2})-(\d{4})$/; // DD-MM-YYYY
+
+  // d/m/aaaa ou dd/mm/aaaa (também com hífen)
+  const dmyFlexible = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/;
   const yyyymmdd = /^(\d{4})-(\d{2})-(\d{2})$/; // YYYY-MM-DD
-  const ddmmyy = /^(\d{2})\/(\d{2})\/(\d{2})$/; // DD/MM/YY
-  
-  let match = trimmed.match(ddmmyyyy);
+  const dmyy = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/; // d/m/yy
+
+  let match = trimmed.match(dmyFlexible);
   if (match) {
     const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
+    const month = parseInt(match[2], 10);
     const year = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    if (!isNaN(date.getTime())) return date;
+    return dateFromCivilParts(year, month, day);
   }
-  
-  match = trimmed.match(ddmmyyyyDash);
-  if (match) {
-    const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
-    const year = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    if (!isNaN(date.getTime())) return date;
-  }
-  
+
   match = trimmed.match(yyyymmdd);
   if (match) {
     const year = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
+    const month = parseInt(match[2], 10);
     const day = parseInt(match[3], 10);
-    const date = new Date(year, month, day);
-    if (!isNaN(date.getTime())) return date;
+    return dateFromCivilParts(year, month, day);
   }
-  
-  match = trimmed.match(ddmmyy);
+
+  match = trimmed.match(dmyy);
   if (match) {
     const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
+    const month = parseInt(match[2], 10);
     let year = parseInt(match[3], 10);
-    // Se ano tem 2 dígitos, assume 1900-2099
     if (year < 100) {
       year += year < 50 ? 2000 : 1900;
     }
-    const date = new Date(year, month, day);
-    if (!isNaN(date.getTime())) return date;
+    return dateFromCivilParts(year, month, day);
   }
-  
-  // Tenta parse direto
-  const parsed = new Date(trimmed);
-  if (!isNaN(parsed.getTime())) {
-    return parsed;
-  }
-  
+
   return null;
 }
 

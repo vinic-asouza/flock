@@ -19,13 +19,14 @@ export const memberSchema = z.object({
     }),
   birth: z.string()
     .min(1, 'Data de nascimento é obrigatória')
+    .refine((val) => validateDateFormat(val), {
+      message: 'Data inválida. Use DD/MM/YYYY',
+    })
     .refine((val) => {
-      if (!val) return false;
-      if (!validateDateFormat(val)) return false;
       const date = formatDateToISO(val);
       if (!date) return false;
       return new Date(date) <= new Date();
-    }, { message: 'Data de nascimento deve estar no formato DD/MM/YYYY (ex: 05/01/2001)' }),
+    }, { message: 'Data de nascimento não pode ser no futuro.' }),
   gender: z.enum(['Masculino', 'Feminino'], {
     errorMap: () => ({ message: 'Selecione o gênero' }),
   }).or(z.literal('')),
@@ -101,6 +102,13 @@ export const memberSchema = z.object({
 }).superRefine((data, ctx) => {
   if (data.gender !== 'Masculino' && data.gender !== 'Feminino') {
     ctx.addIssue({ code: 'custom', path: ['gender'], message: 'Selecione o gênero' });
+  }
+  if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['occupation_other'],
+      message: 'Por favor, especifique a profissão',
+    });
   }
 });
 
