@@ -88,6 +88,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
       setStep('importing');
       await importMembers(file, selectedCongregationId, true, communicationConsent);
       setStep('result');
+      // Atualiza quota enquanto o modal ainda está aberto
+      onSuccess();
     } catch {
       // O erro já foi definido pelo hook
       setStep('validation'); // Voltar para validação em caso de erro

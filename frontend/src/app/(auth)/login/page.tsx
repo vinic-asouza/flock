@@ -34,6 +34,7 @@ function LoginPageComponent() {
   // ACHADO 05: removidas variáveis de módulo globais — estado apenas via useState
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const { login, isOperationLoading, user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -44,6 +45,11 @@ function LoginPageComponent() {
     if (message === 'email_confirm_required') {
       setError('Confirme seu email para continuar');
       setErrorDetails('Enviamos um link de confirmação para seu email. Por favor, confirme seu email antes de fazer login.');
+      setSuccessMessage(null);
+    } else if (message === 'password_reset') {
+      setSuccessMessage('Senha redefinida com sucesso! Faça login com a nova senha.');
+      setError(null);
+      setErrorDetails(null);
     }
   }, [message]);
 
@@ -151,6 +157,12 @@ function LoginPageComponent() {
       </div>
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {successMessage && (
+          <Alert
+            variant="success"
+            message={successMessage}
+          />
+        )}
         {error && (
           <Alert
             variant="error"

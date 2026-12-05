@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-primary">Email Enviado!</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">Email enviado!</h1>
           <p className="mt-2 text-muted">
             Verifique sua caixa de entrada para instruções de recuperação de senha.
           </p>

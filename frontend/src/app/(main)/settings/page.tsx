@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Church, Shield, FileText, CreditCard, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Alert } from '@/components/ui/Alert';
 import { ChurchManagement } from '@/components/settings/ChurchManagement';
 import { AccountManagement } from '@/components/settings/AccountManagement';
 import AuditLogs from '@/components/settings/AuditLogs';
@@ -20,6 +21,7 @@ function SettingsPageContent() {
     const tabFromUrl = searchParams.get('tab');
     const { currentRole } = useAuth();
     const [activeSection, setActiveSection] = useState(DEFAULT_TAB);
+    const [tabAccessMessage, setTabAccessMessage] = useState<string | null>(null);
 
     const canSeeUsers = currentRole === 'admin' || currentRole === 'owner';
     const canSeeLogs = currentRole === 'admin' || currentRole === 'owner';
@@ -52,6 +54,7 @@ function SettingsPageContent() {
         if (tabFromUrl && !settingsSections.some((s) => s.id === tabFromUrl)) {
             const fallback = resolveFallbackTab();
             setActiveSection(fallback);
+            setTabAccessMessage('Aba não disponível ou sem permissão para acessá-la.');
             router.replace(`/settings?tab=${fallback}`, { scroll: false });
             toast.error('Aba não disponível ou sem permissão para acessá-la.');
             return;
@@ -63,6 +66,7 @@ function SettingsPageContent() {
     }, [tabFromUrl, settingsSections, router, resolveFallbackTab, activeSection]);
 
     const handleSectionChange = (sectionId: string) => {
+        setTabAccessMessage(null);
         setActiveSection(sectionId);
         router.replace(`/settings?tab=${sectionId}`, { scroll: false });
     };
@@ -95,6 +99,14 @@ function SettingsPageContent() {
                     })}
                 </div>
             </nav>
+
+            {tabAccessMessage && (
+                <Alert
+                    variant="warning"
+                    message={tabAccessMessage}
+                    onClose={() => setTabAccessMessage(null)}
+                />
+            )}
 
              <div>
                  {activeSection === 'church' && <ChurchManagement />}
