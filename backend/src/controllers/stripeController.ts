@@ -27,6 +27,7 @@ import { sendEmail } from '../services/emailService';
 import { getPlanChangedTemplate } from '../templates/stripeEmailTemplates';
 import { checkMemberLimit } from '../utils/planLimits';
 import { openInvoiceConfirmationUrl } from '../utils/billingPresentation';
+import { resolveEmailGreetingName } from '../utils/emailGreeting';
 
 /**
  * Criar sessão de checkout
@@ -695,7 +696,7 @@ export const changePlan = async (req: AuthRequest, res: Response) => {
             })
             : undefined;
 
-          const userName = churchData.name || userEmail.split('@')[0] || 'Usuário';
+          const userName = resolveEmailGreetingName(churchData.name, userEmail);
           const changeDate = new Date().toLocaleDateString('pt-BR', {
             dateStyle: 'long',
             timeZone: 'America/Sao_Paulo'

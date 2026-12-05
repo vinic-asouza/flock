@@ -4,6 +4,7 @@ import { redactEmail } from '../utils/redact';
 import { billingLog } from '../utils/structuredLogger';
 import { getSubscriptionExpiringWarningTemplate } from '../templates/stripeEmailTemplates';
 import { getPlanName, getPlanConfig } from '../config/plans';
+import { resolveEmailGreetingName } from '../utils/emailGreeting';
 
 /**
  * Função auxiliar para buscar o email do usuário a partir do user_id da igreja
@@ -192,7 +193,7 @@ export async function checkSubscriptionExpiration(): Promise<number> {
             borderColor = '#fbbf24';
           }
 
-          const userName = church.name || userEmail.split('@')[0] || 'Usuário';
+          const userName = resolveEmailGreetingName(church.name, userEmail);
 
           await sendEmail({
             to: userEmail,

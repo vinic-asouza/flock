@@ -5,6 +5,7 @@ const supabase = supabaseAdmin;
 import { sendEmail } from '../services/emailService';
 import { getMemberLimitWarningTemplate } from '../templates/emailTemplates';
 import { getPlanName, getPlanConfig } from '../config/plans';
+import { resolveEmailGreetingName } from './emailGreeting';
 
 /**
  * Função auxiliar para buscar o email do usuário a partir do user_id da igreja
@@ -259,7 +260,7 @@ export async function checkMemberLimit(
                 borderColor = '#fbbf24';
               }
 
-              const userName = churchData.name || userEmail.split('@')[0] || 'Usuário';
+              const userName = resolveEmailGreetingName(churchData.name, userEmail);
 
               await sendEmail({
                 to: userEmail,
