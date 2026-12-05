@@ -254,6 +254,12 @@ export interface ValidationResult {
     row: number;
     messages: string[];
   }>;
+  /** Presente em 200 quando a igreja está cheia e não há linhas válidas */
+  limitExceeded?: boolean;
+  limitMessage?: string;
+  currentCount?: number;
+  limit?: number;
+  remaining?: number;
 }
 
 export interface ImportResult {

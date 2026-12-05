@@ -566,6 +566,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
     const payload = {
       ...data,
+      name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
       baptism_date: baptismDateISO,
       admission_date: admissionDateISO,

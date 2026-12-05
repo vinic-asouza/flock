@@ -457,34 +457,27 @@ function dateFromCivilParts(year: number, month: number, day: number): Date | nu
 }
 
 /**
- * Normaliza uma data de múltiplos formatos para Date (validação estrita; inválidas → null)
+ * Normaliza uma data de múltiplos formatos para Date (validação estrita; inválidas → null).
+ * Formato brasileiro: d/m/aaaa ou dd/mm/aaaa (1 ou 2 dígitos no dia e no mês).
  */
 export function normalizeDate(dateString: string | undefined | null): Date | null {
   if (!dateString || dateString.trim() === '') return null;
-  
+
   const trimmed = dateString.trim();
-  
-  const ddmmyyyy = /^(\d{2})\/(\d{2})\/(\d{4})$/; // DD/MM/YYYY
-  const ddmmyyyyDash = /^(\d{2})-(\d{2})-(\d{4})$/; // DD-MM-YYYY
+
+  // d/m/aaaa ou dd/mm/aaaa (também com hífen)
+  const dmyFlexible = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/;
   const yyyymmdd = /^(\d{4})-(\d{2})-(\d{2})$/; // YYYY-MM-DD
-  const ddmmyy = /^(\d{2})\/(\d{2})\/(\d{2})$/; // DD/MM/YY
-  
-  let match = trimmed.match(ddmmyyyy);
+  const dmyy = /^(\d{1,2})\/(\d{1,2})\/(\d{2})$/; // d/m/yy
+
+  let match = trimmed.match(dmyFlexible);
   if (match) {
     const day = parseInt(match[1], 10);
     const month = parseInt(match[2], 10);
     const year = parseInt(match[3], 10);
     return dateFromCivilParts(year, month, day);
   }
-  
-  match = trimmed.match(ddmmyyyyDash);
-  if (match) {
-    const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10);
-    const year = parseInt(match[3], 10);
-    return dateFromCivilParts(year, month, day);
-  }
-  
+
   match = trimmed.match(yyyymmdd);
   if (match) {
     const year = parseInt(match[1], 10);
@@ -492,8 +485,8 @@ export function normalizeDate(dateString: string | undefined | null): Date | nul
     const day = parseInt(match[3], 10);
     return dateFromCivilParts(year, month, day);
   }
-  
-  match = trimmed.match(ddmmyy);
+
+  match = trimmed.match(dmyy);
   if (match) {
     const day = parseInt(match[1], 10);
     const month = parseInt(match[2], 10);
@@ -503,7 +496,7 @@ export function normalizeDate(dateString: string | undefined | null): Date | nul
     }
     return dateFromCivilParts(year, month, day);
   }
-  
+
   return null;
 }
 

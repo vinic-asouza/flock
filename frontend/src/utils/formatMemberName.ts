@@ -5,5 +5,5 @@
  */
 export function formatMemberName(name: string | null | undefined): string {
   if (!name) return '';
-  return name.toUpperCase().trim();
+  return name.toUpperCase().trim().replace(/\s+/g, ' ');
 }

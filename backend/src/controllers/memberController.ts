@@ -263,33 +263,6 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     const hasAgeFilter = effectiveAgeFrom !== undefined || effectiveAgeTo !== undefined;
     const needsMemoryFilter = hasAgeFilter || hasChildrenFilter !== undefined;
 
-    const compareMemberListRows = (a: MemberListRow, b: MemberListRow): number => {
-      const rawA = a[sort_by];
-      const rawB = b[sort_by];
-      const va =
-        rawA === null || rawA === undefined || rawA === '' ? null : String(rawA);
-      const vb =
-        rawB === null || rawB === undefined || rawB === '' ? null : String(rawB);
-
-      let cmp = 0;
-      if (va === null && vb === null) {
-        cmp = 0;
-      } else if (va === null) {
-        cmp = 1;
-      } else if (vb === null) {
-        cmp = -1;
-      } else if (va < vb) {
-        cmp = -1;
-      } else if (va > vb) {
-        cmp = 1;
-      }
-
-      if (cmp !== 0) {
-        return sort_order === 'asc' ? cmp : -cmp;
-      }
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-    };
-
     // Função auxiliar de cálculo de idade (timezone-safe: parse manual de YYYY-MM-DD)
     const calcAge = (birth: string): number | null => {
       if (!birth) return null;
@@ -341,7 +314,8 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
         );
       }
 
-      memoryFiltered.sort(compareMemberListRows);
+      // Query já vem ordenada por sort_by + id; filter() preserva a ordem — sem re-sort
+      // (localeCompare code-unit reordenaria nomes acentuados).
 
       actualCount = memoryFiltered.length;
       filteredMembers = memoryFiltered.slice(offset, offset + limit);

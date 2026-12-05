@@ -7,12 +7,15 @@ export type MemberIdentityRow = {
   email?: string | null;
 };
 
+/** Trim + colapsa espaços múltiplos (preserva capitalização) — uso ao salvar. */
+export function collapseMemberName(name: string | null | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ');
+}
+
 export function normalizeMemberName(name: string | null | undefined): string {
-  return (name ?? '')
+  return collapseMemberName(name)
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .trim()
-    .replace(/\s+/g, ' ')
     .toLowerCase();
 }
 

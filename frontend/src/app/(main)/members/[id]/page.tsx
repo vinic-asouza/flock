@@ -94,8 +94,14 @@ function MemberDetailContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      const safeName = member.name.replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-      link.download = `Ficha-${safeName || 'membro'}.pdf`;
+      const safeName = member.name
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '');
+      link.download = `ficha-${safeName || 'membro'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

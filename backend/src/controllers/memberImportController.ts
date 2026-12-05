@@ -3,7 +3,7 @@ import { AuthRequest } from '../types';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { validateCSV, importMembers } from '../services/memberImportService';
 import { logAudit } from '../utils/auditLogger';
-import { checkMemberLimit } from '../utils/planLimits';
+import { checkMemberLimit, getMemberLimitStatus } from '../utils/planLimits';
 import { assertCongregationAccess } from '../utils/congregationScope';
 
 /**
@@ -72,8 +72,13 @@ export const validateImport = async (req: AuthRequest, res: Response) => {
       congregationId
     );
 
-    const limitCheck = await checkMemberLimit(churchId, validationResult.validRows);
-    if (!limitCheck.canAdd) {
+    // Somente leitura: validate não envia e-mail nem altera cache de avisos
+    const limitCheck = await getMemberLimitStatus(churchId, validationResult.validRows);
+    const churchFull =
+      Number.isFinite(limitCheck.limit) && limitCheck.remaining <= 0;
+
+    // Só bloqueia (403) quando há linhas válidas que não cabem no restante
+    if (validationResult.validRows > 0 && !limitCheck.canAdd) {
       return res.status(403).json({
         error: 'Limite de membros atingido',
         details:
@@ -85,6 +90,21 @@ export const validateImport = async (req: AuthRequest, res: Response) => {
         requested: validationResult.validRows,
         planType: limitCheck.planType,
         ...validationResult,
+      });
+    }
+
+    // 0 válidas + igreja cheia: 200 com erros das linhas + flag de limite
+    if (validationResult.validRows === 0 && churchFull) {
+      return res.json({
+        ...validationResult,
+        limitExceeded: true,
+        limitMessage:
+          limitCheck.message ||
+          'Limite de membros atingido. Não há vagas disponíveis no plano atual.',
+        currentCount: limitCheck.currentCount,
+        limit: limitCheck.limit,
+        remaining: limitCheck.remaining,
+        planType: limitCheck.planType,
       });
     }
 

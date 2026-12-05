@@ -181,6 +181,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                       <li>Abra o arquivo no Excel, Google Sheets ou editor de planilhas e preencha os dados dos membros (pode apagar a linha de exemplo)</li>
                       <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">falecido</code>)</li>
                       <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
+                      <li className="break-words">Datas no formato brasileiro <strong>D/M/AAAA</strong> ou <strong>DD/MM/AAAA</strong> (ex.: <code className="bg-accent-100 px-1 rounded text-xs">5/3/1990</code> ou <code className="bg-accent-100 px-1 rounded text-xs">05/03/1990</code>). Datas impossíveis são rejeitadas.</li>
                       <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade, Status e Congregação de um CSV exportado são ignorados (a congregação é a selecionada acima).</li>
                       <li>Salve/exporte como CSV (valores separados por vírgula) e faça upload neste modal</li>
                     </ol>
@@ -311,6 +312,25 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                         </p>
                       </div>
                     )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {validationResult?.limitExceeded && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="text-amber-700 flex-shrink-0 mt-0.5" size={20} />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-amber-900">Limite de membros atingido</p>
+                    <p className="text-sm text-amber-800 mt-1">
+                      {validationResult.limitMessage ||
+                        'Não há vagas disponíveis no plano atual.'}
+                      {typeof validationResult.currentCount === 'number' &&
+                        typeof validationResult.limit === 'number' && (
+                          <> ({validationResult.currentCount}/{validationResult.limit})</>
+                        )}
+                    </p>
                   </div>
                 </div>
               </div>

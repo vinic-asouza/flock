@@ -3,7 +3,7 @@
 import { MemberList } from '@/components/members/MemberList';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { ViewModeSelector } from '@/components/members/ViewModeSelector';
-import { useState, useCallback, useEffect, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MemberFiltersBar } from '@/components/members/MemberFiltersBar';
 import { MemberFiltersAdvanced } from '@/components/members/MemberFiltersAdvanced';
@@ -144,6 +144,11 @@ function MembersPageContent() {
     setPage,
   } = useMembers();
 
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
+
   // Função para atualizar o limite de membros
   const updateMemberLimit = useCallback(async (force = false) => {
     const loadLimit = () => apiService.getMemberLimit(force ? { force: true } : undefined);
@@ -234,40 +239,36 @@ function MembersPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const syncMembersListUrl = useCallback(
-    (nextFilters: MemberFilters, page: number) => {
-      const qs = buildMembersListQueryString(nextFilters, page, searchParams);
-      router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
-    },
-    [router, searchParams]
-  );
+  // Estável: não depende de searchParams (evita religar efeito do MemberList)
+  const syncMembersListUrl = useCallback((nextFilters: MemberFilters, page: number) => {
+    const qs = buildMembersListQueryString(nextFilters, page, searchParamsRef.current);
+    router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
+  }, [router]);
 
   const handleFilterChange = useCallback((changes: Partial<MemberFilters>) => {
-    setFilters((prev) => {
-      const next = { ...prev, ...changes };
-      syncMembersListUrl(next, 1);
-      return next;
-    });
+    const next = { ...filtersRef.current, ...changes };
+    filtersRef.current = next;
+    setFilters(next);
     setPage(1);
+    syncMembersListUrl(next, 1);
   }, [setPage, syncMembersListUrl]);
 
   const handleSortingChange = useCallback((newSorting: { sort_by: string; sort_order: 'asc' | 'desc' }) => {
     setSorting(newSorting);
     setPage(1);
-    syncMembersListUrl(filters, 1);
-  }, [filters, setPage, syncMembersListUrl]);
+    syncMembersListUrl(filtersRef.current, 1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleShowAdvanced = useCallback(() => {
     setShowAdvanced((v) => !v);
   }, []);
 
   const handleSearchChange = useCallback((value: string) => {
-    setFilters((prev) => {
-      const next = { ...prev, search: value };
-      syncMembersListUrl(next, 1);
-      return next;
-    });
+    const next = { ...filtersRef.current, search: value };
+    filtersRef.current = next;
+    setFilters(next);
     setPage(1);
+    syncMembersListUrl(next, 1);
   }, [setPage, syncMembersListUrl]);
 
   const handleRemoveFilter = useCallback((filterKey: keyof MemberFilters) => {
@@ -276,16 +277,15 @@ function MembersPageContent() {
   }, [handleFilterChange]);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters((prev) => {
-      const next = {
-        ...initialFilters,
-        congregationId: prev.congregationId,
-      };
-      syncMembersListUrl(next, 1);
-      return next;
-    });
+    const next = {
+      ...initialFilters,
+      congregationId: filtersRef.current.congregationId,
+    };
+    filtersRef.current = next;
+    setFilters(next);
     setSorting(initialSorting);
     setPage(1);
+    syncMembersListUrl(next, 1);
   }, [setPage, syncMembersListUrl]);
 
   const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
@@ -296,7 +296,7 @@ function MembersPageContent() {
 
   // Handlers dos modais
   const handleViewMember = useCallback((id: string) => {
-    const qs = buildMembersListQueryString(filters, currentPage, searchParams);
+    const qs = buildMembersListQueryString(filtersRef.current, currentPage, searchParamsRef.current);
     if (typeof window !== 'undefined') {
       if (qs) {
         sessionStorage.setItem(MEMBERS_LIST_QS_KEY, qs);
@@ -305,14 +305,14 @@ function MembersPageContent() {
       }
     }
     router.push(`/members/${id}`);
-  }, [router, filters, currentPage, searchParams]);
+  }, [router, currentPage]);
 
   const handleListPageChange = useCallback(
     (newPage: number) => {
       setPage(newPage);
-      syncMembersListUrl(filters, newPage);
+      syncMembersListUrl(filtersRef.current, newPage);
     },
-    [filters, setPage, syncMembersListUrl]
+    [setPage, syncMembersListUrl]
   );
 
   const handleEditMember = useCallback((id: string) => {
