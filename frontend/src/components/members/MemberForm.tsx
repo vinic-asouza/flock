@@ -197,6 +197,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     getValues,
     watch,
     reset,
+    trigger,
   } = useForm<MemberFormData>({
     resolver: zodResolver(memberSchema),
     defaultValues: mode === 'create' ? {
@@ -209,21 +210,6 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     } : {},
     shouldUnregister: false,
   });
-
-  const collectErrorMessages = (formErrors: FieldErrors<MemberFormData>): string[] => {
-    const messages: string[] = [];
-    const walk = (node: unknown) => {
-      if (!node || typeof node !== 'object') return;
-      const record = node as Record<string, unknown>;
-      if (typeof record.message === 'string' && record.message) {
-        messages.push(record.message);
-        return;
-      }
-      Object.values(record).forEach(walk);
-    };
-    walk(formErrors);
-    return messages;
-  };
 
   const handleInvalidSubmit = (formErrors: FieldErrors<MemberFormData>) => {
     if (
@@ -242,13 +228,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       return;
     }
 
-    const messages = collectErrorMessages(formErrors);
-    const unique = [...new Set(messages)];
-    setValidationSummary(
-      unique.length > 0
-        ? `Não foi possível salvar. Corrija: ${unique.slice(0, 4).join(' · ')}${unique.length > 4 ? '…' : ''}`
-        : 'Não foi possível salvar. Verifique os campos destacados.'
-    );
+    setValidationSummary('Verifique os campos destacados.');
 
     const firstField = Object.keys(formErrors)[0];
     if (firstField) {
@@ -343,16 +323,6 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         : undefined
     );
 
-    const occupation = asStr(member.occupation);
-    const isStandard = professions.some(p => p.name === occupation);
-    if (isStandard || occupation === '') {
-      setValue('occupation', occupation);
-      setValue('occupation_other', '');
-    } else {
-      setValue('occupation', 'Outra');
-      setValue('occupation_other', occupation);
-    }
-
     setValue('address', asStr(member.address));
     setValue('address_number', asStr(member.address_number));
     setValue('complement', asStr(member.complement));
@@ -373,11 +343,13 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     if (member.children?.length) {
       const formatted = member.children.map(c => ({ ...c, birth: c.birth ? (c.birth.includes('/') ? c.birth : formatDateFromISO(c.birth)) : undefined }));
       setChildren(formatted);
+      setValue('children', formatted);
       const displays: Record<number, string> = {};
       formatted.forEach((c, i) => { if (c.birth) displays[i] = c.birth; });
       setChildrenBirthDisplays(displays);
     } else {
       setChildren([]);
+      setValue('children', []);
       setChildrenBirthDisplays({});
     }
 
@@ -389,7 +361,36 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     } else {
       setSelectedGroups([]);
     }
-  }, [member, professions, setValue]);
+  }, [member, setValue]);
+
+  // Re-mapear profissão quando a lista carregar após abrir o membro (DEV-236 item 28)
+  useEffect(() => {
+    if (!member || professionsLoading) return;
+
+    const occupation = (member.occupation ?? '').trim();
+    if (!occupation) {
+      setValue('occupation', '');
+      setValue('occupation_other', '');
+      return;
+    }
+
+    const isStandard = professions.some((p) => p.name === occupation);
+    const currentOcc = getValues('occupation');
+    const currentOther = getValues('occupation_other') ?? '';
+
+    if (isStandard) {
+      if (currentOcc !== occupation || currentOther !== '') {
+        setValue('occupation', occupation);
+        setValue('occupation_other', '');
+      }
+      return;
+    }
+
+    if (currentOcc !== 'Outra' || currentOther !== occupation) {
+      setValue('occupation', 'Outra');
+      setValue('occupation_other', occupation);
+    }
+  }, [member, professions, professionsLoading, getValues, setValue]);
 
   // Carregar ministérios disponíveis da congregação (não muta selectedGroups —
   // hidratação fica no efeito do member; troca de congregação limpa no Select).
@@ -474,18 +475,21 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     const clean = e.target.value.replace(/\D/g, '');
     setValue('cep', clean);
     if (clean.length === 8) {
+      clearErrors('cep');
+      void trigger('cep');
       setLoadingCEP(true);
       try {
         const data = await fetchCEPData(clean);
         if (data) {
-          if (data.logradouro && !watch('address')) setValue('address', data.logradouro);
-          if (data.bairro && !watch('neighborhood')) setValue('neighborhood', data.bairro);
-          if (data.localidade && !watch('city')) setValue('city', data.localidade);
-          if (data.uf && !watch('state')) {
+          if (data.logradouro) setValue('address', data.logradouro);
+          if (data.bairro) setValue('neighborhood', data.bairro);
+          if (data.localidade) setValue('city', data.localidade);
+          if (data.uf) {
             setValue('state', data.uf);
             const state = states.find(s => s.sigla === data.uf);
             if (state) fetchCities(state.id.toString());
           }
+          clearErrors(['address', 'neighborhood', 'city', 'state']);
         }
       } catch { /* silenciar */ }
       finally { setLoadingCEP(false); }
@@ -497,8 +501,18 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     if (field === 'birth') {
       setBirthDisplay(formatted);
       setValue('birth', formatted);
-      if (formatted.length === 10 && !validateDateFormat(formatted)) setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
-      else if (formatted.length === 10) clearErrors('birth');
+      if (formatted.length === 10) {
+        if (!validateDateFormat(formatted)) {
+          setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
+        } else {
+          const iso = formatDateToISO(formatted);
+          if (iso && new Date(iso) > new Date()) {
+            setError('birth', { type: 'manual', message: 'Data de nascimento não pode ser no futuro.' });
+          } else {
+            clearErrors('birth');
+          }
+        }
+      }
     } else if (field === 'admission_date') {
       setAdmissionDateDisplay(formatted);
       setValue('admission_date', formatted);
@@ -512,13 +526,25 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
   const handleFormSubmit = async (data: MemberFormData) => {
     if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
-      setOccupationOtherError('Por favor, especifique a profissão');
-      setValidationSummary('Não foi possível salvar. Especifique a profissão.');
+      setError('occupation_other', { type: 'manual', message: 'Por favor, especifique a profissão' });
+      setValidationSummary('Verifique os campos destacados.');
       errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
     setOccupationOtherError('');
     setValidationSummary(null);
+
+    const syncedChildren = children.map((c) => ({
+      name: c.name,
+      birth: c.birth,
+      dependent: c.dependent,
+    }));
+    setValue('children', syncedChildren, { shouldValidate: true });
+    if (syncedChildren.some((c) => !c.name?.trim())) {
+      setValidationSummary('Verifique os campos destacados.');
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
 
     if (mode === 'create' && !hasMemberContact(data) && !data.minor_without_own_contact) {
       setContactError(CONTACT_REQUIRED_MESSAGE);
@@ -643,7 +669,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             <Input
               label="Especifique a profissão *"
               placeholder="Digite a profissão"
-              error={occupationOtherError}
+              error={occupationOtherError || errors.occupation_other?.message}
               isLoading={isLoading}
               {...register('occupation_other')}
             />
@@ -741,7 +767,11 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => setChildren([...children, { name: '', birth: '' }])}
+            onClick={() => {
+              const next = [...children, { name: '', birth: '' }];
+              setChildren(next);
+              setValue('children', next, { shouldValidate: true });
+            }}
             disabled={isLoading}
           >
             Adicionar Filho
@@ -763,7 +793,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                     onClick={() => {
                       const next = children.filter((_, i) => i !== index);
                       setChildren(next);
-                      setValue('children', next);
+                      setValue('children', next, { shouldValidate: true });
                       const displays = { ...childrenBirthDisplays };
                       delete displays[index];
                       const reindexed: Record<number, string> = {};
@@ -788,8 +818,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, name: e.target.value };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
+                      error={errors.children?.[index]?.name?.message}
                       isLoading={isLoading}
                     />
                   </div>
@@ -804,7 +835,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, birth: formatted };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
                       maxLength={10}
                       isLoading={isLoading}
@@ -823,7 +854,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, dependent: v };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
                       disabled={isLoading}
                     />
@@ -832,6 +863,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               </div>
             ))}
           </div>
+        )}
+        {errors.children?.message && typeof errors.children.message === 'string' && (
+          <p className="text-sm text-red-600">{errors.children.message}</p>
         )}
       </div>
 

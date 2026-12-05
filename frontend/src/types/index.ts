@@ -250,6 +250,10 @@ export interface ValidationResult {
     gender?: string;
     [key: string]: unknown;
   }>;
+  warnings?: Array<{
+    row: number;
+    messages: string[];
+  }>;
 }
 
 export interface ImportResult {

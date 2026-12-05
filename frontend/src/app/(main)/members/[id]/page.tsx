@@ -33,6 +33,13 @@ import { formatMemberName } from '@/utils/formatMemberName';
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+const MEMBERS_LIST_QS_KEY = 'flock_members_list_qs';
+
+function getMembersBackHref(): string {
+  if (typeof window === 'undefined') return '/members';
+  const qs = sessionStorage.getItem(MEMBERS_LIST_QS_KEY)?.trim();
+  return qs ? `/members?${qs}` : '/members';
+}
 
 function MemberDetailContent() {
   const { canEdit } = useAuth();
@@ -49,6 +56,11 @@ function MemberDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [situationOpen, setSituationOpen] = useState(false);
+  const [backHref, setBackHref] = useState('/members');
+
+  useEffect(() => {
+    setBackHref(getMembersBackHref());
+  }, []);
 
   const loadMember = useCallback(async () => {
     if (!memberId) return;
@@ -82,11 +94,13 @@ function MemberDetailContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membro-${member.name.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      const safeName = member.name.replace(/\s+/g, '-').replace(/[^\w-]/g, '');
+      link.download = `Ficha-${safeName || 'membro'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
+      toast.success('Ficha de cadastro baixada com sucesso!');
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -120,7 +134,7 @@ function MemberDetailContent() {
     return (
       <div className="space-y-4">
         <EntityDetailPageHeader
-          backHref="/members"
+          backHref={backHref}
           backLabel="Voltar aos membros"
           title="Membro"
         />
@@ -138,7 +152,7 @@ function MemberDetailContent() {
   return (
     <div className="space-y-4">
       <EntityDetailPageHeader
-        backHref="/members"
+        backHref={backHref}
         backLabel="Voltar aos membros"
         title={
           member ? (
@@ -237,7 +251,7 @@ function MemberDetailContent() {
             memberName={member.name}
             onSuccess={() => {
               setDeleteOpen(false);
-              router.push('/members');
+              router.push(backHref);
             }}
           />
           <ConfirmSituationChangeModal

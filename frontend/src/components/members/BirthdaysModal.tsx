@@ -6,6 +6,7 @@ import { Cake, Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatMemberName } from '@/utils/formatMemberName';
+import { formatPhone } from '@/utils';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   STACKED_LIST_POSITION_CLASSES,
@@ -115,7 +116,10 @@ function BirthdayCard({
           >
             {formatMemberName(birthday.name)}
           </span>
-          <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] truncate">
+          <span
+            className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] whitespace-normal text-center"
+            title={getCongregationDisplayName(birthday.congregation) || '—'}
+          >
             {getCongregationDisplayName(birthday.congregation) || '—'}
           </span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-accent-100 text-accent-600 shrink-0">
@@ -137,7 +141,7 @@ function BirthdayCard({
                 className={`${contactLinkClass} hover:text-accent-600`}
               >
                 <Phone size={11} className="shrink-0" />
-                <span className="truncate max-w-[120px]">{birthday.phone}</span>
+                <span className="truncate max-w-[120px]">{formatPhone(birthday.phone)}</span>
               </a>
             )}
             {birthday.whatsapp && (
@@ -148,7 +152,7 @@ function BirthdayCard({
                 className={`${contactLinkClass} hover:text-green-600`}
               >
                 <MessageCircle size={11} className="shrink-0" />
-                <span className="truncate max-w-[120px]">{birthday.whatsapp}</span>
+                <span className="truncate max-w-[120px]">{formatPhone(birthday.whatsapp)}</span>
               </a>
             )}
             {birthday.email && (

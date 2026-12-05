@@ -83,6 +83,24 @@ const initialSorting = {
   sort_order: 'desc' as 'asc' | 'desc'
 };
 
+const MEMBERS_LIST_QS_KEY = 'flock_members_list_qs';
+
+function buildMembersListQueryString(
+  filters: MemberFilters,
+  page: number,
+  preserve: URLSearchParams
+): string {
+  const params = new URLSearchParams();
+  const congregationId = preserve.get('congregation_id');
+  const status = preserve.get('status');
+  if (congregationId) params.set('congregation_id', congregationId);
+  if (status) params.set('status', status);
+  const search = filters.search.trim();
+  if (search) params.set('search', search);
+  if (page > 1) params.set('page', String(page));
+  return params.toString();
+}
+
 function MembersPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -117,7 +135,14 @@ function MembersPageContent() {
   const [memberLimitLoadError, setMemberLimitLoadError] = useState(false);
 
   const { canEdit } = useAuth();
-  const { loadMembers, addMemberOptimistic, updateMemberOptimistic, removeMemberOptimistic } = useMembers();
+  const {
+    loadMembers,
+    addMemberOptimistic,
+    updateMemberOptimistic,
+    removeMemberOptimistic,
+    currentPage,
+    setPage,
+  } = useMembers();
 
   // Função para atualizar o limite de membros
   const updateMemberLimit = useCallback(async (force = false) => {
@@ -170,25 +195,29 @@ function MembersPageContent() {
       try {
         const congregationIdFromUrl = searchParams.get('congregation_id');
         const statusFromUrl = searchParams.get('status');
-        
+        const searchFromUrl = searchParams.get('search') || '';
+        const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+
         const filtersToUse = { ...initialFilters };
-        
+
+        if (searchFromUrl) {
+          filtersToUse.search = searchFromUrl;
+        }
+
         if (congregationIdFromUrl || statusFromUrl) {
           if (congregationIdFromUrl) {
             filtersToUse.congregationId = congregationIdFromUrl;
           }
-          
+
           if (statusFromUrl) {
             filtersToUse.status = normalizeSituationFilter(statusFromUrl);
           }
-          
-          if (!cancelled) {
-            setFilters(filtersToUse);
-          }
         }
-        
+
         if (!cancelled) {
-          await loadMembers(filtersToUse, sorting, 1);
+          setFilters(filtersToUse);
+          setPage(pageFromUrl);
+          await loadMembers(filtersToUse, sorting, pageFromUrl);
         }
       } finally {
         if (!cancelled) {
@@ -205,21 +234,36 @@ function MembersPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]); // Executar quando searchParams mudar
 
+  const syncMembersListUrl = useCallback(
+    (nextFilters: MemberFilters, page: number) => {
+      const qs = buildMembersListQueryString(nextFilters, page, searchParams);
+      router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
+    },
+    [router, searchParams]
+  );
+
   const handleFilterChange = useCallback((changes: Partial<MemberFilters>) => {
     setFilters((prev) => ({ ...prev, ...changes }));
   }, []);
 
   const handleSortingChange = useCallback((newSorting: { sort_by: string; sort_order: 'asc' | 'desc' }) => {
     setSorting(newSorting);
-  }, []);
+    setPage(1);
+    syncMembersListUrl(filters, 1);
+  }, [filters, setPage, syncMembersListUrl]);
 
   const handleShowAdvanced = useCallback(() => {
     setShowAdvanced((v) => !v);
   }, []);
 
   const handleSearchChange = useCallback((value: string) => {
-    handleFilterChange({ search: value });
-  }, [handleFilterChange]);
+    setFilters((prev) => {
+      const next = { ...prev, search: value };
+      syncMembersListUrl(next, 1);
+      return next;
+    });
+    setPage(1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleRemoveFilter = useCallback((filterKey: keyof MemberFilters) => {
     const defaultValue = initialFilters[filterKey];
@@ -242,8 +286,24 @@ function MembersPageContent() {
 
   // Handlers dos modais
   const handleViewMember = useCallback((id: string) => {
+    const qs = buildMembersListQueryString(filters, currentPage, searchParams);
+    if (typeof window !== 'undefined') {
+      if (qs) {
+        sessionStorage.setItem(MEMBERS_LIST_QS_KEY, qs);
+      } else {
+        sessionStorage.removeItem(MEMBERS_LIST_QS_KEY);
+      }
+    }
     router.push(`/members/${id}`);
-  }, [router]);
+  }, [router, filters, currentPage, searchParams]);
+
+  const handleListPageChange = useCallback(
+    (newPage: number) => {
+      setPage(newPage);
+      syncMembersListUrl(filters, newPage);
+    },
+    [filters, setPage, syncMembersListUrl]
+  );
 
   const handleEditMember = useCallback((id: string) => {
     setSelectedMemberId(id);
@@ -336,8 +396,17 @@ function MembersPageContent() {
       if (filters.state) params.state = filters.state;
       if (filters.city) params.city = filters.city;
       if (filters.neighborhood) params.neighborhood = filters.neighborhood;
-      if (filters.ageFrom) params.age_from = filters.ageFrom;
-      if (filters.ageTo) params.age_to = filters.ageTo;
+      let ageFrom = filters.ageFrom?.trim();
+      let ageTo = filters.ageTo?.trim();
+      if (ageFrom && ageTo) {
+        const fromNum = parseInt(ageFrom, 10);
+        const toNum = parseInt(ageTo, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          [ageFrom, ageTo] = [ageTo, ageFrom];
+        }
+      }
+      if (ageFrom) params.age_from = ageFrom;
+      if (ageTo) params.age_to = ageTo;
       if (filters.occupation) params.occupation = filters.occupation;
       if (filters.birthDateFrom) params.birth_date_from = filters.birthDateFrom;
       if (filters.birthDateTo) params.birth_date_to = filters.birthDateTo;
@@ -408,8 +477,17 @@ function MembersPageContent() {
       if (filters.state) params.state = filters.state;
       if (filters.city) params.city = filters.city;
       if (filters.neighborhood) params.neighborhood = filters.neighborhood;
-      if (filters.ageFrom) params.age_from = filters.ageFrom;
-      if (filters.ageTo) params.age_to = filters.ageTo;
+      let ageFrom = filters.ageFrom?.trim();
+      let ageTo = filters.ageTo?.trim();
+      if (ageFrom && ageTo) {
+        const fromNum = parseInt(ageFrom, 10);
+        const toNum = parseInt(ageTo, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          [ageFrom, ageTo] = [ageTo, ageFrom];
+        }
+      }
+      if (ageFrom) params.age_from = ageFrom;
+      if (ageTo) params.age_to = ageTo;
       if (filters.occupation) params.occupation = filters.occupation;
       if (filters.birthDateFrom) params.birth_date_from = filters.birthDateFrom;
       if (filters.birthDateTo) params.birth_date_to = filters.birthDateTo;
@@ -590,6 +668,7 @@ function MembersPageContent() {
         filters={filters} 
         sorting={sorting}
         canEdit={canEdit}
+        onPageChange={handleListPageChange}
         onView={handleViewMember}
         onEdit={handleEditMember}
         onChangeSituation={handleChangeSituation}

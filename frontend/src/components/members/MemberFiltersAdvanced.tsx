@@ -83,10 +83,22 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
   // Debounce para Idade (até)
   useEffect(() => {
     const handler = setTimeout(() => {
+      const from = ageFromInput.trim();
+      const to = ageToInput.trim();
+      if (from && to) {
+        const fromNum = parseInt(from, 10);
+        const toNum = parseInt(to, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          onChangeRef.current({ ageFrom: to, ageTo: from });
+          setAgeFromInput(to);
+          setAgeToInput(from);
+          return;
+        }
+      }
       onChangeRef.current({ ageTo: ageToInput });
     }, 500);
     return () => clearTimeout(handler);
-  }, [ageToInput]);
+  }, [ageToInput, ageFromInput]);
 
   // Fechar dropdowns quando clicar fora
   useEffect(() => {
@@ -118,12 +130,7 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
 
   // Função para lidar com mudança de estado
   const handleStateChange = (newState: string) => {
-    if (newState === '') {
-      // Limpar cidade quando estado for limpo
-      onChange({ state: newState, city: '' });
-    } else {
-      onChange({ state: newState });
-    }
+    onChange({ state: newState, city: '' });
   };
 
   return (
