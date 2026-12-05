@@ -61,6 +61,7 @@ const ENTITY_LABELS: Record<string, string> = {
   public_registration_link: 'link de cadastro',
   public_integration_link: 'link de integração',
   member_group: 'vínculo com ministério',
+  church_user: 'usuário',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -97,6 +98,7 @@ const ENTITY_FILTER_OPTIONS = [
   { value: 'congregation', label: 'Congregações' },
   { value: 'group', label: 'Ministérios' },
   { value: 'integration_member', label: 'Integração' },
+  { value: 'church_user', label: 'Usuários' },
 ];
 
 const ACTION_FILTER_OPTIONS = [
@@ -122,6 +124,7 @@ const FIELDS_BY_ENTITY: Record<string, string[]> = {
   group: ['name', 'description'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
   integration_member: ['name', 'email', 'phone', 'city', 'state', 'status'],
+  church_user: ['email', 'role', 'status'],
 };
 
 const DEFAULT_DIFF_FIELDS = [
@@ -230,6 +233,10 @@ export default function AuditLogs() {
       const email = log.changes_after?.email ?? log.changes_before?.email;
       return email ? String(email) : 'Conta';
     }
+    if (log.entity === 'church_user') {
+      const email = log.changes_after?.email ?? log.changes_before?.email;
+      return email ? String(email) : 'Usuário';
+    }
     if (log.entity === 'calendar_item') {
       const title = log.changes_after?.title ?? log.changes_before?.title;
       return title ? String(title) : 'Evento';
@@ -238,6 +245,10 @@ export default function AuditLogs() {
       const notes = log.changes_after?.notes ?? log.changes_before?.notes;
       if (notes && String(notes).trim()) return String(notes);
       return 'Link de cadastro';
+    }
+    if (log.entity === 'congregation' || log.entity === 'group') {
+      const name = log.changes_after?.name ?? log.changes_before?.name;
+      return name ? String(name) : 'Registro';
     }
 
     const name =

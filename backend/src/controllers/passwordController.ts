@@ -4,6 +4,7 @@ import { AuthRequest } from '../types';
 import { validateChangePassword, validateResetPassword } from '../validators/passwordValidator';
 import { sendEmail } from '../services/emailService';
 import { getPasswordChangedTemplate } from '../templates/emailTemplates';
+import { resolveEmailGreetingName } from '../utils/emailGreeting';
 
 /**
  * Envia email para recuperação de senha
@@ -104,7 +105,7 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
 
     // Enviar email de confirmação (não bloquear o fluxo se der erro)
     try {
-      const userName = req.user.email?.split('@')[0] || 'Usuário';
+      const userName = resolveEmailGreetingName(null, req.user.email);
       const changeDate = new Date().toLocaleString('pt-BR', {
         dateStyle: 'long',
         timeStyle: 'short',
@@ -192,7 +193,7 @@ export const resetPassword = async (req: Request<{}, {}, { newPassword: string, 
     // Enviar email de confirmação (não bloquear o fluxo se der erro)
     try {
       const userEmail = user.email || '';
-      const userName = userEmail.split('@')[0] || 'Usuário';
+      const userName = resolveEmailGreetingName(null, userEmail);
       const changeDate = new Date().toLocaleString('pt-BR', {
         dateStyle: 'long',
         timeStyle: 'short',

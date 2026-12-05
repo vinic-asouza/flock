@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: '/calendar', destination: '/', permanent: true },
       { source: '/groups', destination: '/ministries', permanent: true },
       { source: '/groups/:path*', destination: '/ministries/:path*', permanent: true },
+      // Deep link legado de e-mails Stripe/assinatura (DEV-231 B4)
+      { source: '/settings/subscription', destination: '/settings?tab=payment', permanent: true },
     ];
   },
 };

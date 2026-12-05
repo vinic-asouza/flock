@@ -232,18 +232,20 @@ GET e HEAD contam só na leitura. PUT e POST contam só na escrita. OPTIONS não
 
 | Método | Rota | Auth | Role | Descrição |
 | --- | --- | --- | --- | --- |
-| GET | `/api/church-users/` | ✅ | ≥ admin | Lista equipe (+ escopo) |
-| POST | `/api/church-users/` | ✅ | ≥ admin | Convida/cria vínculo + escopo |
+| GET | `/api/church-users/` | ✅ | ≥ admin | Lista equipe (+ escopo); inclui owner legado (`churches.user_id`) se ausente em `church_users` |
+| POST | `/api/church-users/` | ✅ | ≥ admin | Convida/cria vínculo + escopo; BR-CFG-010 cobre `church_users` e owner legado |
 | PATCH | `/api/church-users/:id` | ✅ | ≥ admin | role/status/escopo |
 | DELETE | `/api/church-users/:id` | ✅ | ≥ admin | Remove vínculo |
 
 ```typescript
+// GET: owner legado pode vir com id sintético `owner:<user_id>` e isLegacyOwner=true (somente leitura)
 // POST { email, role: 'admin'|'editor'|'reader',
 //        accessAllCongregations?: boolean,
 //        congregationIds?: string[] }
 // reader/editor: all=true XOR congregationIds.length >= 1
 // 201 { data: church_user + email + roleLabel + accessAllCongregations + congregationIds }
-// 400 já na igreja / email em outra igreja / papel inválido / escopo inválido
+// 400 já na igreja / email em outra igreja (church_users OU churches.user_id) / papel inválido / escopo inválido
+// create/update/delete geram audit_logs entity=church_user
 ```
 
 ---

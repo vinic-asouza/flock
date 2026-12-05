@@ -53,7 +53,7 @@ export function MemberQuotaUsage({
   const [loading, setLoading] = useState(true);
   const [retrying, setRetrying] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { force?: boolean }) => {
     if (!isAuthenticated) {
       setData(null);
       setLoadFailed(false);
@@ -62,7 +62,7 @@ export function MemberQuotaUsage({
     }
 
     try {
-      const result = await apiService.getMemberLimit();
+      const result = await apiService.getMemberLimit({ force: options?.force });
       const limit =
         result.limit == null || result.limit === Infinity
           ? null
@@ -96,6 +96,15 @@ export function MemberQuotaUsage({
     setLoading(true);
     load();
   }, [load, activeChurchId, planType]);
+
+  useEffect(() => {
+    const handleMemberUpdated = () => {
+      apiService.clearMemberLimitCache();
+      void load({ force: true });
+    };
+    window.addEventListener('memberUpdated', handleMemberUpdated);
+    return () => window.removeEventListener('memberUpdated', handleMemberUpdated);
+  }, [load]);
 
   const handleRetry = async () => {
     setRetrying(true);

@@ -108,6 +108,7 @@ function MemberDetailContent() {
             }
           : prev
       );
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       toast.success(result.message || 'Situação atualizada');
     } catch (err) {
       toast.error(formatApiError(err));

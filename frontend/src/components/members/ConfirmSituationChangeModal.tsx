@@ -104,7 +104,7 @@ export function ConfirmSituationChangeModal({
 
           {leavingActive && (
             <p className="text-sm text-orange-700 bg-orange-50 rounded-lg px-3 py-2">
-              O membro deixará de contar na cota do plano e será removido de eventos futuros na agenda.
+              O membro deixará de contar na cota do plano.
             </p>
           )}
           {becomingActive && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -111,6 +111,8 @@ export function ChurchManagement() {
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const cnpjRef = useRef('');
   
   const [formData, setFormData] = useState<ChurchFormData>({
     name: '',
@@ -135,9 +137,43 @@ export function ChurchManagement() {
       email_church: church.email_church || '',
       phone_church: church.phone_church || ''
     };
+    cnpjRef.current = data.cnpj.replace(/\D/g, '');
     setFormData(data);
     setChurchBaseline(data);
   };
+
+  const applyCnpjFieldError = useCallback((raw: string) => {
+    const cleanedCNPJ = raw.replace(/\D/g, '');
+    if (!cleanedCNPJ) {
+      setFieldErrors((prev) => {
+        if (!prev.cnpj) return prev;
+        const next = { ...prev };
+        delete next.cnpj;
+        return next;
+      });
+      return;
+    }
+    if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ inválido. Verifique os dígitos verificadores.',
+      }));
+      return;
+    }
+    if (cleanedCNPJ.length !== 14) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ deve ter 14 dígitos.',
+      }));
+      return;
+    }
+    setFieldErrors((prev) => {
+      if (!prev.cnpj) return prev;
+      const next = { ...prev };
+      delete next.cnpj;
+      return next;
+    });
+  }, []);
 
   // Hidratar do auth (já veio de /refresh/check). Fetch só se ainda não houver user.
   useEffect(() => {
@@ -171,6 +207,13 @@ export function ChurchManagement() {
       ...prev,
       [field]: value
     }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (error) setError(null);
   };
 
   const handleSave = async () => {
@@ -178,6 +221,7 @@ export function ChurchManagement() {
       setIsSaving(true);
       setError(null);
       setSuccess(null);
+      setFieldErrors({});
 
       // Validar dados com Zod
       const validationResult = churchSchema.safeParse(formData);
@@ -185,6 +229,10 @@ export function ChurchManagement() {
         const errors = validationResult.error.errors;
         const firstError = errors[0];
         const errorMessage = firstError.message;
+        const path = firstError.path?.[0];
+        if (path != null) {
+          setFieldErrors({ [String(path)]: errorMessage });
+        }
         setError(errorMessage);
         toast.error(errorMessage);
         setIsSaving(false);
@@ -227,6 +275,7 @@ export function ChurchManagement() {
     setIsEditing(false);
     setError(null);
     setSuccess(null);
+    setFieldErrors({});
   };
 
   const formatCNPJ = (cnpj: string) => {
@@ -241,11 +290,28 @@ export function ChurchManagement() {
   const handleCNPJChange = (value: string) => {
     const cleaned = value.replace(/\D/g, '');
     if (cleaned.length <= 14) {
+      cnpjRef.current = cleaned;
       setFormData(prev => ({
         ...prev,
         cnpj: cleaned
       }));
+      setFieldErrors((prev) => {
+        if (!prev.cnpj) return prev;
+        const next = { ...prev };
+        delete next.cnpj;
+        return next;
+      });
+      if (error) setError(null);
     }
+  };
+
+  const handleCnpjBlur = (value: string) => {
+    const cleaned = value.replace(/\D/g, '') || cnpjRef.current;
+    cnpjRef.current = cleaned;
+    if (cleaned !== formData.cnpj) {
+      setFormData((prev) => ({ ...prev, cnpj: cleaned }));
+    }
+    applyCnpjFieldError(cleaned);
   };
 
   const handlePhoneChange = (field: 'phone_church', value: string) => {
@@ -255,6 +321,13 @@ export function ChurchManagement() {
         ...prev,
         [field]: cleaned
       }));
+      setFieldErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      if (error) setError(null);
     }
   };
 
@@ -410,6 +483,7 @@ export function ChurchManagement() {
                     value={formData.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                     placeholder="Nome da igreja"
+                    error={fieldErrors.name}
                   />
                 </div>
                 
@@ -436,6 +510,7 @@ export function ChurchManagement() {
                   onChange={(e) => handleInputChange('address', e.target.value)}
                   placeholder="Endereço completo"
                   maxLength={255}
+                  error={fieldErrors.address}
                 />
               </div>
 
@@ -450,6 +525,7 @@ export function ChurchManagement() {
                     onChange={(e) => handleInputChange('city', e.target.value)}
                     placeholder="Cidade"
                     maxLength={100}
+                    error={fieldErrors.city}
                   />
                 </div>
                 
@@ -476,15 +552,8 @@ export function ChurchManagement() {
                   onChange={(e) => handleCNPJChange(e.target.value)}
                   placeholder="00.000.000/0000-00"
                   maxLength={18}
-                  onBlur={() => {
-                    // Validar CNPJ quando o campo perder o foco
-                    if (formData.cnpj) {
-                      const cleanedCNPJ = formData.cnpj.replace(/\D/g, '');
-                      if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
-                        toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-                      }
-                    }
-                  }}
+                  error={fieldErrors.cnpj}
+                  onBlur={(e) => handleCnpjBlur(e.target.value)}
                 />
               </div>
 
@@ -500,6 +569,7 @@ export function ChurchManagement() {
                     onChange={(e) => handleInputChange('email_church', e.target.value)}
                     placeholder="contato@igreja.com"
                     maxLength={255}
+                    error={fieldErrors.email_church}
                   />
                 </div>
                 
@@ -511,6 +581,19 @@ export function ChurchManagement() {
                     value={maskPhoneInput(formData.phone_church || '')}
                     onChange={(e) => handlePhoneChange('phone_church', e.target.value)}
                     placeholder="(11) 99999-9999"
+                    error={fieldErrors.phone_church}
+                    onBlur={() => {
+                      const raw = formData.phone_church || '';
+                      if (!raw.trim()) return;
+                      const cleaned = raw.replace(/\D/g, '');
+                      if (!validatePhone(cleaned)) {
+                        const message =
+                          cleaned.length === 11 && cleaned.charAt(2) !== '9'
+                            ? 'Celular deve ter o 9º dígito após o DDD.'
+                            : 'Telefone inválido. Use o formato (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX';
+                        setFieldErrors((prev) => ({ ...prev, phone_church: message }));
+                      }
+                    }}
                   />
                 </div>
               </div>

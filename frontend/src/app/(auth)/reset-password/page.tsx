@@ -97,7 +97,7 @@ export default function ResetPasswordPage() {
       
       // Aguardar um pouco para mostrar a mensagem de sucesso
       setTimeout(() => {
-        router.push('/login');
+        router.push('/login?message=password_reset');
       }, 2000);
     } catch (err: unknown) {
       let errorMessage = 'Erro ao redefinir senha';
@@ -205,7 +205,7 @@ export default function ResetPasswordPage() {
         <div className="w-full">
           <Button 
             className="w-full"
-            onClick={() => router.push('/login')}
+            onClick={() => router.push('/login?message=password_reset')}
           >
             Ir para o Login Agora
           </Button>
