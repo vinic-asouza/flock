@@ -185,10 +185,12 @@ function MembersPageContent() {
     };
   }, [updateMemberLimit]);
 
-  // Aplicar filtros da URL se presentes e carregar membros
+  // Aplicar filtros da URL no mount (voltar do detalhe / deep link).
+  // Não reexecutar em todo searchParams: sync de search/page na URL não deve
+  // zerar filtros avançados nem disparar reload completo.
   useEffect(() => {
     let cancelled = false;
-    
+
     const initializePage = async () => {
       setIsInitializing(true);
 
@@ -204,14 +206,12 @@ function MembersPageContent() {
           filtersToUse.search = searchFromUrl;
         }
 
-        if (congregationIdFromUrl || statusFromUrl) {
-          if (congregationIdFromUrl) {
-            filtersToUse.congregationId = congregationIdFromUrl;
-          }
+        if (congregationIdFromUrl) {
+          filtersToUse.congregationId = congregationIdFromUrl;
+        }
 
-          if (statusFromUrl) {
-            filtersToUse.status = normalizeSituationFilter(statusFromUrl);
-          }
+        if (statusFromUrl) {
+          filtersToUse.status = normalizeSituationFilter(statusFromUrl);
         }
 
         if (!cancelled) {
@@ -225,14 +225,14 @@ function MembersPageContent() {
         }
       }
     };
-    
+
     void initializePage();
-    
+
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]); // Executar quando searchParams mudar
+  }, []);
 
   const syncMembersListUrl = useCallback(
     (nextFilters: MemberFilters, page: number) => {
@@ -243,8 +243,13 @@ function MembersPageContent() {
   );
 
   const handleFilterChange = useCallback((changes: Partial<MemberFilters>) => {
-    setFilters((prev) => ({ ...prev, ...changes }));
-  }, []);
+    setFilters((prev) => {
+      const next = { ...prev, ...changes };
+      syncMembersListUrl(next, 1);
+      return next;
+    });
+    setPage(1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleSortingChange = useCallback((newSorting: { sort_by: string; sort_order: 'asc' | 'desc' }) => {
     setSorting(newSorting);
@@ -271,12 +276,17 @@ function MembersPageContent() {
   }, [handleFilterChange]);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters((prev) => ({
-      ...initialFilters,
-      congregationId: prev.congregationId,
-    }));
+    setFilters((prev) => {
+      const next = {
+        ...initialFilters,
+        congregationId: prev.congregationId,
+      };
+      syncMembersListUrl(next, 1);
+      return next;
+    });
     setSorting(initialSorting);
-  }, []);
+    setPage(1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
     handleFilterChange({
