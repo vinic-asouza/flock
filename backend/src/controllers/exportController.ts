@@ -10,6 +10,7 @@ import {
 import { exportGroupsListFiltersSchema } from '../validators/groupValidator';
 import { exportCongregationMembersListSchema } from '../validators/congregationValidator';
 import { logAudit } from '../utils/auditLogger';
+import { groupNameMatchesSearch } from '../utils/groupName';
 import { renderMemberProfilePdf } from '../utils/pdf/renderMemberProfile';
 import { renderIntegrationProfilePdf } from '../utils/pdf/renderIntegrationProfile';
 import { renderBlankRegistrationPdf } from '../utils/pdf/renderBlankRegistration';
@@ -716,18 +717,44 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
     if (filters.status && filters.status !== 'all') {
       query = query.eq('status', filters.status === 'active');
     }
-    if (filters.search) {
-      query = query.ilike('name', `%${filters.search}%`);
-    }
 
-    query = query.order('name', { ascending: true });
+    const ALLOWED_SORT_FIELDS = ['name', 'created_at', 'updated_at', 'status'] as const;
+    type SortField = (typeof ALLOWED_SORT_FIELDS)[number];
+    const sort_by_raw = (filters.sort_by as string | undefined) || 'name';
+    const sort_by: SortField = ALLOWED_SORT_FIELDS.includes(sort_by_raw as SortField)
+      ? (sort_by_raw as SortField)
+      : 'name';
+    const sort_order = filters.sort_order === 'desc' ? 'desc' : 'asc';
 
-    const { data: groups, error: groupsError } = await query;
+    query = query
+      .order(sort_by, { ascending: sort_order === 'asc' })
+      .order('name', { ascending: true })
+      .order('id', { ascending: true });
+
+    const { data: groupsRaw, error: groupsError } = await query;
 
     if (groupsError) {
       return res.status(500).json({
         error: 'Erro ao buscar ministérios',
         details: groupsError.message,
+      });
+    }
+
+    let groups = groupsRaw || [];
+    if (filters.search) {
+      groups = groups.filter((group: { name?: string }) =>
+        groupNameMatchesSearch(group.name, filters.search)
+      );
+    }
+
+    if (sort_by === 'name') {
+      groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
+        const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', {
+          sensitivity: 'base',
+        });
+        const ordered = sort_order === 'asc' ? cmp : -cmp;
+        if (ordered !== 0) return ordered;
+        return String(a.id || '').localeCompare(String(b.id || ''));
       });
     }
 
@@ -761,18 +788,31 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
     }
 
     const columns = [
-      { key: 'name', label: 'Nome do ministério', width: 2 },
-      { key: 'congregation', label: 'Congregação', width: 1.5 },
-      { key: 'responsible_name', label: 'Responsável', width: 1.5 },
-      { key: 'member_count', label: 'Qtd. membros', width: 0.9 },
+      { key: 'name', label: 'Nome do ministério', width: 1.8 },
+      { key: 'status', label: 'Status', width: 0.7 },
+      { key: 'congregation', label: 'Congregação', width: 1.4 },
+      { key: 'responsible_name', label: 'Responsável', width: 1.3 },
+      { key: 'member_count', label: 'Qtd. membros', width: 0.8 },
     ];
 
     const rows = (groups as any[]).map((group) => ({
       name: group.name || '—',
+      status: group.status ? 'Ativo' : 'Inativo',
       congregation: group.congregations?.name || '—',
       responsible_name: group.members?.name || '—',
       member_count: String(memberCounts[group.id] ?? 0),
     }));
+
+    await logAudit(req, {
+      entity: 'church',
+      entityId: churchId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'groups',
+        format: 'pdf',
+        exportedRows: groups.length,
+      },
+    });
 
     const filename = `lista-ministerios-${new Date().toISOString().split('T')[0]}.pdf`;
     renderLandscapeListPdf(res, {
@@ -1006,10 +1046,8 @@ export const exportGroupMembersList = async (req: AuthRequest, res: Response) =>
     const subtitleParts = [
       `Ministério: ${groupData.name || '—'}`,
       `Congregação: ${congregationName}`,
+      `Responsável: ${responsible?.name || '—'}`,
     ];
-    if (responsible?.name) {
-      subtitleParts.push(`Responsável: ${responsible.name}`);
-    }
 
     const resolved = resolveExportColumns(fields, memberListFieldLabels);
     if (!resolved.ok) {
@@ -1020,6 +1058,18 @@ export const exportGroupMembersList = async (req: AuthRequest, res: Response) =>
     }
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
+
+    await logAudit(req, {
+      entity: 'group',
+      entityId: groupId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'group_members',
+        format: 'pdf',
+        group_name: groupData.name || null,
+        exportedRows: members.length,
+      },
+    });
 
     const filename = `ministerio-${(group.name || 'ministerio').replace(/\s+/g, '-')}-membros-${new Date().toISOString().split('T')[0]}.pdf`;
     renderLandscapeListPdf(res, {
