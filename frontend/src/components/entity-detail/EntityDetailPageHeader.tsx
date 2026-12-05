@@ -34,8 +34,10 @@ export function EntityDetailPageHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="min-w-0 max-w-full break-words text-2xl font-bold text-gray-900 [overflow-wrap:anywhere] sm:pr-2">
+              {title}
+            </h1>
             {badge}
           </div>
           {subtitle ? (

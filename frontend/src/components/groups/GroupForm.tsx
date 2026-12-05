@@ -13,11 +13,18 @@ import { useMemberOptions } from '@/hooks/useMemberOptions';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
 
 const groupSchema = z.object({
-  name: z.string()
-    .min(2, 'Nome deve ter pelo menos 2 caracteres')
-    .max(100, 'Nome não pode ter mais de 100 caracteres'),
-  description: z.string()
-    .max(5000, 'A descrição não pode ter mais de 5000 caracteres')
+  name: z
+    .string()
+    .transform((value) => value.trim().replace(/\s+/g, ' '))
+    .pipe(
+      z
+        .string()
+        .min(2, 'O nome do ministério deve ter pelo menos 2 caracteres')
+        .max(100, 'O nome do ministério não pode ter mais de 100 caracteres')
+    ),
+  description: z
+    .string()
+    .max(5000, 'A descrição do ministério não pode ter mais de 5000 caracteres')
     .optional()
     .or(z.literal('')),
   congregation_id: z
@@ -233,12 +240,12 @@ export function GroupForm({
             placeholder={loadingMembers ? 'Carregando membros...' : 'Digite para buscar o responsável'}
             searchable={true}
             onSearchChange={setMemberSearch}
-            helperText="Digite o nome do membro para buscar"
+            helperText="Digite para buscar o responsável"
           />
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-4 pb-2">
         <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Status
         </h3>
@@ -250,7 +257,7 @@ export function GroupForm({
             checked={watch('status')}
             onChange={(e) => setValue('status', e.target.checked)}
             disabled={isLoading}
-            className="h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
+            className="h-5 w-5 shrink-0 rounded border-primary/15 text-primary focus:ring-accent-500"
           />
           <label htmlFor="status" className="text-sm font-medium text-brand-700">
             Ministério ativo

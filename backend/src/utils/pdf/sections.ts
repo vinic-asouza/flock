@@ -88,7 +88,7 @@ export function drawDocumentFooters(ctx: PdfContext): void {
       .font(PdfFont.regular)
       .fontSize(PdfType.footer)
       .fillColor(PdfColor.muted)
-      .text(`${generated}  ·  Flock`, left, footerY, {
+      .text(`${generated}  ·  Flock Print`, left, footerY, {
         width: contentWidth * 0.65,
         align: 'left',
         lineBreak: false,

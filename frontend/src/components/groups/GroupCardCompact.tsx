@@ -105,20 +105,22 @@ export function GroupCardCompact({
         <button
           type="button"
           title={readOnly ? READER_TOOLTIP : 'Editar'}
+          aria-label={readOnly ? READER_TOOLTIP : 'Editar'}
           onClick={onEdit}
           disabled={readOnly}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Edit size={18} />
+          <Edit size={18} aria-hidden />
         </button>
         <button
           type="button"
           title={readOnly ? READER_TOOLTIP : 'Excluir'}
+          aria-label={readOnly ? READER_TOOLTIP : 'Excluir'}
           onClick={onDelete}
           disabled={readOnly}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Trash2 size={18} />
+          <Trash2 size={18} aria-hidden />
         </button>
       </div>
     </div>
