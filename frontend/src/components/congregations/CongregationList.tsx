@@ -68,6 +68,15 @@ export function CongregationList({
     loadCongregations();
   }, [loadCongregations, refreshTrigger]);
 
+  // Padrão DEV-231 item 9: contador "Membros (N)" sem F5
+  useEffect(() => {
+    const handleMemberUpdate = () => {
+      void loadCongregations();
+    };
+    window.addEventListener('memberUpdated', handleMemberUpdate);
+    return () => window.removeEventListener('memberUpdated', handleMemberUpdate);
+  }, [loadCongregations]);
+
   const handleEdit = (id: string) => {
     onEdit(id);
   };

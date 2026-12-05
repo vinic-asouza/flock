@@ -146,7 +146,7 @@ export function MemberCard({
         onClick={stopCardNavigation}
         onKeyDown={stopCardNavigation}
       >
-        {member.active && (
+        {onEdit && (
           <button
             type="button"
             title={readOnly ? READER_TOOLTIP : 'Editar'}

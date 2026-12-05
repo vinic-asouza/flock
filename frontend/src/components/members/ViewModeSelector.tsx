@@ -14,7 +14,7 @@ export function ViewModeSelector({ mode, onModeChange }: ViewModeSelectorProps) 
     <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
       <button
         onClick={() => onModeChange('list')}
-        className={`flex items-center gap-2 px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
           mode === 'list'
             ? 'bg-white text-foreground border border-primary/10'
             : 'text-muted hover:text-foreground'
@@ -26,7 +26,7 @@ export function ViewModeSelector({ mode, onModeChange }: ViewModeSelectorProps) 
       </button>
       <button
         onClick={() => onModeChange('card')}
-        className={`flex items-center gap-2 px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+        className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
           mode === 'card'
             ? 'bg-white text-foreground border border-primary/10'
             : 'text-muted hover:text-foreground'

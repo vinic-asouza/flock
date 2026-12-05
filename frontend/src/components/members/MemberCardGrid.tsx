@@ -183,7 +183,7 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
         >
           <Eye size={18} />
         </button>
-        {member.active && (
+        {onEdit && (
           <button
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}

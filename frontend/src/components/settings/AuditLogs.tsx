@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
+import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatDate, formatDateTime } from '@/utils';
 import toast from 'react-hot-toast';
 import {
@@ -88,6 +89,15 @@ const FIELD_LABELS: Record<string, string> = {
   title: 'Título',
   start_at: 'Início',
   end_at: 'Fim',
+  abbreviation: 'Abreviação',
+  leader: 'Líder',
+  congregation_id: 'Congregação',
+};
+
+const normalizeAuditComparable = (value: unknown): unknown => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  return value;
 };
 
 const ENTITY_FILTER_OPTIONS = [
@@ -117,10 +127,10 @@ const isMemberListTransfer = (log: AuditLog) =>
   (log.entity === 'church' || log.changes_after?.list_type === 'members');
 
 const FIELDS_BY_ENTITY: Record<string, string[]> = {
-  member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation'],
+  member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation', 'congregation_id'],
   church: ['name', 'denomination', 'address', 'city', 'state', 'cnpj', 'email_church', 'phone_church'],
   account: ['email', 'phone'],
-  congregation: ['name', 'address', 'city', 'state'],
+  congregation: ['name', 'abbreviation', 'leader', 'phone', 'address', 'city', 'state'],
   group: ['name', 'description'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
   integration_member: ['name', 'email', 'phone', 'city', 'state', 'status'],
@@ -147,6 +157,32 @@ export default function AuditLogs() {
     entity: '',
   });
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
+  /** id → nome amigável (DEV-235 item 7: histórico de congregação do membro) */
+  const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCongregationNames = async () => {
+      try {
+        const congregations = await apiService.listCongregations();
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const congregation of congregations) {
+          const label = getCongregationDisplayName(congregation);
+          if (congregation.id && label) {
+            map[congregation.id] = label;
+          }
+        }
+        setCongregationNamesById(map);
+      } catch {
+        // Histórico continua funcional; nomes ficam como UUID se a lista falhar
+      }
+    };
+    void loadCongregationNames();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fetchLogs = async (page = 1) => {
     try {
@@ -269,7 +305,9 @@ export default function AuditLogs() {
     const changes: Array<{ field: string; before: unknown; after: unknown }> = [];
 
     fields.forEach((field) => {
-      if (before[field] !== after[field]) {
+      const beforeValue = normalizeAuditComparable(before[field]);
+      const afterValue = normalizeAuditComparable(after[field]);
+      if (beforeValue !== afterValue) {
         changes.push({ field, before: before[field], after: after[field] });
       }
     });
@@ -282,6 +320,9 @@ export default function AuditLogs() {
   const formatFieldValue = (value: unknown, field: string) => {
     if (value === null || value === undefined || value === '') return 'Não informado';
     if (field === 'active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'congregation_id' && typeof value === 'string') {
+      return congregationNamesById[value] || value;
+    }
     if (field === 'situation') {
       const labels: Record<string, string> = {
         ativo: 'Ativo',

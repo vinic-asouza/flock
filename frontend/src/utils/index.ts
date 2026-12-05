@@ -321,11 +321,23 @@ export function formatPhone(phone?: string | null): string {
 }
 
 /**
+ * Normaliza dígitos de telefone BR para máscara de input.
+ * Remove DDI 55 quando colado (ex.: +55 (11) 3333-1202 → 1133331202).
+ */
+export function normalizeBrazilPhoneDigits(value: string): string {
+  let digits = value.replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length >= 12 && digits.length <= 13) {
+    digits = digits.slice(2);
+  }
+  return digits.slice(0, 11);
+}
+
+/**
  * Máscara progressiva de telefone para campos de input.
  * Fixo (≤10 dígitos): (DD) XXXX-XXXX · Celular (11): (DD) XXXXX-XXXX
  */
 export function maskPhoneInput(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 11);
+  const digits = normalizeBrazilPhoneDigits(value);
   if (digits.length === 0) return '';
   if (digits.length <= 2) return `(${digits}`;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;

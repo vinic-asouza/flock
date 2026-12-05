@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Users } from 'lucide-react';
@@ -28,7 +29,7 @@ export function DeleteCongregationModal({ isOpen, onClose, congregationId, congr
       setError(null);
       
       await apiService.deleteCongregation(congregationId);
-      
+      toast.success('Congregação excluída com sucesso');
       onSuccess(congregationId);
       onClose();
     } catch (err: unknown) {
