@@ -5,6 +5,7 @@ import {
 import {
   isImportSkippedHeader,
   mapColumns,
+  normalizeDate,
 } from '../csvParser';
 
 describe('csvParser mapColumns', () => {
@@ -65,5 +66,31 @@ describe('csvParser mapColumns', () => {
     expect(mapped.nationality).toBe('Brasileira');
     expect(mapped.document).toBe('123');
     expect(mapped.baptism_date).toBe('01/01/2000');
+  });
+});
+
+describe('normalizeDate', () => {
+  it('accepts valid DD/MM/YYYY and ISO dates', () => {
+    const ddmm = normalizeDate('15/03/1990');
+    expect(ddmm).not.toBeNull();
+    expect(ddmm!.getFullYear()).toBe(1990);
+    expect(ddmm!.getMonth()).toBe(2);
+    expect(ddmm!.getDate()).toBe(15);
+
+    const iso = normalizeDate('1990-03-15');
+    expect(iso).not.toBeNull();
+    expect(iso!.toISOString().startsWith('1990-03-15')).toBe(true);
+  });
+
+  it('rejects invalid calendar dates without Date overflow', () => {
+    expect(normalizeDate('32/13/1990')).toBeNull();
+    expect(normalizeDate('31/02/1990')).toBeNull();
+    expect(normalizeDate('29/02/1991')).toBeNull();
+    expect(normalizeDate('1990-02-31')).toBeNull();
+  });
+
+  it('accepts 29/02 on leap years only', () => {
+    expect(normalizeDate('29/02/2000')).not.toBeNull();
+    expect(normalizeDate('29/02/1900')).toBeNull();
   });
 });

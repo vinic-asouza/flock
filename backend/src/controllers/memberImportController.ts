@@ -65,12 +65,28 @@ export const validateImport = async (req: AuthRequest, res: Response) => {
       return res.status(access.status).json(access.body);
     }
 
-    // Valida o CSV
+    // Valida o CSV (inclui warnings por linha: duplicidade, contato ausente, etc.)
     const validationResult = await validateCSV(
       req.file.buffer,
       churchId,
       congregationId
     );
+
+    const limitCheck = await checkMemberLimit(churchId, validationResult.validRows);
+    if (!limitCheck.canAdd) {
+      return res.status(403).json({
+        error: 'Limite de membros atingido',
+        details:
+          limitCheck.message ||
+          `Não é possível importar ${validationResult.validRows} membros. O limite do plano foi atingido.`,
+        currentCount: limitCheck.currentCount,
+        limit: limitCheck.limit,
+        remaining: limitCheck.remaining,
+        requested: validationResult.validRows,
+        planType: limitCheck.planType,
+        ...validationResult,
+      });
+    }
 
     res.json(validationResult);
 

@@ -126,26 +126,22 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     const admissionFrom = validateDate(admission_date_from);
     const admissionTo = validateDate(admission_date_to);
 
-    // Validações de faixa etária
-    if (age_from !== undefined && (age_from < 0 || age_from > 150)) {
-      return res.status(400).json({
-        error: 'Idade inválida',
-        details: 'A idade deve estar entre 0 e 150 anos'
-      });
+    // Faixa etária inválida: ignora filtros para não quebrar a listagem (QA DEV-236)
+    let effectiveAgeFrom = age_from;
+    let effectiveAgeTo = age_to;
+    if (effectiveAgeFrom !== undefined && (effectiveAgeFrom < 0 || effectiveAgeFrom > 150)) {
+      effectiveAgeFrom = undefined;
     }
-
-    if (age_to !== undefined && (age_to < 0 || age_to > 150)) {
-      return res.status(400).json({
-        error: 'Idade inválida',
-        details: 'A idade deve estar entre 0 e 150 anos'
-      });
+    if (effectiveAgeTo !== undefined && (effectiveAgeTo < 0 || effectiveAgeTo > 150)) {
+      effectiveAgeTo = undefined;
     }
-
-    if (age_from !== undefined && age_to !== undefined && age_from > age_to) {
-      return res.status(400).json({
-        error: 'Faixa etária inválida',
-        details: 'A idade inicial deve ser menor que a idade final'
-      });
+    if (
+      effectiveAgeFrom !== undefined &&
+      effectiveAgeTo !== undefined &&
+      effectiveAgeFrom > effectiveAgeTo
+    ) {
+      effectiveAgeFrom = undefined;
+      effectiveAgeTo = undefined;
     }
 
     const churchId = req.church!.churchId;
@@ -220,38 +216,79 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       query = query.eq('state', state);
     }
 
+    // Intervalos de data invertidos (from > to): ignora o par (evita resultado vazio silencioso)
+    const birthRangeValid = !(birthFrom && birthTo && birthFrom > birthTo);
+    const baptismRangeValid = !(baptismFrom && baptismTo && baptismFrom > baptismTo);
+    const admissionRangeValid = !(admissionFrom && admissionTo && admissionFrom > admissionTo);
+
     // Aplica filtros por datas
-    if (birthFrom) {
+    if (birthFrom && birthRangeValid) {
       query = query.gte('birth', birthFrom.toISOString());
     }
 
-    if (birthTo) {
+    if (birthTo && birthRangeValid) {
       query = query.lte('birth', birthTo.toISOString());
     }
 
-    if (baptismFrom) {
+    if (baptismFrom && baptismRangeValid) {
       query = query.gte('baptism_date', baptismFrom.toISOString());
     }
 
-    if (baptismTo) {
+    if (baptismTo && baptismRangeValid) {
       query = query.lte('baptism_date', baptismTo.toISOString());
     }
 
-    if (admissionFrom) {
+    if (admissionFrom && admissionRangeValid) {
       query = query.gte('admission_date', admissionFrom.toISOString());
     }
 
-    if (admissionTo) {
+    if (admissionTo && admissionRangeValid) {
       query = query.lte('admission_date', admissionTo.toISOString());
     }
 
-    // Aplica ordenação
+    // Aplica ordenação (+ id como desempate estável para paginação)
     query = query.order(sort_by, { ascending: sort_order === 'asc' });
+    query = query.order('id', { ascending: true });
 
     // ACHADO 01: filtros derivados (idade a partir de birth; filhos a partir de JSONB children)
     // não são pagináveis de forma confiável no PostgREST — buscar universo filtrado e paginar em memória.
-    const hasAgeFilter = age_from !== undefined || age_to !== undefined;
+    type MemberListRow = {
+      id: string;
+      birth?: string | null;
+      children?: unknown;
+      congregations?: unknown;
+      [key: string]: unknown;
+    };
+
+    const hasAgeFilter = effectiveAgeFrom !== undefined || effectiveAgeTo !== undefined;
     const needsMemoryFilter = hasAgeFilter || hasChildrenFilter !== undefined;
+
+    const compareMemberListRows = (a: MemberListRow, b: MemberListRow): number => {
+      const rawA = a[sort_by];
+      const rawB = b[sort_by];
+      const va =
+        rawA === null || rawA === undefined || rawA === '' ? null : String(rawA);
+      const vb =
+        rawB === null || rawB === undefined || rawB === '' ? null : String(rawB);
+
+      let cmp = 0;
+      if (va === null && vb === null) {
+        cmp = 0;
+      } else if (va === null) {
+        cmp = 1;
+      } else if (vb === null) {
+        cmp = -1;
+      } else if (va < vb) {
+        cmp = -1;
+      } else if (va > vb) {
+        cmp = 1;
+      }
+
+      if (cmp !== 0) {
+        return sort_order === 'asc' ? cmp : -cmp;
+      }
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    };
 
     // Função auxiliar de cálculo de idade (timezone-safe: parse manual de YYYY-MM-DD)
     const calcAge = (birth: string): number | null => {
@@ -269,14 +306,6 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
 
     const memberHasChildren = (member: { children?: unknown }): boolean =>
       Array.isArray(member.children) && member.children.length > 0;
-
-    type MemberListRow = {
-      id: string;
-      birth?: string | null;
-      children?: unknown;
-      congregations?: unknown;
-      [key: string]: unknown;
-    };
 
     let filteredMembers: MemberListRow[];
     let actualCount: number;
@@ -300,8 +329,8 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
           if (!member.birth) return false;
           const age = calcAge(member.birth);
           if (age === null) return false;
-          if (age_from !== undefined && age < age_from) return false;
-          if (age_to !== undefined && age > age_to) return false;
+          if (effectiveAgeFrom !== undefined && age < effectiveAgeFrom) return false;
+          if (effectiveAgeTo !== undefined && age > effectiveAgeTo) return false;
           return true;
         });
       }
@@ -311,6 +340,8 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
           (member) => memberHasChildren(member) === hasChildrenFilter
         );
       }
+
+      memoryFiltered.sort(compareMemberListRows);
 
       actualCount = memoryFiltered.length;
       filteredMembers = memoryFiltered.slice(offset, offset + limit);
