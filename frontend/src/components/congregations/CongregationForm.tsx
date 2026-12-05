@@ -192,15 +192,24 @@ export function CongregationForm({
     }
   }, [congregation]);
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    const digits = normalizeBrazilPhoneDigits(value);
-    const formatted = maskPhoneInput(value);
+  const applyPhoneFromRaw = (raw: string) => {
+    const digits = normalizeBrazilPhoneDigits(raw);
+    const formatted = maskPhoneInput(raw);
     setPhoneDisplay(formatted);
     setValue('phone', digits, { shouldValidate: true, shouldDirty: true });
     if (digits.length === 0 || (digits.length >= 10 && digits.length <= 11)) {
       clearErrors('phone');
     }
+  };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    applyPhoneFromRaw(e.target.value);
+  };
+
+  // Colar "+55 (11) 3333-1202" passa do maxLength do input; ler clipboard cru
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    applyPhoneFromRaw(e.clipboardData.getData('text'));
   };
 
   const handleFormSubmit = async (data: CongregationFormData) => {
@@ -332,7 +341,8 @@ export function CongregationForm({
             placeholder="(11) 99999-9999"
             value={phoneDisplay}
             onChange={handlePhoneChange}
-            maxLength={15}
+            onPaste={handlePhonePaste}
+            maxLength={20}
             isLoading={isLoading}
             disabled={isLoading}
             error={errors.phone?.message as string | undefined}

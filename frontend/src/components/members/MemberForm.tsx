@@ -446,11 +446,26 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     if (member.admission_date) setAdmissionDateDisplay(formatDateFromISO(member.admission_date));
   }, [member]);
 
+  const applyPhoneFromRaw = (raw: string, field: 'phone' | 'whatsapp') => {
+    const formatted = maskPhoneInput(raw);
+    const digits = normalizeBrazilPhoneDigits(raw);
+    if (field === 'phone') {
+      setPhoneDisplay(formatted);
+      setValue('phone', digits, { shouldValidate: true });
+    } else {
+      setWhatsappDisplay(formatted);
+      setValue('whatsapp', digits, { shouldValidate: true });
+    }
+  };
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>, field: 'phone' | 'whatsapp') => {
-    const formatted = maskPhoneInput(e.target.value);
-    const digits = normalizeBrazilPhoneDigits(e.target.value);
-    if (field === 'phone') { setPhoneDisplay(formatted); setValue('phone', digits, { shouldValidate: true }); }
-    else { setWhatsappDisplay(formatted); setValue('whatsapp', digits, { shouldValidate: true }); }
+    applyPhoneFromRaw(e.target.value, field);
+  };
+
+  // Colar "+55…" passa do maxLength; ler clipboard cru antes do corte do browser
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>, field: 'phone' | 'whatsapp') => {
+    e.preventDefault();
+    applyPhoneFromRaw(e.clipboardData.getData('text'), field);
   };
 
   const handleCEPChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -846,7 +861,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               placeholder="(11) 3333-3333"
               value={phoneDisplay}
               onChange={(e) => handlePhoneChange(e, 'phone')}
-              maxLength={15}
+              onPaste={(e) => handlePhonePaste(e, 'phone')}
+              maxLength={20}
               error={errors.phone?.message}
               isLoading={isLoading}
             />
@@ -857,7 +873,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               placeholder="(11) 99999-9999"
               value={whatsappDisplay}
               onChange={(e) => handlePhoneChange(e, 'whatsapp')}
-              maxLength={15}
+              onPaste={(e) => handlePhonePaste(e, 'whatsapp')}
+              maxLength={20}
               error={errors.whatsapp?.message}
               isLoading={isLoading}
             />

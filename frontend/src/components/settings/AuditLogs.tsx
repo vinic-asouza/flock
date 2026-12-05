@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
+import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatDate, formatDateTime } from '@/utils';
 import toast from 'react-hot-toast';
 import {
@@ -156,6 +157,32 @@ export default function AuditLogs() {
     entity: '',
   });
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
+  /** id → nome amigável (DEV-235 item 7: histórico de congregação do membro) */
+  const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCongregationNames = async () => {
+      try {
+        const congregations = await apiService.listCongregations();
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const congregation of congregations) {
+          const label = getCongregationDisplayName(congregation);
+          if (congregation.id && label) {
+            map[congregation.id] = label;
+          }
+        }
+        setCongregationNamesById(map);
+      } catch {
+        // Histórico continua funcional; nomes ficam como UUID se a lista falhar
+      }
+    };
+    void loadCongregationNames();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fetchLogs = async (page = 1) => {
     try {
@@ -293,6 +320,9 @@ export default function AuditLogs() {
   const formatFieldValue = (value: unknown, field: string) => {
     if (value === null || value === undefined || value === '') return 'Não informado';
     if (field === 'active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'congregation_id' && typeof value === 'string') {
+      return congregationNamesById[value] || value;
+    }
     if (field === 'situation') {
       const labels: Record<string, string> = {
         ativo: 'Ativo',
