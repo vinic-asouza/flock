@@ -302,6 +302,7 @@ function IntegrationPageContent() {
         onPageChange={handlePageChange}
         onExport={() => setExportModalOpen(true)}
         onRetry={() => loadIntegrationMembers(filters, currentPage)}
+        onCreate={() => setCreateModalOpen(true)}
         isExporting={exportingList}
         filters={filters}
         currentPage={currentPage}

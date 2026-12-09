@@ -168,7 +168,7 @@ export function PublicIntegrationForm({
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
-            label="Nome completo"
+            label="Nome completo *"
             placeholder="Informe o nome"
             {...register('name')}
             error={errors.name?.message}

@@ -92,6 +92,12 @@ const FIELD_LABELS: Record<string, string> = {
   abbreviation: 'Abreviação',
   leader: 'Líder',
   congregation_id: 'Congregação',
+  expected_congregation_id: 'Congregação prevista',
+  default_congregation_id: 'Congregação do link',
+  notes: 'Observações',
+  is_active: 'Ativo',
+  expires_at: 'Expira em',
+  max_uses: 'Limite de usos',
   responsible_id: 'Responsável',
   member_name: 'Membro',
   group_name: 'Ministério',
@@ -129,9 +135,13 @@ const ACTION_FILTER_OPTIONS = [
 const isMemberListTransfer = (log: AuditLog) =>
   (log.action === 'import' || log.action === 'export') &&
   (log.entity === 'church' ||
+    log.entity === 'integration_member' ||
+    log.entity === 'group' ||
     log.changes_after?.list_type === 'members' ||
     log.changes_after?.list_type === 'groups' ||
-    log.changes_after?.list_type === 'group_members');
+    log.changes_after?.list_type === 'group_members' ||
+    log.changes_after?.list_type === 'integration_members' ||
+    log.changes_after?.list_type === 'integration_member');
 
 const FIELDS_BY_ENTITY: Record<string, string[]> = {
   member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation', 'congregation_id'],
@@ -141,7 +151,23 @@ const FIELDS_BY_ENTITY: Record<string, string[]> = {
   group: ['name', 'description', 'status', 'congregation_id', 'responsible_id'],
   member_group: ['member_name', 'group_name'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
-  integration_member: ['name', 'email', 'phone', 'city', 'state', 'status'],
+  integration_member: [
+    'name',
+    'email',
+    'phone',
+    'city',
+    'state',
+    'status',
+    'notes',
+    'expected_congregation_id',
+  ],
+  public_integration_link: [
+    'notes',
+    'is_active',
+    'expires_at',
+    'max_uses',
+    'default_congregation_id',
+  ],
   church_user: ['email', 'role', 'status'],
 };
 
@@ -350,10 +376,34 @@ export default function AuditLogs() {
 
   const formatFieldName = (field: string) => FIELD_LABELS[field] || field;
 
-  const formatFieldValue = (value: unknown, field: string) => {
+  const formatFieldValue = (value: unknown, field: string, entity?: string) => {
     if (value === null || value === undefined || value === '') return 'Não informado';
-    if (field === 'active' || field === 'status') return value ? 'Ativo' : 'Inativo';
-    if (field === 'congregation_id' && typeof value === 'string') {
+    if (field === 'active' || field === 'is_active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'status') {
+      if (entity === 'integration_member' && typeof value === 'string') {
+        const integrationStatusLabels: Record<string, string> = {
+          em_progresso: 'Em progresso',
+          integrado: 'Integrado',
+          descartado: 'Descartado',
+        };
+        return integrationStatusLabels[value] || value;
+      }
+      if (typeof value === 'boolean') return value ? 'Ativo' : 'Inativo';
+      if (typeof value === 'string') {
+        const groupStatusLabels: Record<string, string> = {
+          ativo: 'Ativo',
+          inativo: 'Inativo',
+        };
+        return groupStatusLabels[value] || value;
+      }
+      return String(value);
+    }
+    if (
+      (field === 'congregation_id' ||
+        field === 'expected_congregation_id' ||
+        field === 'default_congregation_id') &&
+      typeof value === 'string'
+    ) {
       return congregationNamesById[value] || value;
     }
     if (field === 'situation') {
@@ -373,7 +423,7 @@ export default function AuditLogs() {
       return formatDate(value) || String(value);
     }
     if (
-      (field === 'start_at' || field === 'end_at') &&
+      (field === 'start_at' || field === 'end_at' || field === 'expires_at') &&
       (typeof value === 'string' || typeof value === 'number' || value instanceof Date)
     ) {
       return formatDateTime(typeof value === 'number' ? new Date(value) : value);
@@ -382,7 +432,10 @@ export default function AuditLogs() {
   };
 
   const getActorLabel = (log: AuditLog) => {
-    if (log.changes_after?.event === 'public_registration') {
+    if (
+      log.changes_after?.event === 'public_registration' ||
+      log.changes_after?.event === 'public_integration'
+    ) {
       const linkName = log.changes_after.link_name;
       return typeof linkName === 'string' && linkName.trim() ? linkName.trim() : 'Link público';
     }
@@ -400,6 +453,15 @@ export default function AuditLogs() {
           return groupName
             ? `Exportou a lista de membros do ministério “${String(groupName)}”`
             : 'Exportou a lista de membros de um ministério';
+        }
+        if (log.changes_after?.list_type === 'integration_members') {
+          return 'Exportou uma lista de integrantes';
+        }
+        if (log.changes_after?.list_type === 'integration_member') {
+          const name = log.changes_after?.name;
+          return name
+            ? `Exportou a ficha do integrante “${String(name)}”`
+            : 'Exportou a ficha de um integrante';
         }
         return 'Exportou uma lista de membros';
       }
@@ -433,6 +495,14 @@ export default function AuditLogs() {
           : ' pelo link público';
       return `Cadastrou o membro “${target}”${via}`;
     }
+    if (log.changes_after?.event === 'public_integration') {
+      const linkName = log.changes_after.link_name;
+      const via =
+        typeof linkName === 'string' && linkName.trim()
+          ? ` pelo link “${linkName.trim()}”`
+          : ' pelo link público';
+      return `Cadastrou a integração “${target}”${via}`;
+    }
     return `${actionLabel} ${entityLabel} “${target}”`;
   };
 
@@ -450,6 +520,7 @@ export default function AuditLogs() {
     }
     if (log.changes_after?.event === 'payment_recovered') return 'Pagamento confirmado';
     if (log.changes_after?.event === 'public_registration') return 'Link público';
+    if (log.changes_after?.event === 'public_integration') return 'Link público de integração';
     if (log.action !== 'update') return null;
     const fields = getChangedFields(log);
     if (fields.length === 0) return null;
@@ -468,7 +539,11 @@ export default function AuditLogs() {
           ? 'Exportação de lista de ministérios'
           : listType === 'group_members'
             ? 'Exportação de membros do ministério'
-            : 'Exportação de lista de membros';
+            : listType === 'integration_members'
+              ? 'Exportação de lista de integrantes'
+              : listType === 'integration_member'
+                ? 'Exportação de ficha de integrante'
+                : 'Exportação de lista de membros';
       return (
         <p className="text-sm text-brand-700">
           {log.action === 'export' ? exportLabel : 'Importação de lista de membros'}
@@ -515,6 +590,10 @@ export default function AuditLogs() {
       return <p className="text-sm text-brand-700">Membro cadastrado pelo link público.</p>;
     }
 
+    if (log.changes_after?.event === 'public_integration') {
+      return <p className="text-sm text-brand-700">Integrante cadastrado pelo link público.</p>;
+    }
+
     if (realAction === 'create') {
       const after = log.changes_after;
       const fields = FIELDS_BY_ENTITY[log.entity] ?? DEFAULT_DIFF_FIELDS;
@@ -533,7 +612,7 @@ export default function AuditLogs() {
           {entries.map(({ field, value }) => (
             <li key={field}>
               <span className="font-medium text-foreground">{formatFieldName(field)}:</span>{' '}
-              {formatFieldValue(value, field)}
+              {formatFieldValue(value, field, log.entity)}
             </li>
           ))}
         </ul>
@@ -598,11 +677,11 @@ export default function AuditLogs() {
           <li key={change.field} className="text-sm text-brand-700">
             <span className="font-medium text-foreground">{formatFieldName(change.field)}:</span>{' '}
             <span className="text-muted line-through">
-              {formatFieldValue(change.before, change.field)}
+              {formatFieldValue(change.before, change.field, log.entity)}
             </span>
             <span className="mx-1.5 text-brand-500">→</span>
             <span className="font-medium text-foreground">
-              {formatFieldValue(change.after, change.field)}
+              {formatFieldValue(change.after, change.field, log.entity)}
             </span>
           </li>
         ))}

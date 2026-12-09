@@ -30,9 +30,11 @@ export const memberSchema = z.object({
   gender: z.enum(['Masculino', 'Feminino'], {
     errorMap: () => ({ message: 'Selecione o gênero' }),
   }).or(z.literal('')),
-  marital_status: z.enum(['Solteiro', 'Casado', 'Divorciado', 'Viúvo', 'Outro', 'União Estável'], {
-    errorMap: () => ({ message: 'Estado civil é obrigatório' }),
-  }),
+  marital_status: z
+    .enum(['Solteiro', 'Casado', 'Divorciado', 'Viúvo', 'Outro', 'União Estável'], {
+      errorMap: () => ({ message: 'Estado civil é obrigatório' }),
+    })
+    .or(z.literal('')),
   hometown: z.string().optional().or(z.literal('')),
   // nationality mantido para não quebrar leitura legada, mas não exibido no form
   nationality: z.string().optional().or(z.literal('')),
@@ -102,6 +104,9 @@ export const memberSchema = z.object({
 }).superRefine((data, ctx) => {
   if (data.gender !== 'Masculino' && data.gender !== 'Feminino') {
     ctx.addIssue({ code: 'custom', path: ['gender'], message: 'Selecione o gênero' });
+  }
+  if (!data.marital_status) {
+    ctx.addIssue({ code: 'custom', path: ['marital_status'], message: 'Estado civil é obrigatório' });
   }
   if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
     ctx.addIssue({

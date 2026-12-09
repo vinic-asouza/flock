@@ -72,6 +72,19 @@ function formatDateSafe(date?: string | null): string {
   return parsed.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 }
 
+function formatDateTimeSafe(date?: string | null): string {
+  if (!date) return '—';
+  const parsed = new Date(date);
+  if (isNaN(parsed.getTime())) return formatDateSafe(date);
+  return parsed.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function calculateAgeSafe(birth?: string | null): number | null {
   if (!birth) return null;
 
@@ -128,7 +141,7 @@ export function IntegrationDetailView({
 
           <div className="space-y-4">
             <dl>
-              <Field label="Atualizado em">{formatDateSafe(member.updated_at)}</Field>
+              <Field label="Atualizado em">{formatDateTimeSafe(member.updated_at)}</Field>
             </dl>
 
             {showActions ? (
