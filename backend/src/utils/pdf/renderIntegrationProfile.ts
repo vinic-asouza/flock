@@ -7,7 +7,7 @@ import {
   drawStatusBadge,
   endPdfResponse,
 } from './index';
-import { dash, formatDateSafe, formatPhoneBR } from './format';
+import { calculateAgeSafe, dash, formatDateSafe, formatPhoneBR } from './format';
 import {
   baptismTypeLabels,
   integrationAdmissionLabels,
@@ -50,9 +50,12 @@ export function renderIntegrationProfilePdf(
   drawStatusBadge(ctx, statusLabel, tone as any, { align: 'center' });
   drawHeroName(ctx, member.name || 'Sem nome');
 
+  const age = calculateAgeSafe(member.birth);
+
   drawSectionTitle(ctx, 'Informações Pessoais');
   drawKeyValueGrid(ctx, [
     { label: 'Data de Nascimento', value: formatDateSafe(member.birth) },
+    { label: 'Idade', value: age !== null ? String(age) : '—' },
     {
       label: 'Gênero',
       value: member.gender
@@ -105,14 +108,18 @@ export function renderIntegrationProfilePdf(
     { label: 'Criado em', value: formatDateSafe(member.created_at) },
   ]);
 
-  if (member.notes) {
-    drawSectionTitle(ctx, 'Observações');
-    drawKeyValueGrid(
-      ctx,
-      [{ label: 'Notas', value: String(member.notes), fullWidth: true }],
-      { columns: 1 }
-    );
-  }
+  drawSectionTitle(ctx, 'Observações');
+  drawKeyValueGrid(
+    ctx,
+    [
+      {
+        label: 'Notas',
+        value: member.notes ? String(member.notes) : '—',
+        fullWidth: true,
+      },
+    ],
+    { columns: 1 }
+  );
 
   endPdfResponse(ctx);
 }

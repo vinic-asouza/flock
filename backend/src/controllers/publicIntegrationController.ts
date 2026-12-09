@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { PublicIntegrationRequest, IntegrationMember } from '../types';
 import { validateIntegrationMember } from '../validators/integrationMemberValidator';
+import { validateIntegrationMemberNameUniqueness } from '../utils/integrationValidations';
 import { error as logError } from '../utils/logger';
 import { normalizeMemberDates } from '../utils/dateNormalizer';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
@@ -141,6 +142,21 @@ export const createIntegrationMemberViaPublicLink = async (
       });
     }
 
+    // BR-INT-002: mesma unicidade do painel, sem expor dados de outro integrante
+    const nameForCheck =
+      typeof req.body?.name === 'string' ? req.body.name : '';
+    const nameUniqueness = await validateIntegrationMemberNameUniqueness(
+      nameForCheck,
+      churchId
+    );
+    if (!nameUniqueness.isValid) {
+      return res.status(400).json({
+        error: 'Nome já cadastrado',
+        details: 'Já existe um integrante cadastrado com este nome completo',
+        field: 'name',
+      });
+    }
+
     const normalizedData = normalizeMemberDates(req.body as unknown as Record<string, unknown>);
     // Congregação vem exclusivamente do link (ignora override do body)
     delete normalizedData.expected_congregation_id;
@@ -192,6 +208,37 @@ export const createIntegrationMemberViaPublicLink = async (
 
       if (updateError) {
         logError('Erro ao atualizar contador de usos (sem limite):', updateError);
+      }
+    }
+
+    const actorId = integrationLink.created_by
+      ?? (
+        await supabase
+          .from('churches')
+          .select('user_id')
+          .eq('id', churchId)
+          .maybeSingle()
+      ).data?.user_id
+      ?? null;
+
+    if (actorId && integrationMember.id) {
+      const { error: auditError } = await supabase.from('audit_logs').insert({
+        user_id: actorId,
+        church_id: churchId,
+        entity: 'integration_member',
+        entity_id: integrationMember.id,
+        action: 'create',
+        changes_before: null,
+        changes_after: {
+          name: integrationMember.name,
+          event: 'public_integration',
+          link_name: integrationLink.notes?.trim() || null,
+        },
+        ip: null,
+        user_agent: 'public-integration-link',
+      });
+      if (auditError) {
+        logError('Falha ao registrar audit do cadastro público de integração:', auditError);
       }
     }
 

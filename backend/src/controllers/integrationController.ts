@@ -334,7 +334,8 @@ export const createIntegrationMember = async (req: AuthRequest, res: Response) =
       
       return res.status(400).json({
         error: errorTitle,
-        details: dataValidation.errorMessage || 'Dados inválidos'
+        details: dataValidation.errorMessage || 'Dados inválidos',
+        field: dataValidation.field,
       });
     }
 
@@ -469,7 +470,8 @@ export const updateIntegrationMember = async (req: AuthRequest, res: Response) =
       
       return res.status(400).json({
         error: errorTitle,
-        details: dataValidation.errorMessage || 'Dados inválidos'
+        details: dataValidation.errorMessage || 'Dados inválidos',
+        field: dataValidation.field,
       });
     }
 
