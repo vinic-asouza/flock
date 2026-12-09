@@ -21,6 +21,7 @@ interface ChartDataItem {
   id: string;
   color: string;
   congregationName?: string | null;
+  inactive?: boolean;
 }
 
 const MINISTRY_COLOR = '#5346f0';
@@ -51,8 +52,8 @@ export function GroupsCharts({
       if (requestId !== loadGroupsRequestIdRef.current) {
         return;
       }
-      const activeGroups = (data || []).filter((group: Group) => group.status === true);
-      setGroups(activeGroups);
+      // Inclui ativos e inativos (DEV-237 / J3) — inativos aparecem no painel.
+      setGroups(data || []);
     } catch (err) {
       if (requestId !== loadGroupsRequestIdRef.current) {
         return;
@@ -76,14 +77,20 @@ export function GroupsCharts({
 
   const ministriesData = useMemo((): ChartDataItem[] => {
     return groups
-      .sort((a, b) => (b.memberCount || 0) - (a.memberCount || 0))
+      .slice()
+      .sort((a, b) => {
+        if (Boolean(a.status) !== Boolean(b.status)) return a.status ? -1 : 1;
+        return (b.memberCount || 0) - (a.memberCount || 0);
+      })
       .map((group) => ({
         label: group.name,
         value: group.memberCount || 0,
         id: group.id,
-        color: MINISTRY_COLOR,
+        color: group.status ? MINISTRY_COLOR : '#9ca3af',
         congregationName:
-          getCongregationDisplayName(group.congregations) || (group.congregation_id ? null : 'Todas as congregações'),
+          getCongregationDisplayName(group.congregations) ||
+          (group.congregation_id ? null : 'Todas as congregações'),
+        inactive: !group.status,
       }));
   }, [groups]);
 
@@ -199,6 +206,11 @@ export function GroupsCharts({
                   <h4 className="font-medium text-gray-900 text-sm flex-1 truncate">
                     {ministry.label}
                   </h4>
+                  {ministry.inactive ? (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-600 whitespace-nowrap flex-shrink-0">
+                      Inativo
+                    </span>
+                  ) : null}
                   {ministry.congregationName && (
                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-700 whitespace-nowrap flex-shrink-0">
                       {ministry.congregationName}

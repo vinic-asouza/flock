@@ -92,10 +92,14 @@ const FIELD_LABELS: Record<string, string> = {
   abbreviation: 'Abreviação',
   leader: 'Líder',
   congregation_id: 'Congregação',
+  responsible_id: 'Responsável',
+  member_name: 'Membro',
+  group_name: 'Ministério',
 };
 
 const normalizeAuditComparable = (value: unknown): unknown => {
   if (value === null || value === undefined) return null;
+  if (typeof value === 'boolean') return value;
   if (typeof value === 'string' && value.trim() === '') return null;
   return value;
 };
@@ -124,14 +128,18 @@ const ACTION_FILTER_OPTIONS = [
 
 const isMemberListTransfer = (log: AuditLog) =>
   (log.action === 'import' || log.action === 'export') &&
-  (log.entity === 'church' || log.changes_after?.list_type === 'members');
+  (log.entity === 'church' ||
+    log.changes_after?.list_type === 'members' ||
+    log.changes_after?.list_type === 'groups' ||
+    log.changes_after?.list_type === 'group_members');
 
 const FIELDS_BY_ENTITY: Record<string, string[]> = {
   member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation', 'congregation_id'],
   church: ['name', 'denomination', 'address', 'city', 'state', 'cnpj', 'email_church', 'phone_church'],
   account: ['email', 'phone'],
   congregation: ['name', 'abbreviation', 'leader', 'phone', 'address', 'city', 'state'],
-  group: ['name', 'description'],
+  group: ['name', 'description', 'status', 'congregation_id', 'responsible_id'],
+  member_group: ['member_name', 'group_name'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
   integration_member: ['name', 'email', 'phone', 'city', 'state', 'status'],
   church_user: ['email', 'role', 'status'],
@@ -247,14 +255,27 @@ export default function AuditLogs() {
     if (log.action !== 'update') return false;
     const before = log.changes_before;
     const after = log.changes_after;
-    if (!before || !after || before.active === after.active) return false;
+    if (!before || !after) return false;
 
+    if (log.entity === 'group') {
+      if (before.status === after.status) return false;
+      const fieldsToCheck = FIELDS_BY_ENTITY.group.filter((f) => f !== 'status');
+      return !fieldsToCheck.some(
+        (field) =>
+          normalizeAuditComparable(before[field]) !== normalizeAuditComparable(after[field])
+      );
+    }
+
+    if (before.active === after.active) return false;
     const fieldsToCheck = FIELDS_BY_ENTITY.member.filter((f) => f !== 'active');
     return !fieldsToCheck.some((field) => before[field] !== after[field]);
   };
 
   const getRealAction = (log: AuditLog) => {
     if (isActivationChange(log) && log.changes_after) {
+      if (log.entity === 'group') {
+        return log.changes_after.status ? 'activate' : 'deactivate';
+      }
       return log.changes_after.active ? 'activate' : 'deactivate';
     }
     return log.action;
@@ -281,6 +302,18 @@ export default function AuditLogs() {
       const notes = log.changes_after?.notes ?? log.changes_before?.notes;
       if (notes && String(notes).trim()) return String(notes);
       return 'Link de cadastro';
+    }
+    if (log.entity === 'member_group') {
+      const memberName =
+        log.changes_after?.member_name ?? log.changes_before?.member_name ?? null;
+      const groupName =
+        log.changes_after?.group_name ?? log.changes_before?.group_name ?? null;
+      if (memberName && groupName) {
+        return `${formatMemberName(String(memberName))} → ${String(groupName)}`;
+      }
+      if (memberName) return formatMemberName(String(memberName));
+      if (groupName) return String(groupName);
+      return 'Vínculo';
     }
     if (log.entity === 'congregation' || log.entity === 'group') {
       const name = log.changes_after?.name ?? log.changes_before?.name;
@@ -319,7 +352,7 @@ export default function AuditLogs() {
 
   const formatFieldValue = (value: unknown, field: string) => {
     if (value === null || value === undefined || value === '') return 'Não informado';
-    if (field === 'active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'active' || field === 'status') return value ? 'Ativo' : 'Inativo';
     if (field === 'congregation_id' && typeof value === 'string') {
       return congregationNamesById[value] || value;
     }
@@ -358,9 +391,19 @@ export default function AuditLogs() {
 
   const getSummaryLine = (log: AuditLog) => {
     if (isMemberListTransfer(log)) {
-      return log.action === 'export'
-        ? 'Exportou uma lista de membros'
-        : 'Importou uma lista de membros';
+      if (log.action === 'export') {
+        if (log.changes_after?.list_type === 'groups') {
+          return 'Exportou uma lista de ministérios';
+        }
+        if (log.changes_after?.list_type === 'group_members') {
+          const groupName = log.changes_after?.group_name;
+          return groupName
+            ? `Exportou a lista de membros do ministério “${String(groupName)}”`
+            : 'Exportou a lista de membros de um ministério';
+        }
+        return 'Exportou uma lista de membros';
+      }
+      return 'Importou uma lista de membros';
     }
 
     const action = getRealAction(log);
@@ -419,11 +462,16 @@ export default function AuditLogs() {
         log.changes_after?.importedRows ??
         log.changes_after?.exportedRows ??
         null;
+      const listType = log.changes_after?.list_type;
+      const exportLabel =
+        listType === 'groups'
+          ? 'Exportação de lista de ministérios'
+          : listType === 'group_members'
+            ? 'Exportação de membros do ministério'
+            : 'Exportação de lista de membros';
       return (
         <p className="text-sm text-brand-700">
-          {log.action === 'export'
-            ? 'Exportação de lista de membros'
-            : 'Importação de lista de membros'}
+          {log.action === 'export' ? exportLabel : 'Importação de lista de membros'}
           {typeof rows === 'number' ? ` (${rows} registros).` : '.'}
         </p>
       );
@@ -494,6 +542,25 @@ export default function AuditLogs() {
 
     if (realAction === 'delete') {
       const before = log.changes_before;
+      if (log.entity === 'member_group') {
+        const memberName = before?.member_name ? String(before.member_name) : null;
+        const groupName = before?.group_name ? String(before.group_name) : null;
+        return (
+          <p className="text-sm text-brand-700">
+            Vínculo removido
+            {memberName || groupName ? (
+              <>
+                :{' '}
+                <span className="font-medium">
+                  {[memberName, groupName].filter(Boolean).join(' → ')}
+                </span>
+              </>
+            ) : (
+              '.'
+            )}
+          </p>
+        );
+      }
       const name = before?.name ?? before?.title ?? before?.email;
       return (
         <p className="text-sm text-brand-700">

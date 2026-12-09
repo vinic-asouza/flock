@@ -10,6 +10,7 @@ interface GroupSummaryBarProps {
   onRefreshClick?: () => void;
   onExportClick?: () => void;
   exporting?: boolean;
+  exportDisabled?: boolean;
   viewModeSelector?: ReactNode;
 }
 
@@ -26,6 +27,7 @@ export function GroupSummaryBar({
   onRefreshClick,
   onExportClick,
   exporting,
+  exportDisabled,
   viewModeSelector,
 }: GroupSummaryBarProps) {
   const totalGroups = groups.length;
@@ -63,10 +65,11 @@ export function GroupSummaryBar({
           <button
             type="button"
             onClick={onExportClick}
-            disabled={exporting}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
+            disabled={exporting || exportDisabled}
+            title={exportDisabled ? 'Não há ministérios para exportar' : undefined}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {exporting ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             <span className="sm:hidden">PDF</span>
             <span className="hidden sm:inline">Exportar PDF</span>
           </button>

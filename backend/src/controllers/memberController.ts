@@ -1490,21 +1490,48 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
       Object.entries(maritalStats).sort(([a], [b]) => a.localeCompare(b))
     );
 
-    // Estatísticas por congregação (apenas membros ativos)
-    const congregationStats = activeMembersOnly.reduce((acc, member) => {
+    // Estatísticas por congregação (apenas membros ativos) —
+    // seed com todas as congregações do escopo para incluir as com 0 membros.
+    const congregationStats: Record<
+      string,
+      { count: number; id: string | null; is_primary: boolean }
+    > = {};
+
+    {
+      let congregationsQuery = supabase
+        .from('congregations')
+        .select('id, name, is_primary')
+        .eq('church_id', churchId)
+        .order('name', { ascending: true });
+      congregationsQuery = applyScopedCongregationFilter(congregationsQuery, 'id', scoped);
+      const { data: allCongregations } = await congregationsQuery;
+      for (const congregation of allCongregations || []) {
+        const label = congregation.name || 'Sem nome';
+        congregationStats[label] = {
+          count: 0,
+          id: congregation.id,
+          is_primary: Boolean(congregation.is_primary),
+        };
+      }
+    }
+
+    activeMembersOnly.forEach((member) => {
       const congregationName = member.congregations?.name || 'Sem congregação';
       const congregationId = member.congregations?.id || null;
       const isPrimary = Boolean(member.congregations?.is_primary);
-      
-      if (!acc[congregationName]) {
-        acc[congregationName] = { count: 0, id: congregationId, is_primary: isPrimary };
+
+      if (!congregationStats[congregationName]) {
+        congregationStats[congregationName] = {
+          count: 0,
+          id: congregationId,
+          is_primary: isPrimary,
+        };
       }
-      acc[congregationName].count++;
+      congregationStats[congregationName].count++;
       if (isPrimary) {
-        acc[congregationName].is_primary = true;
+        congregationStats[congregationName].is_primary = true;
       }
-      return acc;
-    }, {} as Record<string, { count: number; id: string | null; is_primary: boolean }>);
+    });
 
     // Estatísticas Com filhos / Sem filhos (apenas membros ativos)
     const hasChildrenStats = activeMembersOnly.reduce(

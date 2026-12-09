@@ -12,7 +12,12 @@ import { Member } from '@/types/reports';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-type ChurchMemberOption = { id: string; name: string };
+type ChurchMemberOption = {
+  id: string;
+  name: string;
+  situation?: string | null;
+  congregationName?: string | null;
+};
 
 interface AddMemberToMinistryModalProps {
   isOpen: boolean;
@@ -63,7 +68,14 @@ export function AddMemberToMinistryModal({
         currentPage++;
       }
 
-      setOptions(allMembers.map((m) => ({ id: m.id, name: m.name })));
+      setOptions(
+        allMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          situation: m.situation ?? null,
+          congregationName: m.congregation?.name || null,
+        }))
+      );
     } catch (err) {
       setError(formatApiError(err));
       setOptions([]);
@@ -191,16 +203,19 @@ export function AddMemberToMinistryModal({
           >
             {filtered.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted">
-                {available.length === 0
-                  ? 'Nenhum membro disponível para vincular.'
-                  : searchDebounced
-                    ? `Nenhum membro encontrado para “${searchDebounced}”.`
+                {searchDebounced
+                  ? `Nenhum membro encontrado para “${searchDebounced}”.`
+                  : available.length === 0
+                    ? 'Nenhum membro disponível para vincular.'
                     : 'Nenhum membro disponível.'}
               </p>
             ) : (
               <ul className="divide-y divide-primary/10">
                 {filtered.map((member) => {
                   const selected = member.id === selectedMemberId;
+                  const meta = [member.situation, member.congregationName]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <li key={member.id}>
                       <button
@@ -216,8 +231,11 @@ export function AddMemberToMinistryModal({
                         }`}
                       >
                         <MemberAvatar name={member.name} size="sm" />
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {member.name}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{member.name}</span>
+                          {meta ? (
+                            <span className="block truncate text-xs text-muted">{meta}</span>
+                          ) : null}
                         </span>
                       </button>
                     </li>
