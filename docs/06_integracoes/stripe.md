@@ -3,8 +3,8 @@ type: integracao
 servico: Stripe
 categoria: Pagamentos
 status: Ativo
-ultima_atualizacao: 2026-08-26
-versao: "1.0"
+ultima_atualizacao: 2026-12-11
+versao: "1.1"
 dashboard_url: https://dashboard.stripe.com
 documentacao_oficial: https://docs.stripe.com
 tags: [integrações, stripe]
@@ -124,7 +124,7 @@ STRIPE_PRICE_ID_M200 / M500 / M800
 | Production | `https://<!-- PREENCHER MANUALMENTE: host da API em prod, ex. api.flock… -->/api/stripe/webhook` |
 | Development | `http://localhost:4000/api/stripe/webhook` (via Stripe CLI) |
 
-Rota: `POST /api/stripe/webhook` — body **raw** (montada **antes** de `express.json()`), validação `stripe.webhooks.constructEvent`, rate limit ~300/min.
+Rota: `POST /api/stripe/webhook` — body **raw** (montada **antes** de `express.json()`), validação `stripe.webhooks.constructEvent`, rate limit ~300/min. Em produção o CORS global exige `Origin` allowlisted nas demais rotas; **este path é isento** (`createAppCorsMiddleware` / `STRIPE_WEBHOOK_PATH`) porque o Stripe não envia `Origin` — a autenticação continua sendo a assinatura `Stripe-Signature`.
 
 ### Eventos tratados no código
 
@@ -140,6 +140,22 @@ Fonte: `HANDLED_EVENT_TYPES` / `switch` em `stripeWebhookService.ts`.
 | `invoice.payment_failed` | Cobrança falhou | Status `past_due` + efeitos de quota no produto |
 
 Outros tipos chegam → log “não tratado”; não falham o claim de forma a quebrarem o endpoint de forma esperada (ver serviço).
+
+### Campos da API `2025-11-17.clover` (Basil+)
+
+A conta pinada nesta versão removeu campos de raiz usados no código legado. O backend lê o formato novo e cai no antigo (`backend/src/utils/stripeApiCompat.ts`):
+
+| Objeto | Legado (pré-Basil) | Clover / Basil+ |
+| --- | --- | --- |
+| Invoice → subscription id | `invoice.subscription` | `invoice.parent.subscription_details.subscription` (também em `lines.data[].parent.subscription_item_details.subscription`) |
+| Invoice → metadata da assinatura | `invoice.metadata` / expand | `invoice.parent.subscription_details.metadata` |
+| Subscription → período | `current_period_start` / `current_period_end` na raiz | `items.data[0].current_period_start` / `current_period_end` |
+| Invoice → PaymentIntent / Charge | `invoice.payment_intent` / `invoice.charge` | `invoice.payments` (o Flock **não** depende desses campos hoje) |
+| Checkout Session → subscription | `session.subscription` | Inalterado na raiz |
+
+**`churches.subscription_end_date` ≠ fim do período corrente.** No produto esse campo significa cancelamento agendado ou efetivo (`cancel_at`, `cancel_at_period_end`, ou status `canceled`). Renovação/`invoice.payment_succeeded` em assinatura ativa **não** grava o `current_period_end` aí (libera exclusão de conta e dispara jobs de expiração). O início do período ativo continua em `subscription_start_date`; a próxima cobrança nos e-mails usa o period end do item sem persistir como “fim da assinatura”.
+
+Fixtures de regressão: `backend/src/test/fixtures/stripe/`.
 
 Idempotência: tabela `processed_webhook_events` (claim atômico). Falha de processamento → release + HTTP 500 para retry Stripe.
 

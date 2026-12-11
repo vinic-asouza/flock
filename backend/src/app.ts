@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
@@ -31,6 +30,7 @@ import opsRoutes from './routes/ops';
 import { requestIdMiddleware } from './middlewares/requestId';
 import { httpLatencyMiddleware } from './middlewares/httpLatency';
 import { requireInternalToken } from './middlewares/internalToken';
+import { createAppCorsMiddleware } from './middlewares/appCors';
 import { runTrackedJob } from './utils/jobRuns';
 import { initSentryBilling } from './utils/sentryBilling';
 import { getMetricsText, getMetricsContentType } from './utils/billingMetrics';
@@ -58,40 +58,18 @@ app.use(requestIdMiddleware);
 // Latência HTTP → Prometheus `/metrics` + JSON `/api/internal/http-latency`
 app.use(httpLatencyMiddleware);
 
-// Configuração do CORS - Painel, landing e Admin OPS
+// CORS — Painel, landing e Admin OPS; webhook Stripe isento (sem Origin)
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:3001',
   process.env.LANDING_URL || 'http://localhost:3000',
   process.env.ADMIN_OPS_URL || 'http://localhost:3002',
 ].filter(Boolean);
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) {
-      if (process.env.NODE_ENV === 'production') {
-        return callback(new Error('Origin required'));
-      }
-      return callback(null, true);
-    }
-    
-    // Permitir se estiver na lista de origens permitidas
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    
-    // Em desenvolvimento, permitir localhost
-    if (process.env.NODE_ENV === 'development' && origin.includes('localhost')) {
-      return callback(null, true);
-    }
-    
-    callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true, // Permitir cookies
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Cookie', 'X-Church-Id'],
-  exposedHeaders: ['Content-Disposition'],
-  optionsSuccessStatus: 200 // Para suporte a navegadores legados
-}));
+app.use(
+  createAppCorsMiddleware({
+    allowedOrigins,
+  })
+);
 
 // Logging
 app.use(morgan('dev'));

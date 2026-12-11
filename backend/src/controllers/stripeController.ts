@@ -28,6 +28,10 @@ import { getPlanChangedTemplate } from '../templates/stripeEmailTemplates';
 import { checkMemberLimit } from '../utils/planLimits';
 import { openInvoiceConfirmationUrl } from '../utils/billingPresentation';
 import { resolveEmailGreetingName } from '../utils/emailGreeting';
+import {
+  getSubscriptionPeriodEnd,
+  getSubscriptionPeriodStart,
+} from '../utils/stripeApiCompat';
 
 /**
  * Criar sessão de checkout
@@ -386,9 +390,7 @@ export const syncSubscription = async (req: AuthRequest, res: Response) => {
       ([_, id]) => id === priceId
     )?.[0] || null;
 
-    // Acessar propriedades com type assertion
-    const sub = subscription as any;
-    const currentPeriodStart = sub.current_period_start as number | null;
+    const currentPeriodStart = getSubscriptionPeriodStart(subscription);
     const endDate = getSubscriptionEndDate(subscription);
 
     // Verificar se deve alterar para plano gratuito (usando função unificada)
@@ -609,8 +611,11 @@ export const changePlan = async (req: AuthRequest, res: Response) => {
     )?.[0] || null;
 
     // Atualizar banco de dados (o webhook também atualizará, mas fazemos aqui para resposta imediata)
-    const sub = updatedSubscription as any;
-    const currentPeriodStart = sub.current_period_start as number | null;
+    const sub = updatedSubscription as Stripe.Subscription & {
+      cancel_at?: number | null;
+      canceled_at?: number | null;
+    };
+    const currentPeriodStart = getSubscriptionPeriodStart(updatedSubscription);
     const cancelAt = sub.cancel_at as number | null;
     const canceledAt = sub.canceled_at as number | null;
 
@@ -688,7 +693,7 @@ export const changePlan = async (req: AuthRequest, res: Response) => {
           const isDowngrade = newPlanMembers < oldPlanMembers;
 
           // Obter próxima data de cobrança
-          const currentPeriodEnd = (updatedSubscription as any).current_period_end as number | null;
+          const currentPeriodEnd = getSubscriptionPeriodEnd(updatedSubscription);
           const nextBillingDate = currentPeriodEnd
             ? new Date(currentPeriodEnd * 1000).toLocaleDateString('pt-BR', {
               dateStyle: 'long',
