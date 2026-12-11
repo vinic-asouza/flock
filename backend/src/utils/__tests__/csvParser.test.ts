@@ -4,6 +4,8 @@ import {
 } from '../pdf/listFields';
 import {
   collectInvalidChildBirthDates,
+  countDelimiterOutsideQuotes,
+  CsvDelimiterAmbiguousError,
   detectDelimiter,
   isImportSkippedHeader,
   mapColumns,
@@ -116,13 +118,37 @@ describe('normalizeDate', () => {
   });
 });
 
+describe('countDelimiterOutsideQuotes', () => {
+  it('ignores commas inside quoted fields', () => {
+    expect(
+      countDelimiterOutsideQuotes('Nome;Telefone;"Endereço, número"', ',')
+    ).toBe(0);
+    expect(
+      countDelimiterOutsideQuotes('Nome;Telefone;"Endereço, número"', ';')
+    ).toBe(2);
+  });
+
+  it('handles escaped quotes inside a field', () => {
+    // Campo "a,"b"" seguido de ;c — a vírgula fica dentro das aspas
+    expect(countDelimiterOutsideQuotes('"a,""b""";c', ';')).toBe(1);
+    expect(countDelimiterOutsideQuotes('"a,""b""";c', ',')).toBe(0);
+  });
+});
+
 describe('detectDelimiter', () => {
   it('prefers the dominant delimiter on the header line', () => {
     expect(detectDelimiter('a;b;c;d\n1;2;3;4')).toBe(';');
     expect(detectDelimiter('a,b,c,d\n1,2,3,4')).toBe(',');
   });
 
-  it('throws when two delimiters have similar counts', () => {
+  it('accepts semicolon CSV with commas only inside quotes', () => {
+    expect(
+      detectDelimiter('Nome;Telefone;"Endereço, número"\nAna;11999999999;"Rua A, 10"')
+    ).toBe(';');
+  });
+
+  it('throws CsvDelimiterAmbiguousError when delimiters mix outside quotes', () => {
+    expect(() => detectDelimiter('a,b;c,d\n1,2;3,4')).toThrow(CsvDelimiterAmbiguousError);
     expect(() => detectDelimiter('a,b;c,d\n1,2;3,4')).toThrow(/ambíguo/i);
   });
 });
@@ -147,8 +173,18 @@ describe('collectInvalidChildBirthDates', () => {
 });
 
 describe('parseCSV ambiguous delimiter', () => {
-  it('surfaces ambiguous delimiter as parse error', () => {
+  it('surfaces mixed delimiters outside quotes as CsvDelimiterAmbiguousError', () => {
     const buffer = Buffer.from('a,b;c\n1,2;3', 'utf8');
-    expect(() => parseCSV(buffer)).toThrow(/ambíguo/i);
+    expect(() => parseCSV(buffer)).toThrow(CsvDelimiterAmbiguousError);
+  });
+
+  it('parses semicolon CSV when commas appear only inside quotes', () => {
+    const csv = 'Nome;Telefone;Endereço\nAna;11999999999;"Rua A, 10"\n';
+    const rows = parseCSV(Buffer.from(csv, 'utf8'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].Nome || rows[0].nome).toBeTruthy();
+    const address =
+      rows[0]['Endereço'] ?? rows[0]['Endereco'] ?? rows[0].endereço ?? rows[0].endereco;
+    expect(String(address)).toContain('Rua A, 10');
   });
 });

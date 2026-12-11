@@ -363,16 +363,51 @@ export function parseCSV(
   return records as unknown as CSVRow[];
 }
 
+/** Erro de validação: separadores mistos fora de aspas (HTTP 400 no import). */
+export class CsvDelimiterAmbiguousError extends Error {
+  constructor(
+    message = 'Delimitador do CSV ambíguo. O arquivo mistura vírgula, ponto e vírgula ou tab fora de aspas. Use um único separador em todo o arquivo.'
+  ) {
+    super(message);
+    this.name = 'CsvDelimiterAmbiguousError';
+  }
+}
+
 /**
- * Detecta o delimitador do CSV (vírgula, ponto-e-vírgula ou tab)
+ * Conta ocorrências de um delimitador fora de campos entre aspas (CSV RFC-style).
+ * Aspas escapadas ("") dentro do campo não fecham o campo.
+ */
+export function countDelimiterOutsideQuotes(line: string, delimiter: string): number {
+  let count = 0;
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        i += 1;
+        continue;
+      }
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (!inQuotes && ch === delimiter) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Detecta o delimitador do CSV (vírgula, ponto-e-vírgula ou tab).
+ * Ignora separadores que aparecem só dentro de campos entre aspas.
  */
 export function detectDelimiter(csvString: string): string {
-  const firstLine = csvString.split('\n')[0];
+  const firstLine = csvString.split(/\r?\n/)[0] ?? '';
   const delimiters = [',', ';', '\t'] as const;
 
   const counts = delimiters.map((delimiter) => ({
     delimiter,
-    count: (firstLine.match(new RegExp(`\\${delimiter}`, 'g')) || []).length,
+    count: countDelimiterOutsideQuotes(firstLine, delimiter),
   }));
 
   counts.sort((a, b) => b.count - a.count);
@@ -384,9 +419,7 @@ export function detectDelimiter(csvString: string): string {
     second.count > 0 &&
     second.count >= top.count * 0.5
   ) {
-    throw new Error(
-      'Delimitador do CSV ambíguo (vírgula, ponto-e-vírgula ou tab). Use um único delimitador em todo o arquivo.'
-    );
+    throw new CsvDelimiterAmbiguousError();
   }
 
   return top.count > 0 ? top.delimiter : ',';

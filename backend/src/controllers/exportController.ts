@@ -10,7 +10,7 @@ import {
 import { exportGroupsListFiltersSchema } from '../validators/groupValidator';
 import { exportCongregationMembersListSchema } from '../validators/congregationValidator';
 import { logAudit } from '../utils/auditLogger';
-import { groupNameMatchesSearch } from '../utils/groupName';
+import { collapseGroupName, groupNameMatchesSearch } from '../utils/groupName';
 import { renderMemberProfilePdf } from '../utils/pdf/renderMemberProfile';
 import { renderIntegrationProfilePdf } from '../utils/pdf/renderIntegrationProfile';
 import { renderBlankRegistrationPdf } from '../utils/pdf/renderBlankRegistration';
@@ -785,7 +785,7 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
 
     if (sort_by === 'name') {
       groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
-        const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', {
+        const cmp = collapseGroupName(a.name).localeCompare(collapseGroupName(b.name), 'pt-BR', {
           sensitivity: 'base',
         });
         const ordered = sort_order === 'asc' ? cmp : -cmp;

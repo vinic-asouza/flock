@@ -1,4 +1,5 @@
 import {
+  CsvDelimiterAmbiguousError,
   parseCSV,
   mapColumns,
   normalizeRow,
@@ -275,6 +276,9 @@ export async function validateCSV(
     };
     
   } catch (error) {
+    if (error instanceof CsvDelimiterAmbiguousError) {
+      throw error;
+    }
     return {
       valid: false,
       totalRows: 0,
@@ -443,6 +447,9 @@ export async function importMembers(
       warnings,
     };
   } catch (error) {
+    if (error instanceof CsvDelimiterAmbiguousError) {
+      throw error;
+    }
     return {
       success: false,
       totalRows: 0,
