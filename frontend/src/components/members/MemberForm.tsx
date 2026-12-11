@@ -13,9 +13,9 @@ import { useProfessions } from '@/hooks/useProfessions';
 import { apiService } from '@/services/api';
 import { Group } from '@/types';
 import { fetchCEPData, validateDateFormat } from '@/utils/validations';
-import { formatDateToISO, formatPhone, maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
+import { calculateAge, formatDateToISO, formatPhone, maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
-import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasMemberContact } from './memberFormSchema';
+import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from './memberFormSchema';
 
 interface Child {
   id?: string;
@@ -68,6 +68,7 @@ interface MemberFormProps {
   member?: Member | null;
   onSubmit: (data: MemberFormData) => Promise<void>;
   onCancel: () => void;
+  onDirtyChange?: (isDirty: boolean) => void;
   isLoading?: boolean;
   mode: 'create' | 'edit';
   error?: string | null;
@@ -159,7 +160,7 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
   );
 }
 
-export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode, error }: MemberFormProps) {
+export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoading = false, mode, error }: MemberFormProps) {
   const { congregations, loading: filtersLoading, error: filtersError, reload: reloadFilters } = useFiltersData();
   const { states, cities, loadingCities, fetchCities } = useIbgeData();
   const { professions, loading: professionsLoading } = useProfessions();
@@ -190,7 +191,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
     setValue,
     setError,
     clearErrors,
@@ -481,15 +482,26 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     if (member.admission_date) setAdmissionDateDisplay(formatDateFromISO(member.admission_date));
   }, [member]);
 
+  const birthValue = watch('birth');
+  const memberAge = (() => {
+    if (!birthValue || birthValue.length < 10) return null;
+    const iso = formatDateToISO(birthValue);
+    return iso ? calculateAge(iso) : null;
+  })();
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty || children.length > 0 || selectedGroups.length > 0);
+  }, [isDirty, children.length, selectedGroups.length, onDirtyChange]);
+
   const applyPhoneFromRaw = (raw: string, field: 'phone' | 'whatsapp') => {
     const formatted = maskPhoneInput(raw);
     const digits = normalizeBrazilPhoneDigits(raw);
     if (field === 'phone') {
       setPhoneDisplay(formatted);
-      setValue('phone', digits, { shouldValidate: true });
+      setValue('phone', digits, { shouldValidate: true, shouldDirty: true });
     } else {
       setWhatsappDisplay(formatted);
-      setValue('whatsapp', digits, { shouldValidate: true });
+      setValue('whatsapp', digits, { shouldValidate: true, shouldDirty: true });
     }
   };
 
@@ -534,7 +546,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     const formatted = applyDateMask(e.target.value);
     if (field === 'birth') {
       setBirthDisplay(formatted);
-      setValue('birth', formatted);
+      setValue('birth', formatted, { shouldDirty: true });
       if (formatted.length === 10) {
         if (!validateDateFormat(formatted)) {
           setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
@@ -549,12 +561,12 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       }
     } else if (field === 'admission_date') {
       setAdmissionDateDisplay(formatted);
-      setValue('admission_date', formatted);
+      setValue('admission_date', formatted, { shouldDirty: true });
       if (formatted.length === 10 && !validateDateFormat(formatted)) setError('admission_date', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
       else if (formatted.length === 10) clearErrors('admission_date');
     } else {
       setWeddingDateDisplay(formatted);
-      setValue('wedding_date', formatted);
+      setValue('wedding_date', formatted, { shouldDirty: true });
     }
   };
 
@@ -580,10 +592,12 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       return;
     }
 
-    if (mode === 'create' && !hasMemberContact(data) && !data.minor_without_own_contact) {
+    const birthIso = formatDateToISO(data.birth);
+    const age = birthIso ? calculateAge(birthIso) : null;
+    if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(data)) {
       setContactError(CONTACT_REQUIRED_MESSAGE);
       contactSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      document.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+      document.querySelector<HTMLInputElement>('input[name="phone"], input[placeholder*="3333"]')?.focus();
       return;
     }
     setContactError(null);
@@ -610,7 +624,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       congregation_id: data.congregation_id || defaultCongregationId,
       children: childrenWithISO,
       groups: selectedGroups,
-      minor_without_own_contact: Boolean(data.minor_without_own_contact),
+      minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
       acknowledgeDuplicates: acknowledgeRef.current,
     };
@@ -915,8 +929,12 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Contato e Endereço
         </h3>
-        {mode === 'create' && (
-          <p className="text-sm text-muted">Informe ao menos um contato.</p>
+        {memberAge !== null && memberAge >= 18 ? (
+          <p className="text-sm text-muted">Maiores de 18 anos devem informar telefone ou WhatsApp.</p>
+        ) : memberAge !== null && memberAge < 18 ? (
+          <p className="text-sm text-muted">Menores de 18 anos não precisam informar telefone ou WhatsApp.</p>
+        ) : (
+          <p className="text-sm text-muted">Informe telefone ou WhatsApp para maiores de 18 anos.</p>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -957,22 +975,6 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         </div>
 
         <div className="space-y-3">
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
-              disabled={isLoading}
-              checked={Boolean(watch('minor_without_own_contact'))}
-              onChange={(event) => {
-                setValue('minor_without_own_contact', event.target.checked);
-                if (event.target.checked) setContactError(null);
-              }}
-            />
-            <span>
-              <span className="block text-sm font-medium text-foreground">Menor de 18 anos sem contato próprio</span>
-              <span className="block text-sm text-muted">Dispensa telefone, WhatsApp e e-mail neste cadastro.</span>
-            </span>
-          </label>
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"

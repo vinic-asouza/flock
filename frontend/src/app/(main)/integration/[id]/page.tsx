@@ -22,7 +22,8 @@ import { formatMemberName } from '@/utils/formatMemberName';
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
 function IntegrationDetailContent() {
-  const { canEdit } = useAuth();
+  const { canEdit, currentRole } = useAuth();
+  const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
   const readOnly = canEdit === false;
   const router = useRouter();
   const params = useParams();
@@ -38,6 +39,7 @@ function IntegrationDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [hardDeleteOpen, setHardDeleteOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
 
   const loadMember = useCallback(async () => {
@@ -90,6 +92,7 @@ function IntegrationDetailContent() {
     try {
       setDiscarding(true);
       setDiscardError(null);
+      // update exige name; status-only com name é suficiente
       const updated = await apiService.updateIntegrationMember(member.id, {
         name: member.name,
         status: 'descartado'
@@ -192,12 +195,14 @@ function IntegrationDetailContent() {
         <IntegrationDetailView
           member={member}
           readOnly={readOnly}
+          canHardDelete={canHardDelete}
           discarding={discarding}
           onConvert={() => setConvertOpen(true)}
           onDiscard={() => {
             setDiscardError(null);
             setDiscardOpen(true);
           }}
+          onHardDelete={() => setHardDeleteOpen(true)}
           onRemove={() => setRemoveOpen(true)}
         />
       )}
@@ -234,12 +239,24 @@ function IntegrationDetailContent() {
             }}
             onConfirm={handleDiscardConfirm}
             title="Descartar integrante"
-            message={`Tem certeza de que deseja descartar ${formatMemberName(member.name)}? Essa ação não poderá ser desfeita.`}
+            message={`Tem certeza de que deseja descartar ${formatMemberName(member.name)}? O registro permanece com status Descartado e o status pode ser alterado depois.`}
             confirmLabel="Descartar"
             isLoading={discarding}
             error={discardError}
             variant="danger"
             size="md"
+          />
+
+          <DeleteIntegrationModal
+            isOpen={hardDeleteOpen}
+            onClose={() => setHardDeleteOpen(false)}
+            memberId={member.id}
+            memberName={member.name}
+            onSuccess={() => {
+              setHardDeleteOpen(false);
+              router.push('/integration');
+            }}
+            permanentDelete
           />
 
           <DeleteIntegrationModal

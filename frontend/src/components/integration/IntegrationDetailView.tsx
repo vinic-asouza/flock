@@ -31,9 +31,11 @@ const DETAIL_GRID = 'grid grid-cols-1 gap-6 min-[1920px]:grid-cols-2';
 interface IntegrationDetailViewProps {
   member: IntegrationMember;
   readOnly?: boolean;
+  canHardDelete?: boolean;
   discarding?: boolean;
   onConvert?: () => void;
   onDiscard?: () => void;
+  onHardDelete?: () => void;
   onRemove?: () => void;
 }
 
@@ -108,9 +110,11 @@ function calculateAgeSafe(birth?: string | null): number | null {
 export function IntegrationDetailView({
   member,
   readOnly = false,
+  canHardDelete = false,
   discarding = false,
   onConvert,
   onDiscard,
+  onHardDelete,
   onRemove
 }: IntegrationDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(INTEGRATION_TABS, 'ficha');
@@ -118,11 +122,13 @@ export function IntegrationDetailView({
   const ecclesiasticalItems = buildEcclesiasticalItems(member);
   const inProgress = member.status === 'em_progresso';
   const integrated = member.status === 'integrado';
+  const discarded = member.status === 'descartado';
   const hasContact = Boolean(member.phone || member.whatsapp);
   const admissionLabel = member.expected_admission_type
     ? admissionLabels[member.expected_admission_type] || member.expected_admission_type
     : null;
-  const showActions = inProgress || integrated;
+  const showHardDelete = canHardDelete && !integrated && Boolean(onHardDelete);
+  const showActions = inProgress || integrated || showHardDelete;
 
   return (
     <EntityDetailLayout
@@ -190,6 +196,23 @@ export function IntegrationDetailView({
                     <Trash2 size={16} className="mr-2 shrink-0" />
                     Remover da lista
                   </Button>
+                ) : null}
+                {showHardDelete ? (
+                  <Button
+                    variant="danger"
+                    onClick={onHardDelete}
+                    disabled={readOnly}
+                    title={readOnly ? READER_TOOLTIP : undefined}
+                    className="min-h-11 w-full"
+                  >
+                    <Trash2 size={16} className="mr-2 shrink-0" />
+                    Excluir
+                  </Button>
+                ) : null}
+                {discarded && !showHardDelete ? (
+                  <p className="text-xs text-muted">
+                    Status Descartado. Altere o status em Editar para reativar o integrante.
+                  </p>
                 ) : null}
               </div>
             ) : null}

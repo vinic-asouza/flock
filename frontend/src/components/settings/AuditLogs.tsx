@@ -99,6 +99,7 @@ const FIELD_LABELS: Record<string, string> = {
   expires_at: 'Expira em',
   max_uses: 'Limite de usos',
   responsible_id: 'Responsável',
+  mentor_id: 'Mentor',
   member_name: 'Membro',
   group_name: 'Ministério',
 };
@@ -153,14 +154,16 @@ const FIELDS_BY_ENTITY: Record<string, string[]> = {
   member_group: ['member_name', 'group_name'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
   integration_member: [
+    'status',
+    'responsible_id',
+    'mentor_id',
+    'expected_congregation_id',
     'name',
     'email',
     'phone',
     'city',
     'state',
-    'status',
     'notes',
-    'expected_congregation_id',
   ],
   public_integration_link: [
     'notes',
@@ -455,12 +458,10 @@ export default function AuditLogs() {
       publicEvent === 'public_integration'
     ) {
       const linkName = log.changes_after?.link_name ?? log.changes_before?.link_name;
-      if (publicEvent === 'public_integration') {
-        return typeof linkName === 'string' && linkName.trim()
-          ? linkName.trim()
-          : 'Link público de integração';
+      if (typeof linkName === 'string' && linkName.trim()) {
+        return `Cadastro público (link: ${linkName.trim()})`;
       }
-      return typeof linkName === 'string' && linkName.trim() ? linkName.trim() : 'Link público';
+      return 'Cadastro público';
     }
     return log.actor?.displayName || log.actor?.email || 'Usuário indisponível';
   };

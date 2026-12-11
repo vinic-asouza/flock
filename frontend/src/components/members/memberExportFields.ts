@@ -13,7 +13,6 @@ export interface MemberExportFieldOption {
 /** Catálogo de campos da lista de membros (PDF e CSV). Sem questionário eclesiástico nem legado. */
 export const MEMBER_EXPORT_FIELD_OPTIONS: MemberExportFieldOption[] = [
   { id: 'name', label: 'Nome', category: 'personal' },
-  { id: 'age', label: 'Idade', category: 'personal' },
   { id: 'birth', label: 'Data de Nascimento', category: 'personal' },
   { id: 'gender', label: 'Gênero', category: 'personal' },
   { id: 'marital_status', label: 'Estado Civil', category: 'personal' },

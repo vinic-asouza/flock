@@ -411,10 +411,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
   const canEdit = useMemo(() => (currentRole === null ? undefined : currentRole !== 'reader'), [currentRole]);
   const canCreateCongregations = useMemo(() => {
-    if (currentRole === 'owner' || currentRole === 'admin') return true;
-    if (currentRole === 'editor') return accessAllCongregations;
-    return false;
-  }, [currentRole, accessAllCongregations]);
+    return currentRole === 'owner' || currentRole === 'admin';
+  }, [currentRole]);
 
   const value: AuthContextType = useMemo(() => ({
     user,

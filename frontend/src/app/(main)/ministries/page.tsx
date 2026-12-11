@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
+import { saveViewingCongregationId } from '@/utils/viewingScope';
 
 type GroupFormData = {
   name: string;
@@ -201,8 +202,10 @@ function MinistriesPageContent() {
   }, [syncListUrl]);
 
   const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
     handleFilterChange({
-      congregationId: view === 'congregation' && congregationId ? congregationId : '',
+      congregationId: nextCongregationId,
     });
   }, [handleFilterChange]);
 
