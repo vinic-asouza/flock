@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { validateCPFOrCNPJ, validatePhone, validateCEP } from '../utils/validations';
+import { calculateAge } from '../utils/ageCalculator';
 import { Member } from '../types';
 
 const memberSchema = Joi.object({
@@ -322,15 +323,19 @@ const memberSchema = Joi.object({
     .optional()
 }).custom((value, helpers) => {
   const mode = helpers.prefs.context?.mode ?? 'update';
-  if (mode !== 'create') return value;
+  // Import: não rejeita por contato ausente (avisos ficam no serviço de import).
+  if (mode === 'import') return value;
 
-  const hasContact = [value.phone, value.whatsapp, value.email].some(
-    (field: unknown) => typeof field === 'string' && field.trim() !== ''
-  );
-  if (!hasContact && !value.minor_without_own_contact) {
-    return helpers.error('any.custom', {
-      message: 'Informe telefone, WhatsApp ou e-mail, ou marque que é menor de 18 anos sem contato próprio.'
-    });
+  const age = calculateAge(value.birth);
+  if (age !== null && age >= 18) {
+    const hasPhoneOrWhatsapp = [value.phone, value.whatsapp].some(
+      (field: unknown) => typeof field === 'string' && field.trim() !== ''
+    );
+    if (!hasPhoneOrWhatsapp) {
+      return helpers.error('any.custom', {
+        message: 'Maiores de 18 anos devem informar telefone ou WhatsApp.'
+      });
+    }
   }
   return value;
 }).messages({

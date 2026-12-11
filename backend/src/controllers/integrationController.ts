@@ -611,7 +611,7 @@ export const deleteIntegrationMember = async (req: AuthRequest, res: Response) =
 
     if (error) {
       return res.status(400).json({
-        error: 'Erro ao descartar integrante',
+        error: 'Erro ao excluir integrante',
         details: error.message
       });
     }
@@ -624,13 +624,13 @@ export const deleteIntegrationMember = async (req: AuthRequest, res: Response) =
     });
 
     res.json({
-      message: 'Integrante descartado com sucesso'
+      message: 'Integrante excluído com sucesso'
     });
   } catch (error) {
-    logError('Erro ao descartar integrante:', error);
+    logError('Erro ao excluir integrante:', error);
     res.status(500).json({
-      error: 'Erro ao remover integrante',
-      details: error instanceof Error ? error.message : 'Não foi possível remover o integrante. Tente novamente.'
+      error: 'Erro ao excluir integrante',
+      details: error instanceof Error ? error.message : 'Não foi possível excluir o integrante. Tente novamente.'
     });
   }
 };

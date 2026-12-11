@@ -14,11 +14,12 @@ import {
   collapseMemberName,
   collectDuplicateWarnings,
   DUPLICATE_WARNING_MESSAGES,
-  hasAnyContact,
+  hasPhoneOrWhatsapp,
   MemberIdentityRow,
   MISSING_CONTACT_WARNING,
   resolveConsentForCreate,
 } from '../utils/memberIdentity';
+import { calculateAge } from '../utils/ageCalculator';
 
 /** Datas preenchidas e inválidas → erro explícito (antes do normalize limpar o valor). */
 function collectInvalidDateErrors(row: CSVRow, rowNumber: number): ValidationError[] {
@@ -314,7 +315,8 @@ async function loadChurchIdentities(churchId: string): Promise<MemberIdentityRow
 
 function memberRowWarnings(member: Partial<Member>, knownMembers: MemberIdentityRow[]): string[] {
   const messages: string[] = [];
-  if (!hasAnyContact(member)) {
+  const age = calculateAge(member.birth);
+  if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(member)) {
     messages.push(MISSING_CONTACT_WARNING);
   }
   for (const warning of collectDuplicateWarnings(member, knownMembers)) {
