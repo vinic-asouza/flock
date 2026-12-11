@@ -180,7 +180,6 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
   const [loadingCEP, setLoadingCEP] = useState(false);
   const [children, setChildren] = useState<Child[]>([]);
   const [childrenBirthDisplays, setChildrenBirthDisplays] = useState<Record<number, string>>({});
-  const [isInfantMember, setIsInfantMember] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -371,9 +370,6 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
     setValue('baptism_date', formatDateFromISO(member.baptism_date));
     setValue('admission', asStr(member.admission));
     setValue('admission_date', formatDateFromISO(member.admission_date));
-
-    const admissionType = asStr(member.admission);
-    setIsInfantMember(['Batismo Infantil', 'Apresentação (sem batismo)', 'Batismo não professo (Criança)', 'Apresentação (Criança)'].includes(admissionType));
 
     setValue('active', member.active);
 
@@ -1084,45 +1080,32 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
         <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg space-y-1">
           <ul className="text-sm text-accent-600 space-y-1 list-disc list-inside">
             <li>Informe a forma e a data de recebimento na igreja.</li>
-            <li>Para <strong>crianças</strong> sem profissão de fé, selecione a opção abaixo.</li>
           </ul>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="col-span-full flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id="isInfantMember"
-              className="rounded border-primary/15 text-primary focus:ring-accent-500/25"
-              disabled={isLoading}
-              checked={isInfantMember}
-              onChange={(e) => {
-                setIsInfantMember(e.target.checked);
-                setValue('admission', '', USER_FIELD_SET_VALUE_OPTIONS);
-              }}
-            />
-            <label htmlFor="isInfantMember" className="text-sm font-medium text-brand-700">
-              Membro Infantil (Criança / Sem Profissão de Fé)
-            </label>
-          </div>
-
           <Select
             label="Tipo de Recebimento *"
             value={watch('admission') || ''}
             onChange={(value) => setValue('admission', value, USER_FIELD_SET_VALUE_OPTIONS)}
             className="w-full min-w-0"
-            options={isInfantMember ? [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo Infantil', label: 'Batismo Infantil' },
-              { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
-            ] : [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo', label: 'Batismo' },
-              { value: 'Transferencia', label: 'Transferência' },
-              { value: 'Reconciliação', label: 'Reconciliação' },
-              { value: 'Profissão de fé', label: 'Profissão de fé' },
-              { value: 'Outro', label: 'Outro' },
-            ]}
+            options={(() => {
+              const current = watch('admission') || '';
+              const base = [
+                { value: '', label: 'Selecione o tipo de recebimento' },
+                { value: 'Batismo', label: 'Batismo' },
+                { value: 'Batismo Infantil', label: 'Batismo Infantil' },
+                { value: 'Transferencia', label: 'Transferência' },
+                { value: 'Reconciliação', label: 'Reconciliação' },
+                { value: 'Profissão de fé', label: 'Profissão de fé' },
+                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
+                { value: 'Outro', label: 'Outro' },
+              ];
+              if (current && !base.some((o) => o.value === current)) {
+                return [...base, { value: current, label: current }];
+              }
+              return base;
+            })()}
             disabled={isLoading}
             error={errors.admission?.message}
           />
