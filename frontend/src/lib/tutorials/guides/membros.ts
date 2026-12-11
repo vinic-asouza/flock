@@ -38,7 +38,7 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['editar', 'membro'],
     steps: [
       'Em Membros, localize o membro (busca ou filtros).',
-      'Clique no ícone de olho do card (ou abra a ficha pelo atalho equivalente) para visualizar o membro.',
+      'No Compacto (padrão), clique na linha do membro para abrir a ficha; no Detalhado, use o ícone de olho.',
       'Clique em Editar.',
       'Altere os campos necessários.',
       'Clique em Salvar Alterações.',
@@ -47,12 +47,12 @@ export const membrosGuides: TutorialGuide[] = [
   },
   {
     slug: 'membros-desativar',
-    title: 'Desativar ou reativar um membro',
+    title: 'Alterar situação de um membro',
     module: 'membros',
     role: 'editor',
     route: '/members',
     estimatedMinutes: 2,
-    tags: ['desativar', 'membro'],
+    tags: ['desativar', 'membro', 'situação'],
     steps: [
       'Abra o membro na lista.',
       'Escolha Alterar situação.',
@@ -73,10 +73,10 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['busca', 'filtro', 'membro'],
     steps: [
       'Use a barra de busca para nome ou termos gerais.',
-      'Use Visualizando no topo para restringir por congregação; nos filtros do corpo aplique status (ativo/inativo) e gênero.',
-      'Abra Mais opções para Idade (de/até), Data de Recebimento, cidade, etc.',
+      'Use Visualizando no topo para restringir por congregação; no corpo, filtre por Situação (Todos, Ativo, Inativo, Transferido, Desligado, Falecido).',
+      'Abra Mais opções para Gênero, Idade (de/até), Data de Recebimento (de/até), cidade, etc.',
       'Filtros ativos aparecem como chips — clique no X para remover.',
-      'Alterne entre visualização em lista ou cards.',
+      'Alterne entre Compacto (padrão) e Detalhado.',
     ],
     related: ['membros-cadastrar', 'membros-exportar'],
   },
@@ -90,10 +90,10 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['importar', 'csv', 'membro'],
     steps: [
       'Clique no botão de importar (ícone de upload).',
+      'No modal, selecione a Congregação * (obrigatório).',
       'Selecione um arquivo .csv (máx. 10 MB).',
-      'Aguarde a validação — corrija erros exibidos no preview.',
-      'Clique em Validar Arquivo (o botão fica disponível após escolher o arquivo).',
-      'Verifique o resumo de registros importados.',
+      'Clique em Validar Arquivo.',
+      'Revise o resultado (preview/erros) e, se houver linhas válidas, conclua a importação.',
     ],
     details: [
       'Use o modelo de colunas esperado pelo sistema. Importação respeita limite do plano.',

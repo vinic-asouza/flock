@@ -13,7 +13,7 @@ export const primeirosPassosGuides: TutorialGuide[] = [
       'Clique em Painel na barra lateral (primeiro item).',
       'Aguarde o carregamento dos gráficos e cards de resumo.',
       'Use o seletor Visualizando no topo para alternar entre Todas as igrejas ou uma congregação específica.',
-      'Role a página para ver demografia, estrutura da igreja, ministérios e Distribuição Geográfica.',
+      'Role a página para ver demografia, Congregações, ministérios e Distribuição Geográfica.',
       'Para atualizar os dados, clique no botão de atualizar (ícone de refresh).',
     ],
     details: [
@@ -107,12 +107,12 @@ export const primeirosPassosGuides: TutorialGuide[] = [
       'Clique em Ministérios na barra lateral.',
       'Clique em Criar Ministério (ou botão equivalente com ícone +).',
       'Informe o nome do ministério.',
-      '(Opcional) Associe uma congregação e um responsável (membro).',
+      'Selecione a Congregação * (obrigatório) e, se quiser, um Responsável (membro).',
       'Clique em Criar Ministério.',
       'Abra o ministério e adicione membros à composição.',
     ],
     details: [
-      'O responsável deve ser um membro já cadastrado.',
+      'O Responsável é opcional e deve ser um membro já cadastrado.',
       'Ministérios inativos permanecem no histórico mas não aparecem em filtros padrão.',
       'Ministérios alimentam relatórios e filtros do Painel.',
     ],

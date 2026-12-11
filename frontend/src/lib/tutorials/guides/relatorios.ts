@@ -47,7 +47,7 @@ export const relatoriosGuides: TutorialGuide[] = [
     steps: [
       'Cards de resumo — totais rápidos (Membros Ativos, Membros Inativos, Histórico, Novos Membros, Em Integração).',
       'Demografia — distribuição por gênero, faixa etária e estado civil.',
-      'Estrutura — membros por congregação.',
+      'Congregações — membros por congregação.',
       'Ministérios — participação por área de serviço.',
       'Gráfico de Crescimento / Estatísticas de Membresia — evolução ao longo do tempo; batismos ficam em Batismo e Recebimento.',
       'Distribuição Geográfica — barras (Cidades, Estados) e donut Por cidade (sem mapa).',
