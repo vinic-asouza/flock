@@ -3,8 +3,8 @@ type: integracao
 servico: Stripe
 categoria: Pagamentos
 status: Ativo
-ultima_atualizacao: 2026-08-26
-versao: "1.0"
+ultima_atualizacao: 2026-12-11
+versao: "1.1"
 dashboard_url: https://dashboard.stripe.com
 documentacao_oficial: https://docs.stripe.com
 tags: [integrações, stripe]
@@ -140,6 +140,20 @@ Fonte: `HANDLED_EVENT_TYPES` / `switch` em `stripeWebhookService.ts`.
 | `invoice.payment_failed` | Cobrança falhou | Status `past_due` + efeitos de quota no produto |
 
 Outros tipos chegam → log “não tratado”; não falham o claim de forma a quebrarem o endpoint de forma esperada (ver serviço).
+
+### Campos da API `2025-11-17.clover` (Basil+)
+
+A conta pinada nesta versão removeu campos de raiz usados no código legado. O backend lê o formato novo e cai no antigo (`backend/src/utils/stripeApiCompat.ts`):
+
+| Objeto | Legado (pré-Basil) | Clover / Basil+ |
+| --- | --- | --- |
+| Invoice → subscription id | `invoice.subscription` | `invoice.parent.subscription_details.subscription` (também em `lines.data[].parent.subscription_item_details.subscription`) |
+| Invoice → metadata da assinatura | `invoice.metadata` / expand | `invoice.parent.subscription_details.metadata` |
+| Subscription → período | `current_period_start` / `current_period_end` na raiz | `items.data[0].current_period_start` / `current_period_end` |
+| Invoice → PaymentIntent / Charge | `invoice.payment_intent` / `invoice.charge` | `invoice.payments` (o Flock **não** depende desses campos hoje) |
+| Checkout Session → subscription | `session.subscription` | Inalterado na raiz |
+
+Fixtures de regressão: `backend/src/test/fixtures/stripe/`.
 
 Idempotência: tabela `processed_webhook_events` (claim atômico). Falha de processamento → release + HTTP 500 para retry Stripe.
 
