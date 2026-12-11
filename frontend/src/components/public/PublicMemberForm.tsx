@@ -132,7 +132,6 @@ export function PublicMemberForm({
   const [contactError, setContactError] = useState<string | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
   const [childrenBirthDisplays, setChildrenBirthDisplays] = useState<Record<number, string>>({});
-  const [isInfantMember, setIsInfantMember] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -704,40 +703,23 @@ export function PublicMemberForm({
         <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg space-y-1">
           <ul className="text-sm text-accent-600 space-y-1 list-disc list-inside">
             <li>Informe a forma e a data em que você foi recebido(a) na <strong>{churchName || 'igreja'}</strong>.</li>
-            <li>Para <strong>crianças</strong> sem profissão de fé, selecione a opção abaixo.</li>
           </ul>
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-start space-x-2">
-            <input
-              type="checkbox"
-              id="isInfantMember"
-              className="mt-1 rounded border-primary/15 text-primary focus:ring-accent-500/25 flex-shrink-0"
-              disabled={isLoading}
-              checked={isInfantMember}
-              onChange={(e) => { setIsInfantMember(e.target.checked); setValue('admission', ''); }}
-            />
-            <label htmlFor="isInfantMember" className="text-sm font-medium text-brand-700 leading-relaxed">
-              Membro Infantil (Criança / Sem Profissão de Fé)
-            </label>
-          </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Select
               label="Tipo de Recebimento (obrigatório)"
               value={watch('admission') || ''}
               onChange={(value) => setValue('admission', value)}
-              options={isInfantMember ? [
-                { value: '', label: 'Selecione o tipo de recebimento' },
-                { value: 'Batismo Infantil', label: 'Batismo Infantil' },
-                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
-              ] : [
+              options={[
                 { value: '', label: 'Selecione o tipo de recebimento' },
                 { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },
+                { value: 'Batismo Infantil', label: 'Batismo Infantil' },
                 { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
                 { value: 'Reconciliação', label: 'Reconciliação' },
                 { value: 'Profissão de fé', label: 'Profissão de fé' },
+                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
                 { value: 'Outro', label: 'Outro' },
               ]}
               disabled={isLoading}

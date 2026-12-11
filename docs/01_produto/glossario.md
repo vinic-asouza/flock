@@ -212,7 +212,7 @@ Programação · Evento · Encontro · Reunião
 
 - Código integração: `batismo` | `transferencia` | `profissao de fe` | `outro`  
 - UI membro: **“Tipo de Recebimento”** / **“Data de Recebimento”** (`admission`, `admission_date`)  
-- Divergência: labels de membro podem incluir variantes (“Batismo Infantil”, “Apresentação…”) — evoluem com o formulário
+- Labels de membro (lista unificada, sem checkbox Infantil): Batismo, Batismo Infantil, Transferência, Reconciliação, Profissão de fé, Apresentação (sem batismo), Outro — valores legados de criança podem existir no banco e ainda são editáveis
 
 #### Gênero / estado civil
 
