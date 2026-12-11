@@ -154,5 +154,5 @@ Links externos, experimentos, PRs, issues ou contexto adicional:
 ---
 
 > 📚 Índice: [[07_decisoes-tecnicas/index]]  
-> Destino ao publicar: `docs/07_decisoes-tecnicas/ADR-NNN-titulo-curto.md`  
+> Destino ao publicar: `knowledge/07_decisoes-tecnicas/ADR-NNN-titulo-curto.md`  
 > ADRs são conhecimento permanente — o histórico operacional da decisão na demanda fica no Linear.

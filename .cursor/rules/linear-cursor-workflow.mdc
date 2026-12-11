@@ -1,15 +1,11 @@
 ---
-description: "Workflow Linear + Cursor: Linear é fonte de verdade; docs/ só para KB permanente; execução contínua ponta a ponta até Done (sem gates de avanço no chat); decisões bloqueantes no chat (Gate de Decisão); PR abre em In Progress; commit por passo; em Done: resumo + PR + merge só com confirmação. Aplica-se a toda sessão."
+description: "Ledger Flow: Linear é fonte de verdade; execução contínua até Done; chat em silêncio exceto Gate de Emergência e Done. Aplica-se a toda sessão."
 alwaysApply: true
 ---
 
-# Linear + Cursor — Workflow (sempre ativo)
+# Ledger Flow — Workflow (sempre ativo)
 
-Antes de atuar sobre demandas do Flock, leia e siga:
-
-- `docs/00_meta/linear-cursor-workflow.md`
-- `docs/00_meta/mapa-de-agentes.md`
-- `docs/README.md`
+Antes de atuar, leia (se existirem): `ledger-flow.yml`; `knowledge/00_meta/linear-cursor-workflow.md`; `knowledge/00_meta/mapa-de-agentes.md`; `knowledge/README.md`. Se o yml definir outro `kb_path` ou `index_name`, leia todo `knowledge/…` como `<kb_path>/…` e todo índice `README.md` de pasta como `<index_name>` (T1).
 
 ## Fonte de verdade
 
@@ -17,100 +13,75 @@ Antes de atuar sobre demandas do Flock, leia e siga:
 | --- | --- |
 | Status e histórico da Issue | **Linear** (MCP) |
 | Código | Git |
-| Conhecimento permanente | `docs/` |
-| Usabilidade | Mintlify |
-| Deploy | Railway (manual) |
+| Conhecimento permanente | `knowledge/` |
+| Docs de usuário | `user_docs` (só se `roles.user_docs`) |
 
 ## Regras absolutas
 
-1. Com Issue associada: **ler e atualizar no Linear via MCP** — não depender só do chat.
-2. **Nunca** criar arquivos temporários por Issue (`refinamento-*`, `qa-report-*`, `analise-tecnica-*`, pastas `docs/refinamentos/`, etc.).
-3. Atualizar `docs/` ou Mintlify **somente** quando houver mudança permanente **com impacto técnico ou de usabilidade** (produto, regra, arquitetura, módulo, integração, padrão, ADR, fluxo/tela). Ajustes visuais finos e polimento de CSS **não** entram em docs — detalhe fica no Linear (workflow §15.5). A etapa `Document` avalia; **escrever** não é automático.
-4. Respeitar o papel solicitado; **não pular etapas com escopo**. Pares da mesma etapa (PA→UX/UI se §8.3→SA, BE/FE, TL→QA, TW→DW) rodam na mesma sessão. Papéis sem escopo podem ser omitidos (ex.: sem FE em Issue só-API).
-5. Não fazer deploy automático sem pedido explícito do usuário. Chegar em `Done` ou mergear PR **não** é autorização de deploy.
-6. **Execução Contínua (workflow §15.2):** um comando de início/retomada no chat dispara o pipeline até `Done`. **Não** parar entre etapas pedindo “iniciar review”, “seguir para docs” ou “concluir”. Transições de status são automáticas. Única pausa intermediária: Gate de Decisão (§15.1).
-7. **Gate de Decisão (workflow §15.1):** se precisar de decisão importante para concluir um passo, **pergunte no chat do Cursor**, registre o bloqueio no Linear, **aguarde a resposta**, atualize o Linear com a decisão e **retome o pipeline até Done**. Não invente a decisão; não feche o passo com perguntas bloqueantes só no Linear.
-8. **Status vs GitHub (workflow §15.6 / §11.1):** abrir o **primeiro** PR da Issue em `In Progress` (um por Issue; depois só push). Não abrir o primeiro PR em `Review`, `Document` ou `Done`. Em `save_issue`, omitir `state` (exceto restaurar o status da etapa ou concluir para `Done`); nunca usar tipo genérico `started`. Se a automação Git/PR regressar o status, restaurar o **nome exato** da etapa imediatamente (`In Progress` / `Review` / `Document` / `Done`).
-9. **Commit por passo (workflow §15.4):** cada atuação que alterar código ou `docs/` permanentes gera **um commit** ao final daquele papel (BE, FE, correção pós-review, Technical Writer), seguido de **push**.
-10. **Fechamento em `Done` (workflow §15.3):** ao terminar Writers, mover para `Done` e entregar no chat **resumo + URL do PR** + opções (validação manual ou merge). Só mergear com “sim” inequívoco. Sem PR: informar o desvio; não abrir PR em `Done` salvo pedido explícito + restaurar `Done`.
-11. **Release tracks (workflow §15.7 / GIT-025):** milestone `v1` ou `Social` (ou filha de DEV-108 / DEV-172) → feature e PR com base `major-v1` (nunca `main`); milestone MVP (e demais fora da linha `major-v1`) → base `main`. Done em `major-v1` ≠ produção. Cutover `major-v1` → `main` só via épica DEV-108 com liberação explícita; o Social não vai para produção antes dele. Ao iniciar Issue v1 ou Social, atualizar `major-v1` com `main` antes da feature branch.
-12. **Loop de Review (workflow §10.3):** correções **obrigatórias** → voltar automaticamente a `In Progress` → Engineers → `Review` (máx. 2 ciclos); depois disso, Gate de Decisão. Opcionais não bloqueiam.
-
-O nome do status de review no Linear é **`Review`** (não “In Review”).
+1. Com Issue associada: ler e atualizar no Linear via MCP.
+2. Nunca criar arquivos temporários por Issue em `knowledge/` (nem `refinamento-*`, `qa-report-*`, etc.).
+3. KB e docs de usuário só mudam com impacto permanente técnico ou de usabilidade. Em Document, avaliar é obrigatório; escrever não é (§15.5).
+4. Não pular papel com escopo. Pares da mesma etapa rodam na mesma sessão. Opcionais só se ativos no yml.
+5. Deploy nunca é automático. Done e merge não autorizam deploy (§14).
+6. Execução contínua (§15.2): um comando inicia/retoma até Done. Chat em silêncio até Done, exceto Gate de Emergência.
+7. Decisões (§15.1): seguir `decision_policy` do yml; padrão `assumed`.
+8. Status × GitHub (§15.6): primeiro PR em `In Progress`; reler e restaurar o nome exato do status; nunca `state: "started"`.
+9. Commit por passo (§15.4) quando `commit_per_step` estiver ativo.
+10. Fechamento em Done (§15.3): resumo + PR; merge só com "sim" inequívoco.
+11. Base do PR (§15.7): vem do `git_policy_file` do projeto.
+12. Review (§10.3): TL com obrigatórios devolve aos Engineers antes do QA; QA com obrigatórios devolve aos Engineers. Voltas somam até `review_loop_max`. Acima: Gate de Emergência.
+13. Quem move status é o orquestrador; os papéis fazem handoff.
+14. Não assumir nome, domínio, stack ou tenants de outro produto. A árvore `knowledge/01_produto/`…`07_decisoes-tecnicas/` é convenção do Ledger Flow.
+15. Linear: usar somente `linear.team` e `linear.project` do yml; nunca outro time do workspace.
+16. Agentes de sessão de produto não alteram, não commitam e não abrem PR no repositório `ledger-flow`. A versão em uso é a de `ledger_flow_version`.
 
 ## Orquestração (sem papel explícito)
 
-Se o usuário pedir para desenvolver / atuar em uma Issue **sem nomear o agente**, leia o status Linear, **retome do ponto atual** e execute o restante do pipeline **até `Done`**:
+Sem agente nomeado, leia o status e retome até Done:
 
-| Status | Ação (continua até Done) |
+| Status | Ação |
 | --- | --- |
-| `Backlog` | `product-analyst.mdc` → `ux-ui-designer.mdc` **se** impacto visual (§8.3) → `software-architect.mdc` → `Todo` → `In Progress` → Engineers → `Review` → (loop se obrigatórios) → `Document` → Writers → `Done` + resumo/PR |
-| `Todo` | `In Progress` → Engineers → … → `Done` |
-| `In Progress` | Engineers (pendente) → `Review` → … → `Done` |
-| `Review` | Tech Lead → QA → loop automático se obrigatórios → `Document` → … → `Done` |
-| `Document` | Writers (pendente) → `Done` + resumo/PR |
-| `Done` | Só merge (se pedido) ou deploy (se pedido explícito) |
-| Qualquer | Deploy: só se o pedido for explícito |
+| `Backlog` | Mover → `Todo`; PA → UX/UI (se `roles.ux_ui` e §8.3) → SA → `In Progress` → … → Done |
+| `Todo` não refinada | PA → UX/UI (se ativo) → SA; sem Gate: → `In Progress`; com Gate: manter `Todo` |
+| `Todo` já refinada | → `In Progress` |
+| `In Progress` | BE/FE (escopo) → commit/push/PR/restaurar → `Review` |
+| `Review` | TL: sem obrigatórios → QA; com obrigatórios → Engineers (conta em `review_loop_max`). QA: limpo → `Document`; obrigatórios → Engineers → TL → QA |
+| `Document` | TW (+ §11.4 se PR → produção) → user-docs (se ativo) → `Done` |
+| `Done` | Fechamento §15.3; merge só com "sim"; deploy só com pedido explícito |
 
-Pedido com papel explícito: executar o papel e **continuar o pipeline** até `Done`, salvo o usuário pedir para parar ali.
-
-**Não** emitir avisos de “etapa concluída / aguarde comando” no chat. Progresso intermediário fica no Linear.
-
-## Gate de UX/UI (orquestração)
-
-O UX/UI Designer **não** entra em toda Issue. Fonte: workflow §8.3.
-
-Depois do Product Analyst, leia a classificação `Impacto visual (UX/UI)`:
-
-| Valor | Ação |
-| --- | --- |
-| `nenhum` | Pular UX/UI; ir ao Software Architect |
-| `menor` | Carregar `ux-ui-designer.mdc` em **modo objetivo**, depois SA |
-| `maior` | Carregar `ux-ui-designer.mdc` em **modo rigoroso**, depois SA |
-| Ausente | Aplicar heurística §8.3; na dúvida, modo `menor` |
-
-UX/UI pode corrigir a classificação com justificativa na Issue (upgrade, downgrade ou skip). Pedido explícito no chat prevalece sobre `nenhum`.
-
-Não acionar UX/UI em API/job/infra/docs/refactor sem mudança visível. Não pular UX/UI em tela, seção ou componente grande novo.
+Pedido com papel explícito: executar o papel; se a Issue estiver em Backlog e o papel for PA, mover para `Todo`. Modo pontual (só aquele papel): resumir no chat. **Não** emitir aviso de etapa concluída no pipeline. Gate de UX/UI: §8.3 (se `roles.ux_ui`).
 
 ## Formato mínimo na Issue
 
-Toda atuação em Issue termina com seção estruturada + handoff:
-
 ```markdown
 ## [Agente] — [Tipo]
-
 ### Resumo
 ### Decisões / Recomendações
 ### Critérios / Checklist
 ### Riscos / Pontos de Atenção
 ### Próximo Passo
-
 ## Handoff
 **Status:** concluído | requer ajustes | bloqueado
-**Próximo agente recomendado:** [próximo do pipeline]
+**Próximo agente recomendado:** …
 **Motivo:** …
 **Pontos de atenção:**
 - …
 ```
 
-Templates: `docs/00_meta/templates/`.
+Templates: `knowledge/00_meta/templates/`.
 
 ## Qual MDC carregar
 
 | Situação | Regra |
 | --- | --- |
 | Refinar produto | `product-analyst.mdc` |
-| Spec / revisão de UX/UI WEB (Backlog, se §8.3) | `ux-ui-designer.mdc` |
+| Spec / UX/UI (se `roles.ux_ui`) | `ux-ui-designer.mdc` |
 | Análise técnica | `software-architect.mdc` |
-| Implementar API/backend | `backend-engineer.mdc` |
-| Implementar UI | `frontend-engineer.mdc` |
-| Code review (status Review) | `tech-lead.mdc` |
-| QA (status Review) | `qa-analyst.mdc` |
-| Docs internas (status Document, antes de Done) | `technical-writer.mdc` |
-| Docs usabilidade Mintlify (status Document) | `documentation-writer.mdc` |
+| API/backend | `backend-engineer.mdc` |
+| UI | `frontend-engineer.mdc` |
+| Code review | `tech-lead.mdc` |
+| QA | `qa-analyst.mdc` |
+| Docs internas | `technical-writer.mdc` |
+| Docs de usuário (se `roles.user_docs`) | `user-docs-writer.mdc` |
 
-Se houver conflito entre um MDC de papel e este workflow, **priorize o workflow**.
-
-Gate de UX/UI: `docs/00_meta/linear-cursor-workflow.md` §8.3.  
-Execução Contínua: `docs/00_meta/linear-cursor-workflow.md` §15.2.
+Se houver conflito entre um MDC de papel e o Ledger Flow, priorize o Ledger Flow. Gate de UX/UI: §8.3. Execução contínua: §15.2.
