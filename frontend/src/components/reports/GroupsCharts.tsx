@@ -7,6 +7,7 @@ import { Group } from '@/types';
 import { UserCog, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { formatPercentPtBr } from '@/utils';
 
 interface GroupsChartsProps {
   loading?: boolean;
@@ -172,7 +173,7 @@ export function GroupsCharts({
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600">
                   {totalValue} {totalValue === 1 ? 'membro' : 'membros'} de {totalMembers} (
-                  {((totalValue / totalMembers) * 100).toFixed(1)}%)
+                  {formatPercentPtBr((totalValue / totalMembers) * 100)})
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-1.5">
@@ -221,7 +222,7 @@ export function GroupsCharts({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-gray-600">{ministry.value} membros</span>
-                    <span className="text-gray-500">{percentage.toFixed(1)}%</span>
+                    <span className="text-gray-500">{formatPercentPtBr(percentage)}</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div

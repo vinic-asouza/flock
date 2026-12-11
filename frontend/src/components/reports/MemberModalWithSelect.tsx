@@ -4,10 +4,11 @@ import { useState, useEffect } from 'react';
 import { X, Users, Loader2, ChevronLeft, ChevronRight, Download, XCircle, Search } from 'lucide-react';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
+import { formatDateForFilename } from '@/utils';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
-import { apiService } from '@/services/api';
+import { apiService, formatApiError } from '@/services/api';
 import toast from 'react-hot-toast';
 
 interface SelectOption {
@@ -143,8 +144,7 @@ export function MemberModalWithSelect({
       setMembers(response.data || []);
       setPagination(response.pagination || null);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Erro ao buscar membros';
-      toast.error(errorMessage);
+      toast.error(formatApiError(error));
       setMembers([]);
       setPagination(null);
     } finally {
@@ -199,9 +199,9 @@ export function MemberModalWithSelect({
         .filter(Boolean)
         .join('-');
       
-      const fileName = activeFilterLabels 
-        ? `membros-${activeFilterLabels.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`
-        : `membros-${new Date().toISOString().split('T')[0]}.pdf`;
+      const fileName = activeFilterLabels
+        ? `membros-${activeFilterLabels.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`
+        : `membros-${formatDateForFilename()}.pdf`;
       
       link.download = fileName;
       document.body.appendChild(link);

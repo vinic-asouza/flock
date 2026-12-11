@@ -425,7 +425,11 @@ export function TimelineCharts({
 
                 <div className="space-y-1.5">
                   {membersPaginated.map((member) => (
-                    <div key={member.id} className="py-1.5 px-2.5 bg-gray-50 rounded">
+                    <Link
+                      key={member.id}
+                      href={`/members/${member.id}`}
+                      className="block py-1.5 px-2.5 bg-gray-50 rounded hover:bg-gray-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                    >
                       <div className="flex items-start gap-2 min-w-0">
                         {getMemberEntryType(member) === 'baptism' ? (
                           <Droplets size={12} className="text-blue-600 flex-shrink-0 mt-0.5" />
@@ -452,7 +456,7 @@ export function TimelineCharts({
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </div>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PieChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
+import { formatPercentPtBr } from '@/utils';
 
 interface PieChartProps {
   data: PieChartData[];
@@ -50,8 +51,13 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
     };
   };
 
-  const createDonutPath = (startAngle: number, endAngle: number) => {
-    const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
+  /**
+   * SVG arcs with start === end (full 360°) are degenerate and draw nothing.
+   * Split near-full circles into two half-arcs (non-recursive).
+   */
+  const buildDonutArc = (startAngle: number, endAngle: number) => {
+    const sweep = endAngle - startAngle;
+    const largeArcFlag = sweep > 180 ? 1 : 0;
     const outerStart = polar(startAngle, outerRadius);
     const outerEnd = polar(endAngle, outerRadius);
     const innerEnd = polar(endAngle, innerRadius);
@@ -64,6 +70,15 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
       `A ${innerRadius} ${innerRadius} 0 ${largeArcFlag} 0 ${innerStart.x} ${innerStart.y}`,
       'Z',
     ].join(' ');
+  };
+
+  const createDonutPath = (startAngle: number, endAngle: number) => {
+    const sweep = endAngle - startAngle;
+    if (sweep >= 359.99) {
+      const mid = startAngle + 180;
+      return `${buildDonutArc(startAngle, mid)} ${buildDonutArc(mid, startAngle + 360)}`;
+    }
+    return buildDonutArc(startAngle, endAngle);
   };
 
   return (
@@ -103,7 +118,8 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
           <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-gray-900 px-3 py-1.5 text-xs text-white shadow-lg">
             <span className="font-semibold">{slices[hoveredIndex].label}</span>
             <span className="ml-1.5 tabular-nums text-white/80">
-              {slices[hoveredIndex].value.toLocaleString('pt-BR')} ({slices[hoveredIndex].percentage}%)
+              {slices[hoveredIndex].value.toLocaleString('pt-BR')} (
+              {formatPercentPtBr(slices[hoveredIndex].percentage)})
             </span>
           </div>
         )}
@@ -126,7 +142,7 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
             </div>
             <div className="ml-3 shrink-0 tabular-nums text-gray-600">
               <span className="font-medium text-primary">{slice.value.toLocaleString('pt-BR')}</span>
-              <span className="ml-1 text-gray-500">({slice.percentage}%)</span>
+              <span className="ml-1 text-gray-500">({formatPercentPtBr(slice.percentage)})</span>
             </div>
           </div>
         ))}

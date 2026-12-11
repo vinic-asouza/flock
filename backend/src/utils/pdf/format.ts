@@ -1,5 +1,37 @@
 /** Shared PDF format helpers */
 
+const APP_TIMEZONE = 'America/Sao_Paulo';
+
+/**
+ * YYYY-MM-DD no fuso America/Sao_Paulo — nomes de arquivo PDF.
+ * Alinha com o “Gerado em” (não usar toISOString().split).
+ */
+export function formatDateForFilename(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/**
+ * Texto seguro para Helvetica/WinAnsi: NFC + aspas tipográficas → ASCII.
+ * Evita recuo fantasma em rótulos com ’ / “ / ”.
+ */
+export function sanitizePdfLabel(label: string): string {
+  return String(label ?? '')
+    .normalize('NFC')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/\u00A0/g, ' ')
+    .replace(/^\s+/, '')
+    .trimEnd();
+}
+
 export function formatDateSafe(date: string | null | undefined): string {
   if (!date) return '—';
   const raw = typeof date === 'string' ? date : String(date);

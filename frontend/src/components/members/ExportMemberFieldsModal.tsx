@@ -146,8 +146,8 @@ export function ExportMemberFieldsModal({
 
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted">
-            <span className="font-medium text-foreground">{selectedFields.length}</span> campos
-            selecionados
+            <span className="font-medium text-foreground">{selectedFields.length}</span>{' '}
+            {selectedFields.length === 1 ? 'campo selecionado' : 'campos selecionados'}
           </div>
           <div className="flex flex-wrap gap-2">
             <button

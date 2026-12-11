@@ -19,6 +19,7 @@ import { Plus, Loader2, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
 
 type GroupFormData = {
   name: string;
@@ -302,7 +303,7 @@ function MinistriesPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `ministerios-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `ministerios-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

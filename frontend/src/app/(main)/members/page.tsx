@@ -35,6 +35,7 @@ import { apiService } from '@/services/api';
 import { Member } from '@/types';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
 
 export type MemberFilters = {
   search: string;
@@ -438,7 +439,7 @@ function MembersPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membros-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `membros-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -519,7 +520,7 @@ function MembersPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membros-${new Date().toISOString().split('T')[0]}.csv`;
+      link.download = `membros-${formatDateForFilename()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

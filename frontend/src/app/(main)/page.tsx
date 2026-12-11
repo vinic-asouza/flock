@@ -19,7 +19,7 @@ import { GeographySection } from '@/components/reports/GeographySection';
 import { OccupationsTable } from '@/components/reports/OccupationsTable';
 import { ActiveViewStickyBar, type ViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
-import { formatDateTimeWithSeconds } from '@/utils';
+import { formatDateForFilename, formatDateTimeWithSeconds } from '@/utils';
 
 export default function HomePage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
@@ -124,7 +124,7 @@ export default function HomePage() {
       if (viewMode === 'congregation' && selectedCongregationName) {
         filename = `relatorio-${selectedCongregationName.toLowerCase().replace(/\s+/g, '-')}`;
       }
-      filename += `-${new Date().toISOString().split('T')[0]}.pdf`;
+      filename += `-${formatDateForFilename()}.pdf`;
 
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -223,6 +223,16 @@ export default function HomePage() {
           <Alert variant="error" title="Erro ao carregar relatórios" message={reportsError} />
           <Button onClick={handleRefresh} variant="secondary">
             <RefreshCw size={16} className="mr-2" />
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
+      {reportsError && reportsData && (
+        <div className="mt-4 max-w-2xl space-y-3">
+          <Alert variant="error" title="Erro ao carregar relatórios" message={reportsError} />
+          <Button onClick={handleRefresh} variant="secondary" size="sm">
+            <RefreshCw size={14} className="mr-2" />
             Tentar novamente
           </Button>
         </div>

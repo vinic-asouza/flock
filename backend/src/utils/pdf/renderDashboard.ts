@@ -7,6 +7,16 @@ import {
   endPdfResponse,
 } from './index';
 
+const AGE_RANGE_LABELS: Record<string, string> = {
+  '0-12': 'Crianças (0-12 anos)',
+  '13-17': 'Adolescentes (13-17 anos)',
+  '18-25': 'Jovens (18-25 anos)',
+  '26-35': 'Adultos jovens (26-35 anos)',
+  '36-50': 'Adultos (36-50 anos)',
+  '51-65': 'Meia-idade (51-65 anos)',
+  '65+': 'Idosos (65+ anos)',
+};
+
 export function renderDashboardPdf(
   res: Response,
   options: {
@@ -67,12 +77,41 @@ export function renderDashboardPdf(
   drawSectionTitle(ctx, 'Estado Civil');
   drawBarList(ctx, toBarRows(demographics.maritalStatus));
 
+  drawSectionTitle(ctx, 'Filhos');
+  const hasChildrenSource = demographics.hasChildren ?? {
+    'Com filhos': 0,
+    'Sem filhos': 0,
+  };
+  drawBarList(ctx, toBarRows(hasChildrenSource));
+
   drawSectionTitle(ctx, 'Faixa Etária');
-  const ageOrder = ['0-12', '13-17', '18-25', '26-35', '36-50', '51-64', '65+'];
+  // Deve espelhar as chaves do painel/API (`51-65`, não `51-64`)
+  const ageOrder = ['0-12', '13-17', '18-25', '26-35', '36-50', '51-65', '65+'];
   const ageRows = ageOrder
     .filter((k) => demographics.ageRanges?.[k] !== undefined)
-    .map((k) => ({ label: k, count: Number(demographics.ageRanges[k]) || 0 }));
+    .map((k) => ({
+      label: AGE_RANGE_LABELS[k] || k,
+      count: Number(demographics.ageRanges[k]) || 0,
+    }));
   drawBarList(ctx, ageRows.length ? ageRows : toBarRows(demographics.ageRanges));
+
+  // Gráfico de Crescimento (últimos 12 meses civis, batismos + recebimentos)
+  const growthRows: Array<{ label: string; count: number }> = [];
+  const baptismsByMonth = timeline.baptismsByMonth || {};
+  const admissionsByMonth = timeline.admissionsByMonth || {};
+  const now = new Date();
+  for (let i = 11; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const count =
+      (Number(baptismsByMonth[key]) || 0) + (Number(admissionsByMonth[key]) || 0);
+    growthRows.push({
+      label: d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
+      count,
+    });
+  }
+  drawSectionTitle(ctx, 'Gráfico de Crescimento (12 meses)');
+  drawBarList(ctx, growthRows, { maxBars: 12, preserveOrder: true });
 
   if (!options.hideCongregations && reportsData?.churchStructure?.congregations) {
     drawSectionTitle(ctx, 'Congregações');
