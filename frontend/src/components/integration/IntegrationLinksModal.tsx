@@ -107,12 +107,14 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
   };
 
   const handleCreate = () => {
+    setError(null);
     setShowCreateForm(true);
     setEditingLink(null);
     resetForm();
   };
 
   const handleEdit = (link: IntegrationLink) => {
+    setError(null);
     setEditingLink(link);
     setShowCreateForm(true);
     setExpiresAt(toDateTimeLocalValue(link.expires_at));
@@ -481,6 +483,7 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
                 type="button"
                 variant="secondary"
                 onClick={() => {
+                  setError(null);
                   setShowCreateForm(false);
                   setEditingLink(null);
                   resetForm();

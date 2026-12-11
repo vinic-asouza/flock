@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import apiService, { formatApiError } from '@/services/api';
+import toast from 'react-hot-toast';
 
 interface DeleteIntegrationModalProps {
   isOpen: boolean;
@@ -14,6 +15,9 @@ interface DeleteIntegrationModalProps {
   message?: string;
   buttonLabel?: string;
   errorMessage?: string;
+  /** Quando true (padrão da lista), deixa claro que a exclusão é permanente. */
+  permanentDelete?: boolean;
+  successToast?: string;
 }
 
 export function DeleteIntegrationModal({
@@ -22,13 +26,26 @@ export function DeleteIntegrationModal({
   memberId,
   memberName,
   onSuccess,
-  title = 'Descartar integrante',
+  title,
   message,
-  buttonLabel = 'Descartar integrante',
-  errorMessage: defaultErrorMessage = 'Erro ao descartar integrante'
+  buttonLabel,
+  errorMessage: defaultErrorMessage,
+  permanentDelete = true,
+  successToast,
 }: DeleteIntegrationModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const resolvedTitle =
+    title ?? (permanentDelete ? 'Excluir integrante' : 'Descartar integrante');
+  const resolvedButtonLabel =
+    buttonLabel ?? (permanentDelete ? 'Excluir permanentemente' : 'Descartar integrante');
+  const resolvedErrorMessage =
+    defaultErrorMessage ??
+    (permanentDelete ? 'Erro ao excluir integrante' : 'Erro ao descartar integrante');
+  const resolvedToast =
+    successToast ??
+    (permanentDelete ? 'Integrante excluído permanentemente' : 'Integrante descartado');
 
   const handleDelete = async () => {
     if (!memberId) return;
@@ -38,29 +55,38 @@ export function DeleteIntegrationModal({
       setError(null);
 
       await apiService.deleteIntegrationMember(memberId);
+      toast.success(resolvedToast);
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const errorMsg = formatApiError(err) || defaultErrorMessage;
+      const errorMsg = formatApiError(err) || resolvedErrorMessage;
       setError(errorMsg);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const defaultMessage = message || `Tem certeza de que deseja descartar o integrante ${memberName ? `"${memberName}"` : ''}? Essa ação não poderá ser desfeita.`;
+  const defaultMessage =
+    message ||
+    (permanentDelete
+      ? `Tem certeza de que deseja EXCLUIR permanentemente o integrante ${
+          memberName ? `"${memberName}"` : ''
+        }? O registro será removido sem possibilidade de recuperação (não é apenas descartar).`
+      : `Tem certeza de que deseja descartar o integrante ${
+          memberName ? `"${memberName}"` : ''
+        }? Essa ação não poderá ser desfeita.`);
 
   return (
     <ConfirmDeleteModal
       isOpen={isOpen}
       onClose={onClose}
       onConfirm={handleDelete}
-      title={title}
+      title={resolvedTitle}
       message={defaultMessage}
       isLoading={isLoading}
       error={error}
       variant="danger"
-      confirmLabel={buttonLabel}
+      confirmLabel={resolvedButtonLabel}
       cancelLabel="Cancelar"
       showIcon={true}
       size="md"

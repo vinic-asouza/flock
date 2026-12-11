@@ -141,7 +141,7 @@ export function IntegrationCard({
             </button>
             <button
               type="button"
-              title={readOnly ? READER_TOOLTIP : 'Descartar'}
+              title={readOnly ? READER_TOOLTIP : 'Excluir permanentemente'}
               onClick={onDelete}
               disabled={!canDelete || readOnly}
               className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"

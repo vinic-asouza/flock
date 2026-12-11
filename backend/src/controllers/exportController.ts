@@ -180,6 +180,18 @@ export const exportIntegrationMemberPDF = async (req: AuthRequest, res: Response
       return res.status(access.status).json(access.body);
     }
 
+    await logAudit(req, {
+      entity: 'integration_member',
+      entityId: id,
+      action: 'export',
+      changesAfter: {
+        list_type: 'integration_member',
+        format: 'pdf',
+        name: integrationMember.name || null,
+        exportedRows: 1,
+      },
+    });
+
     renderIntegrationProfilePdf(res, churchData?.name || 'Igreja', integrationMember);
     return;
   } catch (error) {
@@ -283,12 +295,28 @@ export const exportIntegrationMembersList = async (req: AuthRequest, res: Respon
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(integrationMembers, columns, integrationFieldValue);
 
+    await logAudit(req, {
+      entity: 'church',
+      entityId: churchId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'integration_members',
+        format: 'pdf',
+        exportedRows: integrationMembers.length,
+      },
+    });
+
+    const totalLabel =
+      integrationMembers.length === 1
+        ? 'Total: 1 integrante'
+        : `Total: ${integrationMembers.length} integrantes`;
+
     const filename = `lista-integrantes-${new Date().toISOString().split('T')[0]}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
       title: 'Lista de Integrantes',
-      metaLines: [`Total: ${integrationMembers.length} integrantes`],
+      metaLines: [totalLabel],
       columns,
       rows,
     });

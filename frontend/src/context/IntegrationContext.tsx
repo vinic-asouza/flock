@@ -94,15 +94,25 @@ export function IntegrationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addIntegrationMemberOptimistic = useCallback((member: IntegrationMember) => {
-    setIntegrationMembers(prev => [member, ...prev]);
+    setIntegrationMembers(prev => {
+      const next = [member, ...prev];
+      // Manter o tamanho da página atual para não “estourar” a paginação (DEV-238 / D4)
+      const limit = pagination?.limit ?? 10;
+      return next.slice(0, limit);
+    });
     setPagination(prev => {
       if (!prev) return prev;
+      const total = prev.total + 1;
+      const totalPages = Math.max(1, Math.ceil(total / prev.limit));
       return {
         ...prev,
-        total: prev.total + 1,
+        total,
+        totalPages,
+        hasNextPage: prev.page < totalPages,
+        nextPage: prev.page < totalPages ? prev.page + 1 : null,
       };
     });
-  }, []);
+  }, [pagination?.limit]);
 
   const updateIntegrationMemberOptimistic = useCallback((id: string, updates: Partial<IntegrationMember>) => {
     setIntegrationMembers(prev =>
@@ -114,9 +124,14 @@ export function IntegrationProvider({ children }: { children: ReactNode }) {
     setIntegrationMembers(prev => prev.filter(member => member.id !== id));
     setPagination(prev => {
       if (!prev) return prev;
+      const total = Math.max(0, prev.total - 1);
+      const totalPages = total === 0 ? 0 : Math.max(1, Math.ceil(total / prev.limit));
       return {
         ...prev,
-        total: Math.max(0, prev.total - 1),
+        total,
+        totalPages,
+        hasNextPage: prev.page < totalPages,
+        nextPage: prev.page < totalPages ? prev.page + 1 : null,
       };
     });
   }, []);

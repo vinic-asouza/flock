@@ -202,8 +202,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     resolver: zodResolver(memberSchema),
     defaultValues: mode === 'create' ? {
       active: true,
-      gender: 'Masculino',
-      marital_status: 'Solteiro',
+      // Vazios no Integrar / create: usuário deve escolher (DEV-238 G1/G2)
+      gender: member ? '' : 'Masculino',
+      marital_status: member ? '' : 'Solteiro',
       congregation_id: '',
       minor_without_own_contact: false,
       communication_consent: false,
@@ -302,7 +303,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       'marital_status',
       maritalValues.includes(member.marital_status as typeof maritalValues[number])
         ? (member.marital_status as typeof maritalValues[number])
-        : 'Solteiro'
+        : ''
     );
     setValue('hometown', asStr(member.hometown));
     setValue('wedding_date', formatDateFromISO(member.wedding_date));
@@ -643,12 +644,16 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Gênero *"
             value={watch('gender') || ''}
-            onChange={(value) => setValue('gender', value === 'Feminino' ? 'Feminino' : 'Masculino', { shouldValidate: true })}
+            onChange={(value) =>
+              setValue('gender', value as MemberFormData['gender'], { shouldValidate: true })
+            }
             options={[
+              { value: '', label: 'Selecione o gênero' },
               { value: 'Masculino', label: 'Masculino' },
               { value: 'Feminino', label: 'Feminino' },
             ]}
             placeholder="Selecione o gênero"
+            error={errors.gender?.message}
             disabled={isLoading}
           />
 
@@ -680,8 +685,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Estado Civil *"
             value={watch('marital_status') || ''}
-            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'])}
+            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'], { shouldValidate: true })}
             options={[
+              { value: '', label: 'Selecione o estado civil' },
               { value: 'Solteiro', label: 'Solteiro(a)' },
               { value: 'Casado', label: 'Casado(a)' },
               { value: 'União Estável', label: 'União Estável' },
@@ -690,6 +696,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               { value: 'Outro', label: 'Outro' },
             ]}
             placeholder="Selecione o estado civil"
+            error={errors.marital_status?.message}
             disabled={isLoading}
           />
           {isCasado && (
