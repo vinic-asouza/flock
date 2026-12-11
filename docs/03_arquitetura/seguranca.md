@@ -89,7 +89,7 @@ Flags de cookie (`cookieUtils.ts`): `httpOnly: true` · `secure` em production �
 | Contexto tenant | `attachChurchContext` → `req.church = { churchId, role, accessAllCongregations, congregationIds }` |
 | Escopo congregação | Helpers em `utils/congregationScope.ts` (filtro de listagem + assert em get/write) |
 | Seletor de igreja | Header `X-Church-Id` → cookie `flock_active_church_id` |
-| Front | `canEdit = currentRole !== 'reader'`; `canCreateCongregations` / selects limitados ao escopo |
+| Front | `canEdit = currentRole !== 'reader'`; `canCreateCongregations` só admin/owner; selects limitados ao escopo |
 | DTO | `sanitizeChurchForRole` remove campos Stripe de respostas para não-admin |
 
 **ABAC leve (intra-tenant):** além de role + `church_id`, `reader`/`editor` podem ser limitados a um subconjunto de congregações (`access_all_congregations` ou N:N `church_user_congregations`). Owner/admin têm acesso total dinâmico. Enforcement **aplicacional** (service_role); nunca confiar só no frontend.
