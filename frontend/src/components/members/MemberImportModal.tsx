@@ -10,10 +10,10 @@ import { apiService } from '@/services/api';
 import type { Congregation } from '@/types/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
-import { MEMBER_EXPORT_FIELD_OPTIONS } from '@/components/members/memberExportFields';
+import { MEMBER_CSV_EXPORT_FIELD_OPTIONS } from '@/components/members/memberExportFields';
 
 const IMPORT_FIELD_LABELS: Record<string, string> = {
-  ...Object.fromEntries(MEMBER_EXPORT_FIELD_OPTIONS.map((field) => [field.id, field.label])),
+  ...Object.fromEntries(MEMBER_CSV_EXPORT_FIELD_OPTIONS.map((field) => [field.id, field.label])),
   baptism_date: 'Data de Batismo',
   document: 'Documento',
   nationality: 'Nacionalidade',
@@ -193,9 +193,9 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                       <li>Clique no botão acima para baixar o modelo CSV</li>
                       <li>Abra o arquivo no Excel, Google Sheets ou editor de planilhas e preencha os dados dos membros (pode apagar a linha de exemplo)</li>
                       <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">falecido</code>)</li>
-                      <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|Data|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
+                      <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|dd/mm/aaaa|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|dd/mm/aaaa|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
                       <li className="break-words">Datas no formato brasileiro <strong>D/M/AAAA</strong> ou <strong>DD/MM/AAAA</strong> (ex.: <code className="bg-accent-100 px-1 rounded text-xs">5/3/1990</code> ou <code className="bg-accent-100 px-1 rounded text-xs">05/03/1990</code>). Datas impossíveis são rejeitadas.</li>
-                      <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade, Status e Congregação de um CSV exportado são ignorados (a congregação é a selecionada acima).</li>
+                      <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade não faz mais parte do CSV; Status e Congregação de export antigo são ignorados (a congregação é a selecionada acima).</li>
                       <li>Salve/exporte como CSV (valores separados por vírgula) e faça upload neste modal</li>
                     </ol>
                     <div className="mt-3 p-3 bg-accent-100 rounded-lg">

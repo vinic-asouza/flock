@@ -124,12 +124,17 @@ export const memberSchema = z.object({
 });
 
 export const CONTACT_REQUIRED_MESSAGE =
-  'Informe telefone, WhatsApp ou e-mail, ou marque que é menor de 18 anos sem contato próprio.';
+  'Maiores de 18 anos devem informar telefone ou WhatsApp.';
 
-export function hasMemberContact(data: { phone?: string; whatsapp?: string; email?: string }): boolean {
-  return [data.phone, data.whatsapp, data.email].some(
+export function hasPhoneOrWhatsapp(data: { phone?: string; whatsapp?: string }): boolean {
+  return [data.phone, data.whatsapp].some(
     (value) => typeof value === 'string' && value.trim() !== ''
   );
+}
+
+/** @deprecated Use hasPhoneOrWhatsapp — e-mail não satisfaz a regra de contato. */
+export function hasMemberContact(data: { phone?: string; whatsapp?: string; email?: string }): boolean {
+  return hasPhoneOrWhatsapp(data);
 }
 
 export type MemberFormData = z.infer<typeof memberSchema>;

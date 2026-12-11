@@ -15,11 +15,30 @@ import { GuideDetailsAccordion } from './GuideDetailsAccordion';
 import { GuideStepList } from './GuideStepList';
 import { RelatedGuides } from './RelatedGuides';
 import { RoleBadge } from './RoleBadge';
+import { loadViewingCongregationId } from '@/utils/viewingScope';
 
 interface TutorialGuideViewProps {
   guide: TutorialGuide;
   onOpenGuide: (slug: string) => void;
   onBack: () => void;
+}
+
+function resolveGuideHref(route: string): string {
+  if (route !== '/members' && !route.startsWith('/members?') && !route.startsWith('/members/')) {
+    return route;
+  }
+  // Preserve Visualizando scope when jumping to Membros from tutorials
+  if (route === '/members' || route.startsWith('/members?')) {
+    const congregationId = loadViewingCongregationId();
+    if (!congregationId) return route;
+    const url = new URL(route, 'http://local');
+    if (!url.searchParams.get('congregation_id')) {
+      url.searchParams.set('congregation_id', congregationId);
+    }
+    const qs = url.searchParams.toString();
+    return qs ? `/members?${qs}` : '/members';
+  }
+  return route;
 }
 
 export function TutorialGuideView({
@@ -70,7 +89,7 @@ export function TutorialGuideView({
         <GuideStepList steps={guide.steps} />
 
         <Button
-          onClick={() => router.push(guide.route)}
+          onClick={() => router.push(resolveGuideHref(guide.route))}
           className="w-full sm:w-auto"
         >
           Ir para {moduleLabel} →

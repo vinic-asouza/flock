@@ -10,9 +10,14 @@ import { Spinner } from '@/components/ui/Spinner';
 
 interface IntegrationListProps {
   canEdit?: boolean;
+  canHardDelete?: boolean;
   onEdit: (member: IntegrationMember) => void;
   onConvert: (member: IntegrationMember) => void;
-  onDelete: (member: IntegrationMember) => void;
+  /** Soft discard (status → descartado). Preferido sobre onDelete. */
+  onDiscard?: (member: IntegrationMember) => void;
+  /** @deprecated Use onDiscard. Mantido para compatibilidade. */
+  onDelete?: (member: IntegrationMember) => void;
+  onHardDelete?: (member: IntegrationMember) => void;
   onView: (member: IntegrationMember) => void;
   onPageChange: (page: number) => void;
   onExport: () => void;
@@ -35,9 +40,12 @@ function hasActiveListFilters(filters?: IntegrationFilters): boolean {
 
 export function IntegrationList({
   canEdit = true,
+  canHardDelete = false,
   onEdit,
   onConvert,
+  onDiscard,
   onDelete,
+  onHardDelete,
   onView,
   onPageChange,
   onExport,
@@ -47,6 +55,7 @@ export function IntegrationList({
   filters,
   currentPage
 }: IntegrationListProps) {
+  const discardHandler = onDiscard ?? onDelete;
   const { integrationMembers, pagination, loading, error, loadIntegrationMembers } = useIntegration();
 
   const handleRefresh = () => {
@@ -175,10 +184,12 @@ export function IntegrationList({
             key={member.id}
             member={member}
             canEdit={canEdit}
+            canHardDelete={canHardDelete}
             listPosition={getStackedListPosition(index, integrationMembers.length)}
             onEdit={() => onEdit(member)}
             onConvert={() => onConvert(member)}
-            onDelete={() => onDelete(member)}
+            onDiscard={discardHandler ? () => discardHandler(member) : undefined}
+            onHardDelete={onHardDelete ? () => onHardDelete(member) : undefined}
             onView={() => onView(member)}
           />
         ))}

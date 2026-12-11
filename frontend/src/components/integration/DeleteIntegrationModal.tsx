@@ -74,7 +74,7 @@ export function DeleteIntegrationModal({
         }? O registro será removido sem possibilidade de recuperação (não é apenas descartar).`
       : `Tem certeza de que deseja descartar o integrante ${
           memberName ? `"${memberName}"` : ''
-        }? Essa ação não poderá ser desfeita.`);
+        }? O registro permanece na lista com status Descartado e o status pode ser alterado depois.`);
 
   return (
     <ConfirmDeleteModal

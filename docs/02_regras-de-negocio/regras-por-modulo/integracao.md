@@ -31,7 +31,7 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 | BR-INT-010 | Convert respeita limite | Restrição | Ativo |
 | BR-INT-011 | Convert atômico | Gatilho | Ativo |
 | BR-INT-012 | Convert valida Member | Restrição | Ativo |
-| BR-INT-013 | DELETE permanente | Gatilho | Ativo |
+| BR-INT-013 | Descartar vs Excluir | Gatilho | Ativo |
 | BR-INT-014 | Link público válido | Restrição | Ativo |
 | BR-INT-015 | Race max_uses | Gatilho | Ativo |
 | BR-INT-016 | Questionário só no Integrante | Fato | Ativo |
@@ -64,7 +64,7 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 - **Depende de:** —
 
 ### BR-INT-003: Campos validados
-- **Declaração:** Nome obrigatório; nascimento não futuro; enums de gênero/estado civil/status válidos; fones se informados. Questionário eclesiástico (12 campos) é opcional: `years_evangelical`, `evangelical_family`, `is_baptized`, `baptism_type` (7 valores: catolica / adulto_nesta_igreja / adulto_outra_igreja / crianca_nesta_igreja / crianca_outra_igreja / novo_convertido / sem_religiao), `baptism_other_church_name`, `previous_religion`, `previous_church_active`, `reason_joining`, `time_attending`, `sunday_attendance` (todos_os_domingos / regularmente / as_vezes / nao — UI expõe 3 opções), `weekly_activities`, `weekly_activities_which`. String vazia é normalizada para omitido.
+- **Declaração:** Nome obrigatório; nascimento não futuro; enums de gênero/estado civil/status válidos; fones se informados; `notes` ≤1000 caracteres. Questionário eclesiástico (12 campos) é opcional: `years_evangelical`, `evangelical_family`, `is_baptized`, `baptism_type` (7 valores: catolica / adulto_nesta_igreja / adulto_outra_igreja / crianca_nesta_igreja / crianca_outra_igreja / novo_convertido / sem_religiao), `baptism_other_church_name`, `previous_religion`, `previous_church_active`, `reason_joining`, `time_attending`, `sunday_attendance` (todos_os_domingos / regularmente / as_vezes / nao — UI expõe 3 opções), `weekly_activities`, `weekly_activities_which`. String vazia é normalizada para omitido.
 - **Tipo:** Restrição
 - **Gatilho:** Create/update autenticado e POST público
 - **Comportamento esperado:** OK
@@ -178,13 +178,13 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 
 ### 🗑️ Regras de Exclusão / Desativação
 
-### BR-INT-013: DELETE permanente
-- **Declaração:** DELETE remove integrante permanentemente.
+### BR-INT-013: Descartar vs Excluir
+- **Declaração:** **Descartar** (lista ou ficha) só muda `status` para `descartado`; o registro continua consultável/filtrável e pode voltar (ex.: editar status). **Excluir** é hard DELETE permanente, separado, só **admin/owner**, com confirmação. Editor não hard-deleta.
 - **Tipo:** Gatilho
-- **Gatilho:** DELETE
-- **Comportamento esperado:** Removido
-- **Comportamento em violação:** 404
-- **Implementado em:** `integrationController.ts`
+- **Gatilho:** PUT status=`descartado`; DELETE `/:id` (admin+)
+- **Comportamento esperado:** Soft discard preserva o registro; hard delete remove
+- **Comportamento em violação:** 403 sem papel admin+ no DELETE; 404 se inexistente
+- **Implementado em:** `integrationController.ts`, `routes/integration.ts`, UI lista/detalhe
 - **Testado em:** N/A — sem suite dedicada
 - **Depende de:** —
 

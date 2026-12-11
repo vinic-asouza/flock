@@ -19,7 +19,7 @@ import { formatDateForFilename } from '@/utils';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 const CREATE_DISABLED_TOOLTIP =
-  'Seu usuário não tem permissão para criar congregações.';
+  'Apenas administradores podem criar congregações.';
 
 function CongregationsPageContent() {
   const { canEdit, canCreateCongregations } = useAuth();

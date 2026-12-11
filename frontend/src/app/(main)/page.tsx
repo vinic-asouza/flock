@@ -20,6 +20,7 @@ import { OccupationsTable } from '@/components/reports/OccupationsTable';
 import { ActiveViewStickyBar, type ViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
 import { formatDateForFilename, formatDateTimeWithSeconds, toReportFilenameSlug } from '@/utils';
+import { saveViewingCongregationId } from '@/utils/viewingScope';
 
 export default function HomePage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
@@ -99,6 +100,7 @@ export default function HomePage() {
     setViewMode(view);
     setSelectedCongregationId(congregationId);
     setSelectedCongregationName(congregationName);
+    saveViewingCongregationId(view === 'congregation' ? congregationId : null);
   };
 
   const handleRefresh = () => {
@@ -296,7 +298,7 @@ export default function HomePage() {
                   loading={loading}
                   viewMode={viewMode}
                   selectedCongregationId={selectedCongregationId}
-                  totalMembers={reportsData.summary.activeMembers ?? reportsData.summary.totalMembers}
+                  totalMembers={reportsData.summary.activeMembers}
                 />
 
                 <div className="border-t border-primary/10" />

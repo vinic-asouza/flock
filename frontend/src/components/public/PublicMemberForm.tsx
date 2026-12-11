@@ -12,10 +12,11 @@ import { useProfessions } from '@/hooks/useProfessions';
 import { apiService } from '@/services/api';
 import { Group } from '@/types';
 import { validateDateFormat } from '@/utils/validations';
-import { formatDateToISO } from '@/utils';
-import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasMemberContact } from '@/components/members/memberFormSchema';
+import { calculateAge, formatDateToISO } from '@/utils';
+import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from '@/components/members/memberFormSchema';
 import { Alert } from '@/components/ui/Alert';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { applySpouseFieldsByMaritalStatus } from '@/utils/spouseFieldsByMaritalStatus';
 
 interface Child {
   name: string;
@@ -164,6 +165,12 @@ export function PublicMemberForm({
   const selectedOccupation = watch('occupation');
   const occupationOtherValue = watch('occupation_other');
   const selectedMaritalStatus = watch('marital_status');
+  const birthValue = watch('birth');
+  const memberAge = (() => {
+    if (!birthValue || birthValue.length < 10) return null;
+    const iso = formatDateToISO(birthValue);
+    return iso ? calculateAge(iso) : null;
+  })();
 
   const isCasado = selectedMaritalStatus === 'Casado' || selectedMaritalStatus === 'União Estável';
 
@@ -252,9 +259,11 @@ export function PublicMemberForm({
     }
     setOccupationOtherError('');
 
-    if (!hasMemberContact(data) && !data.minor_without_own_contact) {
+    const birthIso = formatDateToISO(data.birth);
+    const age = birthIso ? calculateAge(birthIso) : null;
+    if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(data)) {
       setContactError(CONTACT_REQUIRED_MESSAGE);
-      document.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+      document.querySelector<HTMLInputElement>('input[placeholder*="99999"], input[placeholder*="Telefone"]')?.focus();
       return;
     }
     setContactError(null);
@@ -269,7 +278,7 @@ export function PublicMemberForm({
     let baptismDateISO: string | undefined;
     if (data.admission === 'Batismo' || data.admission === 'Batismo Infantil') baptismDateISO = admissionDateISO;
 
-    const payload = {
+    const payload = applySpouseFieldsByMaritalStatus({
       ...data,
       name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
@@ -281,9 +290,9 @@ export function PublicMemberForm({
       congregation_id: data.congregation_id,
       children: childrenWithISO,
       groups: selectedGroups,
-      minor_without_own_contact: Boolean(data.minor_without_own_contact),
+      minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
-    };
+    });
 
     await onSubmit(payload);
 
@@ -552,7 +561,13 @@ export function PublicMemberForm({
         <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Contato e Endereço
         </h3>
-        <p className="text-sm text-muted">Informe ao menos um contato.</p>
+        {memberAge !== null && memberAge >= 18 ? (
+          <p className="text-sm text-muted">Maiores de 18 anos devem informar telefone ou WhatsApp.</p>
+        ) : memberAge !== null && memberAge < 18 ? (
+          <p className="text-sm text-muted">Menores de 18 anos não precisam informar telefone ou WhatsApp.</p>
+        ) : (
+          <p className="text-sm text-muted">Informe telefone ou WhatsApp para maiores de 18 anos.</p>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="md:col-span-2">
@@ -589,19 +604,6 @@ export function PublicMemberForm({
         </div>
 
         <div className="space-y-3">
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
-              disabled={isLoading}
-              checked={Boolean(watch('minor_without_own_contact'))}
-              onChange={(event) => {
-                setValue('minor_without_own_contact', event.target.checked);
-                if (event.target.checked) setContactError(null);
-              }}
-            />
-            <span className="text-sm text-foreground">Sou menor de 18 anos e não tenho telefone, WhatsApp nem e-mail próprios.</span>
-          </label>
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"

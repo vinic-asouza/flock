@@ -52,11 +52,11 @@ export function assertCongregationAccess(
 }
 
 /**
- * Editor com escopo restrito não pode criar novas congregações.
+ * Apenas owner/admin podem criar congregações.
+ * Editor (mesmo com accessAllCongregations) não pode.
  */
 export function canCreateCongregation(ctx: ChurchContext): boolean {
-  if (roleHasFullCongregationAccess(ctx.role)) return true;
-  return ctx.accessAllCongregations;
+  return roleHasFullCongregationAccess(ctx.role);
 }
 
 export type ScopedCongregationFilter =

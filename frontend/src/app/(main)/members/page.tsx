@@ -36,6 +36,10 @@ import { Member } from '@/types';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
+import {
+  loadViewingCongregationId,
+  saveViewingCongregationId,
+} from '@/utils/viewingScope';
 
 export type MemberFilters = {
   search: string;
@@ -92,9 +96,9 @@ function buildMembersListQueryString(
   preserve: URLSearchParams
 ): string {
   const params = new URLSearchParams();
-  const congregationId = preserve.get('congregation_id');
+  // Filter state is source of truth for Visualizando (cleared scope must drop URL param)
+  if (filters.congregationId) params.set('congregation_id', filters.congregationId);
   const status = preserve.get('status');
-  if (congregationId) params.set('congregation_id', congregationId);
   if (status) params.set('status', status);
   const search = filters.search.trim();
   if (search) params.set('search', search);
@@ -205,6 +209,8 @@ function MembersPageContent() {
         const statusFromUrl = searchParams.get('status');
         const searchFromUrl = searchParams.get('search') || '';
         const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+        const restoredCongregationId =
+          congregationIdFromUrl || loadViewingCongregationId() || '';
 
         const filtersToUse = { ...initialFilters };
 
@@ -212,8 +218,9 @@ function MembersPageContent() {
           filtersToUse.search = searchFromUrl;
         }
 
-        if (congregationIdFromUrl) {
-          filtersToUse.congregationId = congregationIdFromUrl;
+        if (restoredCongregationId) {
+          filtersToUse.congregationId = restoredCongregationId;
+          saveViewingCongregationId(restoredCongregationId);
         }
 
         if (statusFromUrl) {
@@ -222,7 +229,13 @@ function MembersPageContent() {
 
         if (!cancelled) {
           setFilters(filtersToUse);
+          filtersRef.current = filtersToUse;
           setPage(pageFromUrl);
+          // Sync URL when scope came from sessionStorage (no congregation_id in URL)
+          if (!congregationIdFromUrl && restoredCongregationId) {
+            const qs = buildMembersListQueryString(filtersToUse, pageFromUrl, searchParams);
+            router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
+          }
           await loadMembers(filtersToUse, sorting, pageFromUrl);
         }
       } finally {
@@ -290,8 +303,10 @@ function MembersPageContent() {
   }, [setPage, syncMembersListUrl]);
 
   const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
     handleFilterChange({
-      congregationId: view === 'congregation' && congregationId ? congregationId : '',
+      congregationId: nextCongregationId,
     });
   }, [handleFilterChange]);
 

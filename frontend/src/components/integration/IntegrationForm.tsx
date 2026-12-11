@@ -77,7 +77,7 @@ const integrationSchema = z.object({
   expected_congregation_id: z.union([z.literal(''), z.string().uuid()]).optional(),
   mentor_id: z.union([z.literal(''), z.string().uuid()]).optional(),
   notes: z.string()
-    .max(5000, 'Observações não podem ter mais de 5000 caracteres')
+    .max(1000, 'Observações não podem ter mais de 1000 caracteres')
     .optional()
     .or(z.literal('')),
   status: z.union([
@@ -209,6 +209,7 @@ export function IntegrationForm({
 
   const mentorId = watch('mentor_id') ?? '';
   const expectedCongregationId = watch('expected_congregation_id') ?? '';
+  const notesValue = watch('notes') ?? '';
 
   const {
     options: mentorOptionsData,
@@ -522,16 +523,25 @@ export function IntegrationForm({
         </div>
 
         <div>
-          <label htmlFor="integration_notes" className="block text-sm font-medium text-brand-700 mb-2">
-            Observações
-          </label>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label htmlFor="integration_notes" className="block text-sm font-medium text-brand-700">
+              Observações
+            </label>
+            <span className="text-xs text-muted" aria-live="polite">
+              {notesValue.length}/1000
+            </span>
+          </div>
           <textarea
             id="integration_notes"
             {...register('notes')}
+            maxLength={1000}
             className="w-full min-h-[100px] rounded-lg border border-primary/15 bg-white px-3 py-2 text-[16px] md:text-[15px] text-[#222] placeholder-[#888] focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none transition-colors"
             placeholder="Anotações sobre o acompanhamento deste integrante"
             disabled={isLoading}
           />
+          {errors.notes?.message ? (
+            <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>
+          ) : null}
         </div>
       </div>
 

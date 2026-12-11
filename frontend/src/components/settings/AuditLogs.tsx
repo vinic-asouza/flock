@@ -1,12 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { resolveAuditPersonLabel } from '@/utils/auditPersonLabel';
+import {
+  collectAuditPersonIds,
+  fetchMemberNamesByIds,
+} from '@/utils/auditMemberNameLookup';
 import { formatDate, formatDateTime, formatPhone } from '@/utils';
 import toast from 'react-hot-toast';
 import {
@@ -99,6 +104,7 @@ const FIELD_LABELS: Record<string, string> = {
   expires_at: 'Expira em',
   max_uses: 'Limite de usos',
   responsible_id: 'Responsável',
+  mentor_id: 'Mentor',
   member_name: 'Membro',
   group_name: 'Ministério',
 };
@@ -153,14 +159,16 @@ const FIELDS_BY_ENTITY: Record<string, string[]> = {
   member_group: ['member_name', 'group_name'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
   integration_member: [
+    'status',
+    'responsible_id',
+    'mentor_id',
+    'expected_congregation_id',
     'name',
     'email',
     'phone',
     'city',
     'state',
-    'status',
     'notes',
-    'expected_congregation_id',
   ],
   public_integration_link: [
     'notes',
@@ -194,6 +202,10 @@ export default function AuditLogs() {
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   /** id → nome amigável (DEV-235 item 7: histórico de congregação do membro) */
   const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
+  /** id → nome (responsável/mentor no histórico de integração/ministério) */
+  const [memberNamesById, setMemberNamesById] = useState<Record<string, string>>({});
+  const memberNamesByIdRef = useRef(memberNamesById);
+  memberNamesByIdRef.current = memberNamesById;
 
   useEffect(() => {
     let cancelled = false;
@@ -219,6 +231,24 @@ export default function AuditLogs() {
     };
   }, []);
 
+  const resolvePersonNamesForLogs = async (nextLogs: AuditLog[]) => {
+    const ids = collectAuditPersonIds(nextLogs);
+    const missing = ids.filter((id) => !memberNamesByIdRef.current[id]);
+    if (missing.length === 0) return;
+
+    // Só os IDs do histórico — getMember por id (listMembers limita a 100)
+    const resolved = await fetchMemberNamesByIds(missing, async (id) => {
+      try {
+        return await apiService.getMember(id);
+      } catch {
+        return null;
+      }
+    });
+    if (Object.keys(resolved).length === 0) return;
+
+    setMemberNamesById((prev) => ({ ...prev, ...resolved }));
+  };
+
   const fetchLogs = async (page = 1) => {
     try {
       setLoading(true);
@@ -238,13 +268,15 @@ export default function AuditLogs() {
           : undefined,
       });
 
-      setLogs(response.data as unknown as AuditLog[]);
+      const nextLogs = response.data as unknown as AuditLog[];
+      setLogs(nextLogs);
       setPagination({
         page: response.pagination.page,
         limit: response.pagination.limit,
         total: response.pagination.total,
         totalPages: response.pagination.totalPages,
       });
+      void resolvePersonNamesForLogs(nextLogs);
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
       toast.error(errorMessage);
@@ -422,6 +454,9 @@ export default function AuditLogs() {
     ) {
       return congregationNamesById[value] || value;
     }
+    if ((field === 'responsible_id' || field === 'mentor_id') && typeof value === 'string') {
+      return resolveAuditPersonLabel(value, memberNamesById);
+    }
     if (field === 'situation') {
       const labels: Record<string, string> = {
         ativo: 'Ativo',
@@ -455,12 +490,10 @@ export default function AuditLogs() {
       publicEvent === 'public_integration'
     ) {
       const linkName = log.changes_after?.link_name ?? log.changes_before?.link_name;
-      if (publicEvent === 'public_integration') {
-        return typeof linkName === 'string' && linkName.trim()
-          ? linkName.trim()
-          : 'Link público de integração';
+      if (typeof linkName === 'string' && linkName.trim()) {
+        return `Cadastro público (link: ${linkName.trim()})`;
       }
-      return typeof linkName === 'string' && linkName.trim() ? linkName.trim() : 'Link público';
+      return 'Cadastro público';
     }
     return log.actor?.displayName || log.actor?.email || 'Usuário indisponível';
   };

@@ -165,7 +165,7 @@ export interface AuthContextType {
   accessAllCongregations: boolean;
   /** IDs permitidos quando accessAllCongregations=false */
   congregationIds: string[];
-  /** Pode criar novas congregações (admin/owner ou editor com acesso total) */
+  /** Pode criar novas congregações (apenas admin/owner) */
   canCreateCongregations: boolean;
   isLoading: boolean;
   isOperationLoading: boolean;

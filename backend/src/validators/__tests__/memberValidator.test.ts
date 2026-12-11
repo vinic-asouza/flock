@@ -14,6 +14,21 @@ const validMember = {
   admission_date: '2020-05-10',
   congregation_id: VALID_UUID,
   active: true,
+  phone: '(11) 98888-7777',
+};
+
+const adultWithoutContact = {
+  name: 'João Silva',
+  birth: '1990-01-15',
+  gender: 'Masculino',
+  marital_status: 'Solteiro',
+  address: 'Rua das Flores',
+  city: 'São Paulo',
+  state: 'SP',
+  admission: 'Batismo',
+  admission_date: '2020-05-10',
+  congregation_id: VALID_UUID,
+  active: true,
 };
 
 describe('validateMember ecclesiastical questionnaire', () => {
@@ -56,36 +71,63 @@ describe('validateMember contact and gender', () => {
     expect(error?.details.map((detail) => detail.message).join(' ')).toContain('Masculino ou Feminino');
   });
 
-  it('requires a contact on create unless the minor exception is set', () => {
-    const withoutContact = validateMember(validMember as never, { mode: 'create' });
-    expect(withoutContact.error?.details.map((detail) => detail.message).join(' ')).toContain('menor de 18 anos');
-
-    const withException = validateMember({
-      ...validMember,
-      minor_without_own_contact: true,
-    } as never, { mode: 'create' });
-    expect(withException.error).toBeUndefined();
-
-    const withEmail = validateMember({
-      ...validMember,
-      email: 'ana@igreja.com',
-    } as never, { mode: 'create' });
-    expect(withEmail.error).toBeUndefined();
+  it('requires phone or WhatsApp on create for adults', () => {
+    const withoutContact = validateMember(adultWithoutContact as never, { mode: 'create' });
+    expect(withoutContact.error?.details.map((detail) => detail.message).join(' ')).toContain(
+      'telefone ou WhatsApp'
+    );
   });
 
-  it('allows an update without contact', () => {
-    const { error } = validateMember(validMember as never, { mode: 'update' });
+  it('rejects adult create with only email (email does not satisfy)', () => {
+    const { error } = validateMember({
+      ...adultWithoutContact,
+      email: 'ana@igreja.com',
+    } as never, { mode: 'create' });
+    expect(error?.details.map((detail) => detail.message).join(' ')).toContain('telefone ou WhatsApp');
+  });
+
+  it('accepts adult create with phone', () => {
+    const { error } = validateMember(validMember as never, { mode: 'create' });
     expect(error).toBeUndefined();
   });
 
+  it('accepts adult create with whatsapp', () => {
+    const { error } = validateMember({
+      ...adultWithoutContact,
+      whatsapp: '(11) 98888-7777',
+    } as never, { mode: 'create' });
+    expect(error).toBeUndefined();
+  });
+
+  it('allows minor create without phone or WhatsApp', () => {
+    const { error } = validateMember({
+      ...adultWithoutContact,
+      birth: '2015-06-01',
+    } as never, { mode: 'create' });
+    expect(error).toBeUndefined();
+  });
+
+  it('does not bypass adult contact with minor_without_own_contact', () => {
+    const { error } = validateMember({
+      ...adultWithoutContact,
+      minor_without_own_contact: true,
+    } as never, { mode: 'create' });
+    expect(error?.details.map((detail) => detail.message).join(' ')).toContain('telefone ou WhatsApp');
+  });
+
+  it('requires phone or WhatsApp on update for adults', () => {
+    const { error } = validateMember(adultWithoutContact as never, { mode: 'update' });
+    expect(error?.details.map((detail) => detail.message).join(' ')).toContain('telefone ou WhatsApp');
+  });
+
   it('does not require contact on import', () => {
-    const { error } = validateMember(validMember as never, { mode: 'import' });
+    const { error } = validateMember(adultWithoutContact as never, { mode: 'import' });
     expect(error).toBeUndefined();
   });
 
   it('accepts situation fields injected by CSV import', () => {
     const { error } = validateMember({
-      ...validMember,
+      ...adultWithoutContact,
       situation: 'ativo',
       situation_changed_at: new Date().toISOString(),
     } as never, { mode: 'import' });
@@ -96,7 +138,6 @@ describe('validateMember contact and gender', () => {
     const { error } = validateMember({
       ...validMember,
       phone: '123',
-      email: 'ana@igreja.com',
     } as never, { mode: 'create' });
     expect(error?.details.map((detail) => detail.message).join(' ')).toContain('Telefone inválido');
   });

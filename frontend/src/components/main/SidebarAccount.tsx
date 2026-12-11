@@ -36,8 +36,7 @@ export function SidebarAccount({ onNavigate }: SidebarAccountProps) {
   const showLimitChip =
     memberLimit &&
     memberLimit.limit != null &&
-    memberLimit.limit !== Infinity &&
-    memberLimit.percentage >= 80;
+    memberLimit.limit !== Infinity;
 
   const handleLogout = async () => {
     onNavigate?.();

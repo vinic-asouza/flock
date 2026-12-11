@@ -7,6 +7,7 @@ import { collapseMemberName, omitMemberControlFields, resolveConsentForCreate } 
 import { normalizeMemberDates } from '../utils/dateNormalizer';
 import { checkMemberLimit } from '../utils/planLimits';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
+import { applySpouseFieldsByMaritalStatus } from '../utils/spouseFieldsByMaritalStatus';
 
 /**
  * Valida um link de registro público (sem criar membro)
@@ -204,7 +205,8 @@ export const createMemberViaPublicLink = async (
       });
     }
 
-    const normalizedData = normalizeMemberDates(payload);
+    let normalizedData = normalizeMemberDates(payload);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
     const duplicateWarnings = await findMemberDuplicateWarnings(churchId, {
       name: normalizedData.name as string,
       birth: normalizedData.birth,
