@@ -3,9 +3,14 @@ import {
   memberCsvFieldLabels,
 } from '../pdf/listFields';
 import {
+  collectInvalidChildBirthDates,
+  countDelimiterOutsideQuotes,
+  CsvDelimiterAmbiguousError,
+  detectDelimiter,
   isImportSkippedHeader,
   mapColumns,
   normalizeDate,
+  parseCSV,
 } from '../csvParser';
 
 describe('csvParser mapColumns', () => {
@@ -105,5 +110,81 @@ describe('normalizeDate', () => {
   it('accepts 29/02 on leap years only', () => {
     expect(normalizeDate('29/02/2000')).not.toBeNull();
     expect(normalizeDate('29/02/1900')).toBeNull();
+  });
+
+  it('rejects mixed slash and hyphen in the same date value', () => {
+    expect(normalizeDate('10-12/2030')).toBeNull();
+    expect(normalizeDate('10/12-2030')).toBeNull();
+  });
+});
+
+describe('countDelimiterOutsideQuotes', () => {
+  it('ignores commas inside quoted fields', () => {
+    expect(
+      countDelimiterOutsideQuotes('Nome;Telefone;"Endereço, número"', ',')
+    ).toBe(0);
+    expect(
+      countDelimiterOutsideQuotes('Nome;Telefone;"Endereço, número"', ';')
+    ).toBe(2);
+  });
+
+  it('handles escaped quotes inside a field', () => {
+    // Campo "a,"b"" seguido de ;c — a vírgula fica dentro das aspas
+    expect(countDelimiterOutsideQuotes('"a,""b""";c', ';')).toBe(1);
+    expect(countDelimiterOutsideQuotes('"a,""b""";c', ',')).toBe(0);
+  });
+});
+
+describe('detectDelimiter', () => {
+  it('prefers the dominant delimiter on the header line', () => {
+    expect(detectDelimiter('a;b;c;d\n1;2;3;4')).toBe(';');
+    expect(detectDelimiter('a,b,c,d\n1,2,3,4')).toBe(',');
+  });
+
+  it('accepts semicolon CSV with commas only inside quotes', () => {
+    expect(
+      detectDelimiter('Nome;Telefone;"Endereço, número"\nAna;11999999999;"Rua A, 10"')
+    ).toBe(';');
+  });
+
+  it('throws CsvDelimiterAmbiguousError when delimiters mix outside quotes', () => {
+    expect(() => detectDelimiter('a,b;c,d\n1,2;3,4')).toThrow(CsvDelimiterAmbiguousError);
+    expect(() => detectDelimiter('a,b;c,d\n1,2;3,4')).toThrow(/ambíguo/i);
+  });
+});
+
+describe('collectInvalidChildBirthDates', () => {
+  it('flags invalid child birth in pipe-delimited format', () => {
+    const invalid = collectInvalidChildBirthDates('Filho A|32/13/2020');
+    expect(invalid).toEqual([{ value: '32/13/2020' }]);
+  });
+
+  it('flags invalid child birth in JSON array format', () => {
+    const invalid = collectInvalidChildBirthDates(
+      JSON.stringify([{ name: 'Filho A', birth: 'not-a-date' }])
+    );
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0].value).toBe('not-a-date');
+  });
+
+  it('ignores empty child birth', () => {
+    expect(collectInvalidChildBirthDates('Filho A|')).toEqual([]);
+  });
+});
+
+describe('parseCSV ambiguous delimiter', () => {
+  it('surfaces mixed delimiters outside quotes as CsvDelimiterAmbiguousError', () => {
+    const buffer = Buffer.from('a,b;c\n1,2;3', 'utf8');
+    expect(() => parseCSV(buffer)).toThrow(CsvDelimiterAmbiguousError);
+  });
+
+  it('parses semicolon CSV when commas appear only inside quotes', () => {
+    const csv = 'Nome;Telefone;Endereço\nAna;11999999999;"Rua A, 10"\n';
+    const rows = parseCSV(Buffer.from(csv, 'utf8'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].Nome || rows[0].nome).toBeTruthy();
+    const address =
+      rows[0]['Endereço'] ?? rows[0]['Endereco'] ?? rows[0].endereço ?? rows[0].endereco;
+    expect(String(address)).toContain('Rua A, 10');
   });
 });

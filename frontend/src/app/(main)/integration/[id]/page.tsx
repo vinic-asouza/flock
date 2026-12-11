@@ -255,6 +255,7 @@ function IntegrationDetailContent() {
             message="Esta ação remove o membro já integrado da listagem de integração. O membro continuará existindo no sistema, apenas não aparecerá mais na lista de integrantes."
             buttonLabel="Remover da lista"
             errorMessage="Erro ao remover integrante da lista"
+            successToast="Integrante removido da lista"
           />
         </>
       ) : null}

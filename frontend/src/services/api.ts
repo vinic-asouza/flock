@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { getFilenameFromContentDisposition } from '@/utils';
+import { formatDateForFilename, getFilenameFromContentDisposition } from '@/utils';
 import {
   LoginData,
   RegisterData,
@@ -1035,7 +1035,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-cadastro-membro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-cadastro-membro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1060,7 +1060,7 @@ class ApiService {
 
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-pre-cadastro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-pre-cadastro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1125,7 +1125,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ministerio-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ministerio-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 
@@ -1141,7 +1141,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `congregacao-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `congregacao-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 

@@ -95,6 +95,9 @@ export function IntegrationProvider({ children }: { children: ReactNode }) {
 
   const addIntegrationMemberOptimistic = useCallback((member: IntegrationMember) => {
     setIntegrationMembers(prev => {
+      if ((pagination?.page ?? 1) !== 1) {
+        return prev;
+      }
       const next = [member, ...prev];
       // Manter o tamanho da página atual para não “estourar” a paginação (DEV-238 / D4)
       const limit = pagination?.limit ?? 10;
@@ -112,7 +115,7 @@ export function IntegrationProvider({ children }: { children: ReactNode }) {
         nextPage: prev.page < totalPages ? prev.page + 1 : null,
       };
     });
-  }, [pagination?.limit]);
+  }, [pagination?.limit, pagination?.page]);
 
   const updateIntegrationMemberOptimistic = useCallback((id: string, updates: Partial<IntegrationMember>) => {
     setIntegrationMembers(prev =>

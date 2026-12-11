@@ -31,12 +31,14 @@ export function TrailBanner({ onStartTrail }: TrailBannerProps) {
                 key={guide.slug}
                 type="button"
                 onClick={() => onStartTrail(guide.slug)}
-                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-primary transition-colors"
+                aria-label={guide.title}
+                title={guide.title}
+                className="inline-flex items-center gap-1.5 rounded text-xs text-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
-                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white border border-primary/10 text-[10px] font-medium">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-primary/10 bg-white text-[10px] font-medium">
                   {index + 1}
                 </span>
-                <span className="hidden sm:inline truncate max-w-[120px]" title={guide.title}>
+                <span className="hidden max-w-[120px] truncate sm:inline">
                   {guide.title}
                 </span>
               </button>

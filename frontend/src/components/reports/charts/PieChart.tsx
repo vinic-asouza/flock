@@ -89,13 +89,15 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
             if (slice.value <= 0 || slice.endAngle - slice.startAngle < 0.01) return null;
             const isHovered = hoveredIndex === slice.index;
             const dimmed = hoveredIndex !== null && !isHovered;
+            const isSingleFullSlice = slices.length === 1 && total > 0;
+            const fill = slice.color || CHART_STROKE;
             return (
               <path
                 key={slice.index}
                 d={createDonutPath(slice.startAngle, slice.endAngle)}
-                fill={slice.color || CHART_STROKE}
-                stroke="#fff"
-                strokeWidth="3"
+                fill={fill}
+                stroke={isSingleFullSlice ? fill : '#fff'}
+                strokeWidth={isSingleFullSlice ? 0 : 3}
                 opacity={dimmed ? 0.45 : 1}
                 className="cursor-pointer transition-opacity duration-150"
                 onMouseEnter={() => setHoveredIndex(slice.index)}

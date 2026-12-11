@@ -118,6 +118,7 @@ export function CongregationForm({
     watch,
     reset,
     clearErrors,
+    trigger,
   } = useForm<CongregationFormData>({
     resolver: zodResolver(dynamicSchema),
     mode: 'onChange', // Validar enquanto o usuário digita
@@ -342,6 +343,9 @@ export function CongregationForm({
             value={phoneDisplay}
             onChange={handlePhoneChange}
             onPaste={handlePhonePaste}
+            onBlur={() => {
+              void trigger('phone');
+            }}
             maxLength={20}
             isLoading={isLoading}
             disabled={isLoading}

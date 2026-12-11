@@ -118,7 +118,7 @@ export const listGroups = async (req: AuthRequest, res: Response) => {
     // Ordenação estável A-Z por nome quando o critério principal empata (ex.: Status).
     if (sort_by === 'name') {
       groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
-        const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', {
+        const cmp = collapseGroupName(a.name).localeCompare(collapseGroupName(b.name), 'pt-BR', {
           sensitivity: 'base',
         });
         const ordered = sort_order === 'asc' ? cmp : -cmp;

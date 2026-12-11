@@ -363,25 +363,66 @@ export function parseCSV(
   return records as unknown as CSVRow[];
 }
 
+/** Erro de validação: separadores mistos fora de aspas (HTTP 400 no import). */
+export class CsvDelimiterAmbiguousError extends Error {
+  constructor(
+    message = 'Delimitador do CSV ambíguo. O arquivo mistura vírgula, ponto e vírgula ou tab fora de aspas. Use um único separador em todo o arquivo.'
+  ) {
+    super(message);
+    this.name = 'CsvDelimiterAmbiguousError';
+  }
+}
+
 /**
- * Detecta o delimitador do CSV (vírgula, ponto-e-vírgula ou tab)
+ * Conta ocorrências de um delimitador fora de campos entre aspas (CSV RFC-style).
+ * Aspas escapadas ("") dentro do campo não fecham o campo.
  */
-function detectDelimiter(csvString: string): string {
-  const firstLine = csvString.split('\n')[0];
-  const delimiters = [',', ';', '\t'];
-  
-  let maxCount = 0;
-  let detectedDelimiter = ',';
-  
-  for (const delimiter of delimiters) {
-    const count = (firstLine.match(new RegExp(`\\${delimiter}`, 'g')) || []).length;
-    if (count > maxCount) {
-      maxCount = count;
-      detectedDelimiter = delimiter;
+export function countDelimiterOutsideQuotes(line: string, delimiter: string): number {
+  let count = 0;
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        i += 1;
+        continue;
+      }
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (!inQuotes && ch === delimiter) {
+      count += 1;
     }
   }
-  
-  return detectedDelimiter;
+  return count;
+}
+
+/**
+ * Detecta o delimitador do CSV (vírgula, ponto-e-vírgula ou tab).
+ * Ignora separadores que aparecem só dentro de campos entre aspas.
+ */
+export function detectDelimiter(csvString: string): string {
+  const firstLine = csvString.split(/\r?\n/)[0] ?? '';
+  const delimiters = [',', ';', '\t'] as const;
+
+  const counts = delimiters.map((delimiter) => ({
+    delimiter,
+    count: countDelimiterOutsideQuotes(firstLine, delimiter),
+  }));
+
+  counts.sort((a, b) => b.count - a.count);
+  const top = counts[0];
+  const second = counts[1];
+
+  if (
+    top.count > 0 &&
+    second.count > 0 &&
+    second.count >= top.count * 0.5
+  ) {
+    throw new CsvDelimiterAmbiguousError();
+  }
+
+  return top.count > 0 ? top.delimiter : ',';
 }
 
 /**
@@ -465,6 +506,11 @@ export function normalizeDate(dateString: string | undefined | null): Date | nul
 
   const trimmed = dateString.trim();
 
+  const isIsoYmd = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  if (!isIsoYmd && trimmed.includes('/') && trimmed.includes('-')) {
+    return null;
+  }
+
   // d/m/aaaa ou dd/mm/aaaa (também com hífen)
   const dmyFlexible = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/;
   const yyyymmdd = /^(\d{4})-(\d{2})-(\d{2})$/; // YYYY-MM-DD
@@ -498,6 +544,48 @@ export function normalizeDate(dateString: string | undefined | null): Date | nul
   }
 
   return null;
+}
+
+/** Filhos no CSV (antes de normalizeRow): datas preenchidas e inválidas. */
+export function collectInvalidChildBirthDates(
+  childrenField: string | undefined | null
+): Array<{ value: string }> {
+  if (!childrenField || typeof childrenField !== 'string' || childrenField.trim() === '') {
+    return [];
+  }
+
+  const invalid: Array<{ value: string }> = [];
+
+  const checkBirth = (birth: string | undefined) => {
+    if (!birth || birth.trim() === '') return;
+    if (normalizeDate(birth) === null) {
+      invalid.push({ value: birth });
+    }
+  };
+
+  try {
+    const parsed = JSON.parse(childrenField);
+    if (Array.isArray(parsed)) {
+      for (const child of parsed) {
+        if (child && typeof child === 'object' && typeof child.birth === 'string') {
+          checkBirth(child.birth);
+        }
+      }
+      return invalid;
+    }
+  } catch {
+    // formato delimitado: Nome|Data;Nome2|Data2
+  }
+
+  const childrenParts = childrenField.trim().split(';');
+  for (const part of childrenParts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split('|').map((s) => s.trim());
+    checkBirth(parts[1]);
+  }
+
+  return invalid;
 }
 
 /**

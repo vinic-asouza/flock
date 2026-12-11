@@ -3,7 +3,7 @@ import { supabaseAdmin as supabase } from '../services/supabase';
 import { PublicRegistrationRequest, Member } from '../types';
 import { validateMember } from '../validators/memberValidator';
 import { findMemberDuplicateWarnings } from '../utils/memberValidations';
-import { omitMemberControlFields, resolveConsentForCreate } from '../utils/memberIdentity';
+import { collapseMemberName, omitMemberControlFields, resolveConsentForCreate } from '../utils/memberIdentity';
 import { normalizeMemberDates } from '../utils/dateNormalizer';
 import { checkMemberLimit } from '../utils/planLimits';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
@@ -192,6 +192,9 @@ export const createMemberViaPublicLink = async (
       ...req.body,
       congregation_id: congregationId,
     };
+    if (payload.name != null) {
+      payload.name = collapseMemberName(payload.name as string);
+    }
 
     const { error: validationError } = validateMember(payload, { mode: 'create' });
     if (validationError) {

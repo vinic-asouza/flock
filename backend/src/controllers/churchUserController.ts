@@ -403,7 +403,7 @@ export const updateChurchUser = async (req: AuthRequest, res: Response) => {
 
     const { data: current } = await supabase
       .from('church_users')
-      .select('id, church_id, user_id, role, access_all_congregations')
+      .select('id, church_id, user_id, role, status, access_all_congregations')
       .eq('id', id)
       .eq('church_id', churchId)
       .single();
@@ -421,6 +421,9 @@ export const updateChurchUser = async (req: AuthRequest, res: Response) => {
         details: 'O dono da igreja não pode ser alterado por esta rota'
       });
     }
+
+    const { data: authUserData } = await supabase.auth.admin.getUserById(current.user_id);
+    const userEmail = authUserData?.user?.email || null;
 
     const updates: {
       role?: ChurchUserRole;
@@ -545,13 +548,16 @@ export const updateChurchUser = async (req: AuthRequest, res: Response) => {
       action: 'update',
       changesBefore: {
         role: current.role,
+        status: current.status || 'active',
         access_all_congregations: current.access_all_congregations,
+        email: userEmail,
       },
       changesAfter: {
         role: updated.role,
         status: updated.status,
         access_all_congregations: accessAll,
         congregationIds: responseData.congregationIds,
+        email: userEmail,
       },
     });
 
@@ -612,6 +618,9 @@ export const deleteChurchUser = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const { data: authUserData } = await supabase.auth.admin.getUserById(current.user_id);
+    const userEmail = authUserData?.user?.email || null;
+
     await logAudit(req, {
       entity: 'church_user',
       entityId: id,
@@ -620,6 +629,7 @@ export const deleteChurchUser = async (req: AuthRequest, res: Response) => {
         user_id: current.user_id,
         role: current.role,
         status: current.status,
+        email: userEmail,
       },
     });
 
