@@ -14,6 +14,7 @@ import {
   resolveConsentForCreate,
   resolveConsentForUpdate,
 } from '../utils/memberIdentity';
+import { applySpouseFieldsByMaritalStatus } from '../utils/spouseFieldsByMaritalStatus';
 import { calculateAge } from '../utils/ageCalculator';
 import {
   applyScopedCongregationFilter,
@@ -652,7 +653,8 @@ export const createMember = async (req: AuthRequest, res: Response) => {
     const groupIds = Array.isArray(groups) ? groups : [];
 
     // Normalizar datas antes de criar o membro (evita problemas de timezone)
-    const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    let normalizedData = normalizeMemberDates(dataWithoutGroups);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
     if (normalizedData.name != null) {
       normalizedData.name = collapseMemberName(normalizedData.name as string);
     }
@@ -912,7 +914,8 @@ export const updateMember = async (req: AuthRequest, res: Response) => {
     const newGroupIds = Array.isArray(groups) ? groups : [];
 
     // Normalizar datas antes de atualizar o membro (evita problemas de timezone)
-    const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    let normalizedData = normalizeMemberDates(dataWithoutGroups);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
     if (normalizedData.name != null) {
       normalizedData.name = collapseMemberName(normalizedData.name as string);
     }

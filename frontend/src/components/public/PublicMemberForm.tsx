@@ -16,6 +16,7 @@ import { calculateAge, formatDateToISO } from '@/utils';
 import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from '@/components/members/memberFormSchema';
 import { Alert } from '@/components/ui/Alert';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { applySpouseFieldsByMaritalStatus } from '@/utils/spouseFieldsByMaritalStatus';
 
 interface Child {
   name: string;
@@ -277,7 +278,7 @@ export function PublicMemberForm({
     let baptismDateISO: string | undefined;
     if (data.admission === 'Batismo' || data.admission === 'Batismo Infantil') baptismDateISO = admissionDateISO;
 
-    const payload = {
+    const payload = applySpouseFieldsByMaritalStatus({
       ...data,
       name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
@@ -291,7 +292,7 @@ export function PublicMemberForm({
       groups: selectedGroups,
       minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
-    };
+    });
 
     await onSubmit(payload);
 

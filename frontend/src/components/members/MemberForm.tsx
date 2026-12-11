@@ -20,6 +20,7 @@ import {
   USER_FIELD_SET_VALUE_OPTIONS,
   createMemberCloseNeedsConfirm,
 } from '@/utils/memberFormSetValueOptions';
+import { applySpouseFieldsByMaritalStatus } from '@/utils/spouseFieldsByMaritalStatus';
 import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from './memberFormSchema';
 
 interface Child {
@@ -619,7 +620,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
     let baptismDateISO: string | undefined;
     if (data.admission === 'Batismo' || data.admission === 'Batismo Infantil') baptismDateISO = admissionDateISO;
 
-    const payload = {
+    const payload = applySpouseFieldsByMaritalStatus({
       ...data,
       name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
@@ -634,7 +635,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
       minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
       acknowledgeDuplicates: acknowledgeRef.current,
-    };
+    });
 
     try {
       await onSubmit(payload);
