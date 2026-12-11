@@ -32,6 +32,11 @@ import {
   resolveScheduledCancellation,
   subscriptionRenewalEventId,
 } from '../utils/billingPresentation';
+import {
+  getInvoiceSubscriptionId,
+  getSubscriptionPeriodEnd,
+  getSubscriptionPeriodStart,
+} from '../utils/stripeApiCompat';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // DB05: helper para registrar transições de assinatura no histórico de billing
@@ -135,14 +140,14 @@ export async function recordScheduledCancellation(input: {
   oldStatus?: string | null;
   source?: 'webhook' | 'api';
 }): Promise<void> {
-  const itemPeriodEnd = input.subscription.items?.data?.[0]?.current_period_end;
+  const itemPeriodEnd = getSubscriptionPeriodEnd(input.subscription);
   const resolved = resolveScheduledCancellation({
     subscriptionId: input.subscription.id,
     status: input.subscription.status,
     cancelAtPeriodEnd: input.subscription.cancel_at_period_end,
     cancelAt: input.subscription.cancel_at,
     canceledAt: input.subscription.canceled_at,
-    itemPeriodEnd: typeof itemPeriodEnd === 'number' ? itemPeriodEnd : null,
+    itemPeriodEnd,
   });
 
   if (!resolved) return;
@@ -435,14 +440,14 @@ export async function recordSubscriptionRenewal(input: {
     return;
   }
 
-  const itemPeriodEnd = input.subscription.items?.data?.[0]?.current_period_end;
+  const itemPeriodEnd = getSubscriptionPeriodEnd(input.subscription);
   const stillScheduled = resolveScheduledCancellation({
     subscriptionId: input.subscription.id,
     status: input.subscription.status,
     cancelAtPeriodEnd: input.subscription.cancel_at_period_end,
     cancelAt: input.subscription.cancel_at,
     canceledAt: input.subscription.canceled_at,
-    itemPeriodEnd: typeof itemPeriodEnd === 'number' ? itemPeriodEnd : null,
+    itemPeriodEnd,
   });
   if (stillScheduled) return;
   if (input.subscription.status !== 'active' && input.subscription.status !== 'trialing') return;
@@ -722,7 +727,9 @@ export function getSubscriptionEndDate(subscription: Stripe.Subscription | Recor
   const sub = subscription as Record<string, unknown>;
   const cancelAt = sub.cancel_at as number | null;
   const canceledAt = sub.canceled_at as number | null;
-  const currentPeriodEnd = sub.current_period_end as number | null;
+  const currentPeriodEnd = getSubscriptionPeriodEnd(
+    subscription as Stripe.Subscription
+  );
 
   if (cancelAt) return new Date(cancelAt * 1000);
   if (canceledAt) return new Date(canceledAt * 1000);
@@ -832,8 +839,7 @@ async function sendPaymentSuccessEmail(
   if (!userEmail) return;
 
   const planConfig = getPlanConfig(planType);
-  const currentPeriodEnd = (subscription as Stripe.Subscription & { current_period_end?: number })
-    .current_period_end;
+  const currentPeriodEnd = getSubscriptionPeriodEnd(subscription);
 
   fireAndForgetEmail(
     sendEmail({
@@ -871,20 +877,19 @@ export async function handleCheckoutCompleted(
   const priceId = subscription.items.data[0].price.id;
   const planType = planTypeFromPriceId(priceId, plan);
 
-  const sub = subscription as Stripe.Subscription & {
-    current_period_start?: number;
-    cancel_at?: number | null;
-  };
+  const periodStart = getSubscriptionPeriodStart(subscription);
+  const cancelAt = (subscription as Stripe.Subscription & { cancel_at?: number | null })
+    .cancel_at;
   const churchUpdate = {
     stripe_customer_id: customerId,
     stripe_subscription_id: subscriptionId,
     subscription_status: subscription.status,
     plan_type: planType,
-    subscription_start_date: sub.current_period_start
-      ? new Date(sub.current_period_start * 1000).toISOString()
+    subscription_start_date: periodStart
+      ? new Date(periodStart * 1000).toISOString()
       : null,
-    subscription_end_date: sub.cancel_at
-      ? new Date(sub.cancel_at * 1000).toISOString()
+    subscription_end_date: cancelAt
+      ? new Date(cancelAt * 1000).toISOString()
       : null,
     last_stripe_event_created: eventCreated,
   };
@@ -1025,8 +1030,7 @@ export async function handleSubscriptionUpdated(
   const subscriptionId = subscription.id;
   const priceId = subscription.items.data[0].price.id;
   const planType = planTypeFromPriceId(priceId);
-  const currentPeriodStart = (subscription as Stripe.Subscription & { current_period_start?: number })
-    .current_period_start;
+  const currentPeriodStart = getSubscriptionPeriodStart(subscription);
   const endDate = getSubscriptionEndDate(subscription);
   const finalPlanType = shouldSetToFreePlan(subscription.status, endDate) ? '100' : planType;
 
@@ -1143,8 +1147,7 @@ export async function handleSubscriptionUpdated(
     const userEmail = await getUserEmailFromChurch(church.id);
     if (userEmail) {
       const planConfig = getPlanConfig(planType);
-      const currentPeriodEnd = (subscription as Stripe.Subscription & { current_period_end?: number })
-        .current_period_end;
+      const currentPeriodEnd = getSubscriptionPeriodEnd(subscription);
       fireAndForgetEmail(
         sendEmail({
           to: userEmail,
@@ -1311,9 +1314,7 @@ export async function handlePaymentSucceeded(
 ): Promise<void> {
   const customerId =
     typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-  const inv = invoice as Stripe.Invoice & { subscription?: string | { id: string } | null };
-  const subscriptionId =
-    typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id;
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
 
   if (!customerId || !subscriptionId) {
     warn('invoice.payment_succeeded ignorado: customer ou subscription ausente', {
@@ -1334,10 +1335,8 @@ export async function handlePaymentSucceeded(
 
   // SL06: atualizar plan_type, datas de período e status na renovação
   // evita drift silencioso entre Stripe e banco caso o plano tenha mudado via portal
-  const currentPeriodStart = (subscription as Stripe.Subscription & { current_period_start?: number })
-    .current_period_start;
-  const currentPeriodEnd = (subscription as Stripe.Subscription & { current_period_end?: number })
-    .current_period_end;
+  const currentPeriodStart = getSubscriptionPeriodStart(subscription);
+  const currentPeriodEnd = getSubscriptionPeriodEnd(subscription);
   const endDate = getSubscriptionEndDate(subscription);
   const finalPlanType = shouldSetToFreePlan(subscription.status, endDate) ? '100' : planType;
 
@@ -1411,9 +1410,7 @@ export async function handlePaymentFailed(
 ): Promise<void> {
   const customerId =
     typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
-  const inv = invoice as Stripe.Invoice & { subscription?: string | { id: string } | null };
-  const subscriptionId =
-    typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id;
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
 
   if (!customerId || !subscriptionId) {
     warn('invoice.payment_failed ignorado: customer ou subscription ausente', {
