@@ -6,6 +6,7 @@ import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
+import { formatDateForFilename } from '@/utils';
 import toast from 'react-hot-toast';
 
 interface MembersModalProps {
@@ -147,7 +148,7 @@ export function MembersModal({
       const link = document.createElement('a');
       link.href = url;
       const tabLabel = tabs.find(t => t.value === activeTab)?.label || activeTab;
-      link.download = `membros-${tabLabel.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `membros-${tabLabel.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

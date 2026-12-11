@@ -15,6 +15,7 @@ import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { useViewMode } from '@/hooks/useViewMode';
 import { apiService } from '@/services/api';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 const CREATE_DISABLED_TOOLTIP =
@@ -110,7 +111,7 @@ function CongregationsPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `congregacoes-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `congregacoes-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

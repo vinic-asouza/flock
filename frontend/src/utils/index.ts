@@ -115,6 +115,61 @@ export function toDateTimeLocalValue(
 }
 
 /**
+ * YYYY-MM-DD no fuso do produto — para nomes de arquivo PDF/CSV.
+ * Evita deslocar a data civil para o dia UTC (ex.: 04/12 21h BRT → 05/12 UTC).
+ */
+export function formatDateForFilename(
+  date: Date | string = new Date(),
+  timeZone: string = APP_TIMEZONE
+): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return '';
+  const p = getTimeZoneParts(d, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/**
+ * Percentual com vírgula decimal (pt-BR), ex.: 52,1%.
+ * `fractionDigits` padrão 1; use 0 para inteiros (ex.: cartão de ativos).
+ */
+export function formatPercentPtBr(
+  value: number,
+  fractionDigits: number = 1
+): string {
+  if (!Number.isFinite(value)) return '0%';
+  return `${value.toLocaleString('pt-BR', {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  })}%`;
+}
+
+/**
+ * Valida data de filtro HTML (`YYYY-MM-DD`) com ano de exatamente 4 dígitos
+ * e faixa razoável (1900 … ano atual + 1). Vazio é válido.
+ */
+export function isValidFilterDateYear(
+  value: string,
+  options?: { minYear?: number; maxYear?: number }
+): boolean {
+  if (!value) return true;
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const minYear = options?.minYear ?? 1900;
+  const maxYear = options?.maxYear ?? new Date().getFullYear() + 1;
+  if (year < minYear || year > maxYear) return false;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const probe = new Date(year, month - 1, day);
+  return (
+    probe.getFullYear() === year &&
+    probe.getMonth() === month - 1 &&
+    probe.getDate() === day
+  );
+}
+
+/**
  * Interpreta YYYY-MM-DDTHH:mm como relógio de parede em America/Sao_Paulo → ISO UTC.
  */
 export function dateTimeLocalToISO(
