@@ -18,6 +18,8 @@ import {
   resolveScopedCongregationFilter,
 } from '../utils/congregationScope';
 import { omitEcclesiasticalFromMemberPayload } from '../utils/omitEcclesiasticalFromMemberPayload';
+import { prepareConvertMemberInsertPayload } from '../utils/convertIntegrationMemberPayload';
+import { findMemberDuplicateWarnings } from '../utils/memberValidations';
 import { debug, error as logError } from '../utils/logger';
 
 const DEFAULT_PAGE = 1;
@@ -740,10 +742,28 @@ export const convertIntegrationMember = async (req: AuthRequest, res: Response) 
       return res.status(memberCongregationAccess.status).json(memberCongregationAccess.body);
     }
 
+    const { acknowledgeDuplicates, insertPayload } = prepareConvertMemberInsertPayload(
+      normalizedMemberPayload as Record<string, unknown>,
+      churchId
+    );
+
+    const duplicateWarnings = await findMemberDuplicateWarnings(churchId, {
+      name: insertPayload.name as string,
+      birth: insertPayload.birth,
+      email: insertPayload.email as string | undefined,
+    });
+    if (duplicateWarnings.length > 0 && !acknowledgeDuplicates) {
+      return res.status(409).json({
+        error: 'Possível duplicidade',
+        code: 'DUPLICATE_CONFIRMATION_REQUIRED',
+        warnings: duplicateWarnings,
+      });
+    }
+
     // ✅ TRANSAÇÃO: Criar membro primeiro
     const { data: member, error: memberError } = await supabase
       .from('members')
-      .insert([normalizedMemberPayload])
+      .insert([insertPayload])
       .select('*')
       .single();
 
