@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { resolveAuditPersonLabel } from '@/utils/auditPersonLabel';
 import { formatDate, formatDateTime, formatPhone } from '@/utils';
 import toast from 'react-hot-toast';
 import {
@@ -197,6 +198,8 @@ export default function AuditLogs() {
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   /** id → nome amigável (DEV-235 item 7: histórico de congregação do membro) */
   const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
+  /** id → nome (responsável/mentor no histórico de integração/ministério) */
+  const [memberNamesById, setMemberNamesById] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -216,7 +219,24 @@ export default function AuditLogs() {
         // Histórico continua funcional; nomes ficam como UUID se a lista falhar
       }
     };
+    const loadMemberNames = async () => {
+      try {
+        const response = await apiService.listMembers({ limit: 1000 });
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const member of response.data || []) {
+          const label = formatMemberName(member.name);
+          if (member.id && label) {
+            map[member.id] = label;
+          }
+        }
+        setMemberNamesById(map);
+      } catch {
+        // Histórico continua; fallback amigável sem UUID
+      }
+    };
     void loadCongregationNames();
+    void loadMemberNames();
     return () => {
       cancelled = true;
     };
@@ -424,6 +444,9 @@ export default function AuditLogs() {
       typeof value === 'string'
     ) {
       return congregationNamesById[value] || value;
+    }
+    if ((field === 'responsible_id' || field === 'mentor_id') && typeof value === 'string') {
+      return resolveAuditPersonLabel(value, memberNamesById);
     }
     if (field === 'situation') {
       const labels: Record<string, string> = {

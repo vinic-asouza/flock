@@ -10,10 +10,10 @@ import { apiService } from '@/services/api';
 import type { Congregation } from '@/types/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
-import { MEMBER_EXPORT_FIELD_OPTIONS } from '@/components/members/memberExportFields';
+import { MEMBER_CSV_EXPORT_FIELD_OPTIONS } from '@/components/members/memberExportFields';
 
 const IMPORT_FIELD_LABELS: Record<string, string> = {
-  ...Object.fromEntries(MEMBER_EXPORT_FIELD_OPTIONS.map((field) => [field.id, field.label])),
+  ...Object.fromEntries(MEMBER_CSV_EXPORT_FIELD_OPTIONS.map((field) => [field.id, field.label])),
   baptism_date: 'Data de Batismo',
   document: 'Documento',
   nationality: 'Nacionalidade',

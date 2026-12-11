@@ -128,7 +128,9 @@ export function IntegrationDetailView({
     ? admissionLabels[member.expected_admission_type] || member.expected_admission_type
     : null;
   const showHardDelete = canHardDelete && !integrated && Boolean(onHardDelete);
-  const showActions = inProgress || integrated || showHardDelete;
+  // Remover da lista chama DELETE (admin/owner); editor não vê ação que falharia com 403
+  const showRemoveFromList = integrated && canHardDelete && Boolean(onRemove);
+  const showActions = inProgress || showRemoveFromList || showHardDelete;
 
   return (
     <EntityDetailLayout
@@ -185,7 +187,7 @@ export function IntegrationDetailView({
                     </Button>
                   </>
                 ) : null}
-                {integrated ? (
+                {showRemoveFromList ? (
                   <Button
                     variant="danger"
                     onClick={onRemove}

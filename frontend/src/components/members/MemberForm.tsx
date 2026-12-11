@@ -15,6 +15,11 @@ import { Group } from '@/types';
 import { fetchCEPData, validateDateFormat } from '@/utils/validations';
 import { calculateAge, formatDateToISO, formatPhone, maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
+import {
+  DEFAULT_CONGREGATION_SET_VALUE_OPTIONS,
+  USER_FIELD_SET_VALUE_OPTIONS,
+  createMemberCloseNeedsConfirm,
+} from '@/utils/memberFormSetValueOptions';
 import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from './memberFormSchema';
 
 interface Child {
@@ -296,14 +301,10 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
     mode === 'create' && !filtersLoading ? getPrimaryCongregationId(congregations) : '';
 
   // O campo pode aparecer preenchido antes do valor entrar no formulário.
-  // Grava o id da principal e valida, para o submit usar o mesmo id exibido.
+  // Grava o id da principal e valida, sem sujar o form (X fecha direto se só houver default).
   useEffect(() => {
     if (!defaultCongregationId || getValues('congregation_id')) return;
-    setValue('congregation_id', defaultCongregationId, {
-      shouldValidate: true,
-      shouldDirty: true,
-      shouldTouch: true,
-    });
+    setValue('congregation_id', defaultCongregationId, DEFAULT_CONGREGATION_SET_VALUE_OPTIONS);
   }, [defaultCongregationId, getValues, setValue]);
 
   // Preencher formulário ao editar
@@ -490,7 +491,13 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
   })();
 
   useEffect(() => {
-    onDirtyChange?.(isDirty || children.length > 0 || selectedGroups.length > 0);
+    onDirtyChange?.(
+      createMemberCloseNeedsConfirm({
+        formDirty: isDirty,
+        childrenCount: children.length,
+        selectedGroupsCount: selectedGroups.length,
+      })
+    );
   }, [isDirty, children.length, selectedGroups.length, onDirtyChange]);
 
   const applyPhoneFromRaw = (raw: string, field: 'phone' | 'whatsapp') => {
@@ -692,7 +699,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
             label="Gênero *"
             value={watch('gender') || ''}
             onChange={(value) =>
-              setValue('gender', value as MemberFormData['gender'], { shouldValidate: true })
+              setValue('gender', value as MemberFormData['gender'], USER_FIELD_SET_VALUE_OPTIONS)
             }
             options={[
               { value: '', label: 'Selecione o gênero' },
@@ -708,7 +715,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <Select
             label="Profissão"
             value={selectedOccupation || ''}
-            onChange={(value) => setValue('occupation', value)}
+            onChange={(value) => setValue('occupation', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: 'Selecione a profissão' },
               ...professions.map(p => ({ value: p.name, label: p.name })),
@@ -732,7 +739,13 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <Select
             label="Estado Civil *"
             value={watch('marital_status') || ''}
-            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'], { shouldValidate: true })}
+            onChange={(value) =>
+              setValue(
+                'marital_status',
+                value as MemberFormData['marital_status'],
+                USER_FIELD_SET_VALUE_OPTIONS
+              )
+            }
             options={[
               { value: '', label: 'Selecione o estado civil' },
               { value: 'Solteiro', label: 'Solteiro(a)' },
@@ -981,7 +994,9 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
               className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
               disabled={isLoading}
               checked={Boolean(watch('communication_consent'))}
-              onChange={(event) => setValue('communication_consent', event.target.checked)}
+              onChange={(event) =>
+                setValue('communication_consent', event.target.checked, USER_FIELD_SET_VALUE_OPTIONS)
+              }
             />
             <span className="text-sm text-foreground">A igreja obteve consentimento para entrar em contato com esta pessoa.</span>
           </label>
@@ -1004,7 +1019,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <Select
             label="Estado *"
             value={watch('state') || ''}
-            onChange={(value) => setValue('state', value)}
+            onChange={(value) => setValue('state', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: 'Selecione o estado' },
               ...states.map(s => ({ value: s.sigla, label: s.nome })),
@@ -1016,7 +1031,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <Select
             label="Cidade *"
             value={watch('city') || ''}
-            onChange={(value) => setValue('city', value)}
+            onChange={(value) => setValue('city', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: !watch('state') ? 'Selecione o estado primeiro' : loadingCities ? 'Carregando...' : 'Selecione a cidade' },
               ...cities.map(c => ({ value: c.nome, label: c.nome })),
@@ -1080,7 +1095,10 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
               className="rounded border-primary/15 text-primary focus:ring-accent-500/25"
               disabled={isLoading}
               checked={isInfantMember}
-              onChange={(e) => { setIsInfantMember(e.target.checked); setValue('admission', ''); }}
+              onChange={(e) => {
+                setIsInfantMember(e.target.checked);
+                setValue('admission', '', USER_FIELD_SET_VALUE_OPTIONS);
+              }}
             />
             <label htmlFor="isInfantMember" className="text-sm font-medium text-brand-700">
               Membro Infantil (Criança / Sem Profissão de Fé)
@@ -1090,7 +1108,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <Select
             label="Tipo de Recebimento *"
             value={watch('admission') || ''}
-            onChange={(value) => setValue('admission', value)}
+            onChange={(value) => setValue('admission', value, USER_FIELD_SET_VALUE_OPTIONS)}
             className="w-full min-w-0"
             options={isInfantMember ? [
               { value: '', label: 'Selecione o tipo de recebimento' },
@@ -1129,8 +1147,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
             value={watch('congregation_id') || defaultCongregationId}
             onChange={(value) => {
               setValue('congregation_id', value, {
-                shouldValidate: true,
-                shouldDirty: true,
+                ...USER_FIELD_SET_VALUE_OPTIONS,
                 shouldTouch: true,
               });
               // Ministérios são por congregação (BR-GRP-008); troca invalida a seleção

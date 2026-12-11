@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import {
   MEMBER_EXPORT_CATEGORIES,
-  MEMBER_EXPORT_FIELD_OPTIONS,
+  MEMBER_CSV_EXPORT_FIELD_OPTIONS,
   type MemberExportFieldCategory,
 } from './memberExportFields';
 import toast from 'react-hot-toast';
@@ -17,7 +17,7 @@ interface ExportMembersCSVModalProps {
   onExport: (selectedFields: string[], delimiter: string, includeHeaders: boolean) => Promise<void>;
 }
 
-const FIELD_OPTIONS = MEMBER_EXPORT_FIELD_OPTIONS;
+const FIELD_OPTIONS = MEMBER_CSV_EXPORT_FIELD_OPTIONS;
 const CATEGORIES = MEMBER_EXPORT_CATEGORIES;
 
 export function ExportMembersCSVModal({ isOpen, onClose, onExport }: ExportMembersCSVModalProps) {
