@@ -110,16 +110,15 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
   ]);
 
   drawSectionTitle(ctx, 'Informações de Recebimento');
-  drawCheckboxGroup(ctx, 'Membro infantil (criança / sem profissão de fé)', ['Sim', 'Não'], 2);
   drawCheckboxGroup(
     ctx,
     'Tipo de recebimento',
     [
       'Batismo',
+      'Batismo infantil',
       'Transferência',
       'Reconciliação',
       'Profissão de fé',
-      'Batismo infantil',
       'Apresentação (sem batismo)',
       'Outro',
     ],
