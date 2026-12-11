@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -8,6 +8,10 @@ import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import { resolveAuditPersonLabel } from '@/utils/auditPersonLabel';
+import {
+  collectAuditPersonIds,
+  fetchMemberNamesByIds,
+} from '@/utils/auditMemberNameLookup';
 import { formatDate, formatDateTime, formatPhone } from '@/utils';
 import toast from 'react-hot-toast';
 import {
@@ -200,6 +204,8 @@ export default function AuditLogs() {
   const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
   /** id → nome (responsável/mentor no histórico de integração/ministério) */
   const [memberNamesById, setMemberNamesById] = useState<Record<string, string>>({});
+  const memberNamesByIdRef = useRef(memberNamesById);
+  memberNamesByIdRef.current = memberNamesById;
 
   useEffect(() => {
     let cancelled = false;
@@ -219,28 +225,29 @@ export default function AuditLogs() {
         // Histórico continua funcional; nomes ficam como UUID se a lista falhar
       }
     };
-    const loadMemberNames = async () => {
-      try {
-        const response = await apiService.listMembers({ limit: 1000 });
-        if (cancelled) return;
-        const map: Record<string, string> = {};
-        for (const member of response.data || []) {
-          const label = formatMemberName(member.name);
-          if (member.id && label) {
-            map[member.id] = label;
-          }
-        }
-        setMemberNamesById(map);
-      } catch {
-        // Histórico continua; fallback amigável sem UUID
-      }
-    };
     void loadCongregationNames();
-    void loadMemberNames();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const resolvePersonNamesForLogs = async (nextLogs: AuditLog[]) => {
+    const ids = collectAuditPersonIds(nextLogs);
+    const missing = ids.filter((id) => !memberNamesByIdRef.current[id]);
+    if (missing.length === 0) return;
+
+    // Só os IDs do histórico — getMember por id (listMembers limita a 100)
+    const resolved = await fetchMemberNamesByIds(missing, async (id) => {
+      try {
+        return await apiService.getMember(id);
+      } catch {
+        return null;
+      }
+    });
+    if (Object.keys(resolved).length === 0) return;
+
+    setMemberNamesById((prev) => ({ ...prev, ...resolved }));
+  };
 
   const fetchLogs = async (page = 1) => {
     try {
@@ -261,13 +268,15 @@ export default function AuditLogs() {
           : undefined,
       });
 
-      setLogs(response.data as unknown as AuditLog[]);
+      const nextLogs = response.data as unknown as AuditLog[];
+      setLogs(nextLogs);
       setPagination({
         page: response.pagination.page,
         limit: response.pagination.limit,
         total: response.pagination.total,
         totalPages: response.pagination.totalPages,
       });
+      void resolvePersonNamesForLogs(nextLogs);
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
       toast.error(errorMessage);

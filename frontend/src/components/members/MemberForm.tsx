@@ -526,7 +526,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
     const formatted = formatCEP(e.target.value);
     setCepDisplay(formatted);
     const clean = e.target.value.replace(/\D/g, '');
-    setValue('cep', clean);
+    setValue('cep', clean, USER_FIELD_SET_VALUE_OPTIONS);
     if (clean.length === 8) {
       clearErrors('cep');
       void trigger('cep');
@@ -534,11 +534,11 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
       try {
         const data = await fetchCEPData(clean);
         if (data) {
-          if (data.logradouro) setValue('address', data.logradouro);
-          if (data.bairro) setValue('neighborhood', data.bairro);
-          if (data.localidade) setValue('city', data.localidade);
+          if (data.logradouro) setValue('address', data.logradouro, USER_FIELD_SET_VALUE_OPTIONS);
+          if (data.bairro) setValue('neighborhood', data.bairro, USER_FIELD_SET_VALUE_OPTIONS);
+          if (data.localidade) setValue('city', data.localidade, USER_FIELD_SET_VALUE_OPTIONS);
           if (data.uf) {
-            setValue('state', data.uf);
+            setValue('state', data.uf, USER_FIELD_SET_VALUE_OPTIONS);
             const state = states.find(s => s.sigla === data.uf);
             if (state) fetchCities(state.id.toString());
           }
@@ -784,7 +784,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
               <RadioSimNao
                 label="Cônjuge é membro da igreja?"
                 value={watch('spouse_is_member')}
-                onChange={(v) => setValue('spouse_is_member', v)}
+                onChange={(v) => setValue('spouse_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
                 disabled={isLoading}
               />
             </>
@@ -810,7 +810,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <RadioSimNaoFalecido
             label="É membro da igreja?"
             value={watch('father_is_member')}
-            onChange={(v) => setValue('father_is_member', v)}
+            onChange={(v) => setValue('father_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
             disabled={isLoading}
           />
 
@@ -824,7 +824,7 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
           <RadioSimNaoFalecido
             label="É membro da igreja?"
             value={watch('mother_is_member')}
-            onChange={(v) => setValue('mother_is_member', v)}
+            onChange={(v) => setValue('mother_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
             disabled={isLoading}
           />
         </div>
