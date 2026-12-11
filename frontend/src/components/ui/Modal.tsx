@@ -82,7 +82,7 @@ export function Modal({
     };
   }, [isOpen, onClose, closeOnEscape]);
 
-  // Focus trap
+  // Focus trap — preferir primeiro campo de formulário (não o botão fechar)
   useEffect(() => {
     if (isOpen && modalRef.current) {
       const focusableElements = modalRef.current.querySelectorAll(
@@ -90,6 +90,10 @@ export function Modal({
       );
       const firstElement = focusableElements[0] as HTMLElement;
       const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+      const firstField = modalRef.current.querySelector(
+        'input, select, textarea'
+      ) as HTMLElement | null;
+      const initialFocus = firstField ?? firstElement;
 
       const handleTabKey = (event: KeyboardEvent) => {
         if (event.key === 'Tab') {
@@ -108,7 +112,7 @@ export function Modal({
       };
 
       document.addEventListener('keydown', handleTabKey);
-      firstElement?.focus();
+      initialFocus?.focus();
 
       return () => {
         document.removeEventListener('keydown', handleTabKey);

@@ -150,6 +150,8 @@ export interface ChurchUserListItem {
   updated_at?: string;
   accessAllCongregations?: boolean;
   congregationIds?: string[];
+  /** Owner via churches.user_id sem linha em church_users */
+  isLegacyOwner?: boolean;
 }
 
 export interface AuthContextType {
@@ -163,7 +165,7 @@ export interface AuthContextType {
   accessAllCongregations: boolean;
   /** IDs permitidos quando accessAllCongregations=false */
   congregationIds: string[];
-  /** Pode criar novas congregações (admin/owner ou editor com acesso total) */
+  /** Pode criar novas congregações (apenas admin/owner) */
   canCreateCongregations: boolean;
   isLoading: boolean;
   isOperationLoading: boolean;
@@ -181,6 +183,8 @@ export interface AuthContextType {
   refreshChurch: () => Promise<void>;
   /** Atualiza o plano na tela antes da releitura da igreja. */
   applyPlanType: (planType: string) => void;
+  /** Atualiza o email na sessão local (ex.: após changeEmail). */
+  updateSessionEmail: (email: string) => void;
   memberships: ChurchMembership[];
   activeChurchId: string | null;
   churchSelectionRequired: boolean;
@@ -246,6 +250,16 @@ export interface ValidationResult {
     gender?: string;
     [key: string]: unknown;
   }>;
+  warnings?: Array<{
+    row: number;
+    messages: string[];
+  }>;
+  /** Presente em 200 quando a igreja está cheia e não há linhas válidas */
+  limitExceeded?: boolean;
+  limitMessage?: string;
+  currentCount?: number;
+  limit?: number;
+  remaining?: number;
 }
 
 export interface ImportResult {

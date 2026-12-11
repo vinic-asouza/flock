@@ -2,10 +2,10 @@ import type { TutorialGuide } from '../types';
 
 const cadastrarIntegranteSteps = [
   'Clique em Integração na barra lateral.',
-  'Clique em Adicionar integrante.',
+  'Clique em Novo integrante.',
   'Preencha nome, data de nascimento e contatos básicos.',
-  'Indique a congregação esperada e, se souber, o mentor.',
-  'Clique em Salvar.',
+  'Indique a Congregação prevista e, se souber, o Responsável / Discipulador.',
+  'Clique em Cadastrar integrante.',
 ];
 
 export const integracaoGuides: TutorialGuide[] = [
@@ -30,9 +30,9 @@ export const integracaoGuides: TutorialGuide[] = [
     tags: ['converter', 'membro', 'integração'],
     steps: [
       'Em Integração, abra o integrante desejado.',
-      'Clique em Converter para membro.',
+      'Clique em Integrar (o modal se intitula Integrar para membresia).',
       'Revise/complemente os dados no formulário de membro.',
-      'Clique em Salvar.',
+      'Clique em Criar Membro.',
       'O integrante passa ao status integrado; o membro aparece em Membros.',
     ],
     details: [
@@ -50,7 +50,7 @@ export const integracaoGuides: TutorialGuide[] = [
     tags: ['filtro', 'integração'],
     steps: [
       'Use a busca por nome.',
-      'Filtre por status, congregação esperada ou mentor.',
+      'No corpo da tela, filtre por Status; use Visualizando no topo para restringir por congregação.',
       'Chips de filtros ativos permitem limpar rapidamente.',
     ],
     related: ['integracao-cadastrar', 'integracao-descartar'],

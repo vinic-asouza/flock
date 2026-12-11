@@ -47,4 +47,31 @@ describe('groupValidator (ministries)', () => {
     });
     expect(error).toBeDefined();
   });
+
+  it('rejects blank / whitespace-only name on create', () => {
+    const { error } = createGroupSchema.validate({
+      name: '   ',
+      congregation_id: VALID_UUID,
+    });
+    expect(error).toBeDefined();
+  });
+
+  it('collapses spaces in name on create', () => {
+    const { error, value } = createGroupSchema.validate({
+      name: '  E2E   Louvor  ',
+      congregation_id: VALID_UUID,
+    });
+    expect(error).toBeUndefined();
+    expect(value.name).toBe('E2E Louvor');
+  });
+
+  it('accepts export filters with sort', () => {
+    const { error } = exportGroupsListFiltersSchema.validate({
+      search: 'louvor',
+      status: 'all',
+      sort_by: 'name',
+      sort_order: 'asc',
+    });
+    expect(error).toBeUndefined();
+  });
 });

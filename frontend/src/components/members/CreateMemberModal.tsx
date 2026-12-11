@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { MemberForm } from './MemberForm';
 import apiService from '@/services/api';
@@ -14,6 +15,7 @@ interface CreateMemberModalProps {
 export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
 
   const handleSubmit = async (data: { name: string; groups?: string[]; [key: string]: unknown }) => {
     setIsLoading(true);
@@ -23,9 +25,12 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
       // ✅ TRANSAÇÃO: Backend agora processa membro + grupos atomicamente
       // Enviar dados completos incluindo grupos
       const response = await apiService.createMember(data);
+      toast.success('Membro criado com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       
       // Passar os dados do membro criado (incluindo o ID retornado pela API)
       onSuccess(response);
+      setIsDirty(false);
       onClose();
       setIsLoading(false);
     } catch (err: unknown) {
@@ -41,17 +46,20 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
     }
   };
 
-  const handleClose = () => {
-    if (!isLoading) {
-      setError(null);
-      onClose();
+  const requestClose = () => {
+    if (isLoading) return;
+    if (isDirty && !window.confirm('Descartar o cadastro?')) {
+      return;
     }
+    setError(null);
+    setIsDirty(false);
+    onClose();
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
+      onClose={requestClose}
       title="Criar Novo Membro"
       size="xl"
       closeOnOverlayClick={!isLoading}
@@ -62,7 +70,8 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
           <MemberForm
             mode="create"
             onSubmit={handleSubmit}
-            onCancel={handleClose}
+            onCancel={requestClose}
+            onDirtyChange={setIsDirty}
             isLoading={isLoading}
             error={error}
           />
@@ -70,4 +79,4 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
       </div>
     </Modal>
   );
-} 
+}

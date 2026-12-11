@@ -42,8 +42,8 @@ export const MEMBER_FIELD_ORDER = [
   'cep',
 ] as const;
 
-/** Campos derivados/contexto: exportáveis, mas não reimportáveis como cadastro */
-export const CSV_IMPORT_SKIP_FIELD_IDS = ['age', 'active', 'congregation'] as const;
+/** Campos derivados/contexto: exportáveis em CSV, mas não reimportáveis como cadastro */
+export const CSV_IMPORT_SKIP_FIELD_IDS = ['active', 'congregation'] as const;
 
 export const INTEGRATION_FIELD_ORDER = [
   'name',
@@ -98,10 +98,9 @@ export const memberListFieldLabels: Record<string, string> = {
   cep: 'CEP',
 };
 
-/** Labels oficiais do CSV — cabeçalhos reimportáveis (DEV-49) */
+/** Labels oficiais do CSV — cabeçalhos reimportáveis (DEV-49). Sem idade (só PDF). */
 export const memberCsvFieldLabels: Record<string, string> = {
   name: 'Nome',
-  age: 'Idade',
   birth: 'Data de Nascimento',
   gender: 'Gênero',
   marital_status: 'Estado Civil',
@@ -208,7 +207,11 @@ export function resolveExportColumns(
   fields: string[],
   labels: Record<string, string>
 ): { ok: true; columns: PdfTableColumn[] } | { ok: false; message: string } {
-  const columns = columnsFromFields(fields, labels);
+  // Só exporta chaves com label conhecido (ex.: CSV sem idade; PDF mantém idade via memberListFieldLabels).
+  const knownFields = fields.filter(
+    (field) => Object.prototype.hasOwnProperty.call(labels, field) && !DEPRECATED_MEMBER_FIELDS.has(field)
+  );
+  const columns = columnsFromFields(knownFields, labels);
   if (columns.length === 0) {
     return {
       ok: false,

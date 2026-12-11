@@ -7,6 +7,7 @@ import { sendEmail } from '../services/emailService';
 import { getEmailChangeNotificationTemplate, getAccountDeletedTemplate, getPasswordChangedTemplate } from '../templates/emailTemplates';
 import { logError } from '../utils/logger';
 import { contactPhoneFromAuthUser } from '../utils/billingPresentation';
+import { resolveEmailGreetingName } from '../utils/emailGreeting';
 
 /**
  * Buscar dados da conta do usuário
@@ -139,7 +140,7 @@ export const changeEmail = async (req: AuthRequest, res: Response) => {
 
     // Enviar email de notificação para o email antigo (não bloquear o fluxo se der erro)
     try {
-      const userName = oldEmail.split('@')[0] || 'Usuário';
+      const userName = resolveEmailGreetingName(null, oldEmail);
       const changeDate = new Date().toLocaleString('pt-BR', {
         dateStyle: 'long',
         timeStyle: 'short',
@@ -236,7 +237,7 @@ export const changePassword = async (req: AuthRequest, res: Response) => {
 
     // Enviar email de confirmação (não bloquear o fluxo se der erro)
     try {
-      const userName = req.user.email?.split('@')[0] || 'Usuário';
+      const userName = resolveEmailGreetingName(null, req.user.email);
       const changeDate = new Date().toLocaleString('pt-BR', {
         dateStyle: 'long',
         timeStyle: 'short',
@@ -424,7 +425,7 @@ export const deleteAccount = async (req: AuthRequest, res: Response) => {
 
     // Salvar informações do usuário antes de excluir (para enviar email)
     const userEmail = req.user.email!;
-    const userName = userEmail.split('@')[0] || 'Usuário';
+    const userName = resolveEmailGreetingName(null, userEmail);
 
     // Excluir usuário do Supabase Auth (requer Service Role Key)
     if (!supabaseAdmin) {

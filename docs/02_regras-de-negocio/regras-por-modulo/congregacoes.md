@@ -92,7 +92,7 @@ Organizar unidades locais da igreja. Toda igreja possui exatamente uma congrega�
 - **Depende de:** —
 
 ### BR-CON-006: Escrita editor+
-- **Declaração:** Mutações editor+; leitura reader+. Leitura e mutação respeitam o **escopo de congregação** do usuário (`reader`/`editor` restritos só nas congregações permitidas). Criar congregação exige `editor+` **com** acesso a todas as congregações (ou admin/owner).
+- **Declaração:** Mutações editor+; leitura reader+. Leitura e mutação respeitam o **escopo de congregação** do usuário (`reader`/`editor` restritos só nas congregações permitidas). **Criar** congregação exige **admin/owner** (editor, mesmo com acesso a todas, não cria; a UI explica o bloqueio sem erro).
 - **Tipo:** Restrição
 - **Gatilho:** Rotas
 - **Comportamento esperado:** —

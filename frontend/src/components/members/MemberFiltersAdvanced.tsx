@@ -4,6 +4,8 @@ import { MemberFilters } from '@/app/(main)/members/page';
 import { useIbgeData } from '@/hooks/useIbgeData';
 import { useEffect, useState, useRef } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { isValidFilterDateYear } from '@/utils';
+import toast from 'react-hot-toast';
 
 interface MemberFiltersAdvancedProps {
   filters: MemberFilters;
@@ -83,10 +85,22 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
   // Debounce para Idade (até)
   useEffect(() => {
     const handler = setTimeout(() => {
+      const from = ageFromInput.trim();
+      const to = ageToInput.trim();
+      if (from && to) {
+        const fromNum = parseInt(from, 10);
+        const toNum = parseInt(to, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          onChangeRef.current({ ageFrom: to, ageTo: from });
+          setAgeFromInput(to);
+          setAgeToInput(from);
+          return;
+        }
+      }
       onChangeRef.current({ ageTo: ageToInput });
     }, 500);
     return () => clearTimeout(handler);
-  }, [ageToInput]);
+  }, [ageToInput, ageFromInput]);
 
   // Fechar dropdowns quando clicar fora
   useEffect(() => {
@@ -118,12 +132,7 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
 
   // Função para lidar com mudança de estado
   const handleStateChange = (newState: string) => {
-    if (newState === '') {
-      // Limpar cidade quando estado for limpo
-      onChange({ state: newState, city: '' });
-    } else {
-      onChange({ state: newState });
-    }
+    onChange({ state: newState, city: '' });
   };
 
   return (
@@ -455,18 +464,38 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
           <label className="block text-xs font-medium text-muted mb-1">Data de Nascimento (de)</label>
           <input
             type="date"
+            min="1900-01-01"
+            max={`${new Date().getFullYear() + 1}-12-31`}
             className="w-full px-3 py-2.5 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm focus:outline-none hover:border-primary/15 transition-colors"
             value={filters.birthDateFrom}
-            onChange={e => onChange({ birthDateFrom: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value && !isValidFilterDateYear(value)) {
+                toast.error('Ano inválido na data. Use um ano com 4 dígitos (ex.: 2024).');
+                onChange({ birthDateFrom: '' });
+                return;
+              }
+              onChange({ birthDateFrom: value });
+            }}
           />
         </div>
         <div className="flex-1">
           <label className="block text-xs font-medium text-muted mb-1">Data de Nascimento (até)</label>
           <input
             type="date"
+            min="1900-01-01"
+            max={`${new Date().getFullYear() + 1}-12-31`}
             className="w-full px-3 py-2.5 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm focus:outline-none hover:border-primary/15 transition-colors"
             value={filters.birthDateTo}
-            onChange={e => onChange({ birthDateTo: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value && !isValidFilterDateYear(value)) {
+                toast.error('Ano inválido na data. Use um ano com 4 dígitos (ex.: 2024).');
+                onChange({ birthDateTo: '' });
+                return;
+              }
+              onChange({ birthDateTo: value });
+            }}
           />
         </div>
       </div>
@@ -476,18 +505,38 @@ export function MemberFiltersAdvanced({ filters, onChange }: MemberFiltersAdvanc
           <label className="block text-xs font-medium text-muted mb-1">Data de Recebimento (de)</label>
           <input
             type="date"
+            min="1900-01-01"
+            max={`${new Date().getFullYear() + 1}-12-31`}
             className="w-full px-3 py-2.5 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm focus:outline-none hover:border-primary/15 transition-colors"
             value={filters.admissionDateFrom}
-            onChange={e => onChange({ admissionDateFrom: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value && !isValidFilterDateYear(value)) {
+                toast.error('Ano inválido na data. Use um ano com 4 dígitos (ex.: 2024).');
+                onChange({ admissionDateFrom: '' });
+                return;
+              }
+              onChange({ admissionDateFrom: value });
+            }}
           />
         </div>
         <div className="flex-1">
           <label className="block text-xs font-medium text-muted mb-1">Data de Recebimento (até)</label>
           <input
             type="date"
+            min="1900-01-01"
+            max={`${new Date().getFullYear() + 1}-12-31`}
             className="w-full px-3 py-2.5 border border-primary/10 rounded-lg bg-white text-brand-700 text-sm focus:outline-none hover:border-primary/15 transition-colors"
             value={filters.admissionDateTo}
-            onChange={e => onChange({ admissionDateTo: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value && !isValidFilterDateYear(value)) {
+                toast.error('Ano inválido na data. Use um ano com 4 dígitos (ex.: 2024).');
+                onChange({ admissionDateTo: '' });
+                return;
+              }
+              onChange({ admissionDateTo: value });
+            }}
           />
         </div>
       </div>

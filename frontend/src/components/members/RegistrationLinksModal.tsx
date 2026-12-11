@@ -298,7 +298,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
                         <div className="flex flex-wrap items-center gap-2 mb-2">
                           <LinkIcon size={18} className="text-muted shrink-0" />
                           <h3 className="font-medium text-foreground break-words">
-                            {link.notes || `Link criado em ${formatDate(link.created_at)}`}
+                            {link.notes || 'Link de autocadastro'}
                           </h3>
                           {!link.is_active && (
                             <span className="px-2 py-1 text-xs bg-gray-200 text-brand-700 rounded">
@@ -317,6 +317,10 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
                           )}
                         </div>
                         <div className="flex flex-col gap-1 text-sm text-muted mb-2 sm:flex-row sm:items-center sm:gap-4 sm:flex-wrap">
+                          <div className="flex items-center gap-1">
+                            <Calendar size={14} />
+                            <span>Link criado em {formatDate(link.created_at)}</span>
+                          </div>
                           <div className="flex items-center gap-1">
                             <Calendar size={14} />
                             <span>Expira em: {formatDate(link.expires_at)}</span>
@@ -437,6 +441,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
               required
+              helperText="O formato exibido neste campo segue o idioma e fuso do navegador; a data é salva em ISO no servidor."
             />
 
             <Select

@@ -36,11 +36,19 @@ export function ActiveFiltersChips({
       birth: 'Idade',
       baptism_date: 'Data de Batismo',
       admission_date: 'Data de Recebimento',
-      created_at: 'Data de Cadastro'
+      created_at: 'Data de Criação'
     };
     
     const fieldLabel = labels[sorting.sort_by as keyof typeof labels] || sorting.sort_by;
-    const orderLabel = sorting.sort_order === 'asc' ? 'Crescente' : 'Decrescente';
+    const useAgeOrder =
+      sorting.sort_by === 'birth' || sorting.sort_by === 'age';
+    const orderLabel = useAgeOrder
+      ? sorting.sort_order === 'asc'
+        ? 'Menor'
+        : 'Maior'
+      : sorting.sort_order === 'asc'
+        ? 'Crescente'
+        : 'Decrescente';
     
     return `${fieldLabel} (${orderLabel})`;
   };
@@ -170,14 +178,13 @@ export function ActiveFiltersChips({
       return false; // escopo controlado pela sticky
     }
     if (key === 'ageFrom' || key === 'ageTo') {
-      // Só mostrar se ambos os campos de idade estão preenchidos ou se há um range válido
       const ageFrom = filters.ageFrom;
       const ageTo = filters.ageTo;
-      if (key === 'ageFrom' && ageFrom && ageTo) {
-        return true; // Mostrar apenas o "de"
+      if (key === 'ageFrom' && ageFrom?.trim()) {
+        return true;
       }
-      if (key === 'ageTo' && ageTo && !ageFrom) {
-        return true; // Mostrar apenas o "até" se não há "de"
+      if (key === 'ageTo' && ageTo?.trim() && !ageFrom?.trim()) {
+        return true;
       }
       return false;
     }

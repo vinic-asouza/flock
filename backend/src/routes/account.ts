@@ -14,10 +14,12 @@ import { requireRole } from '../middlewares/requireRole';
 
 const router = Router();
 
-// Rate limiting específico para operações de conta
+// Rate limiting específico para operações de conta (mutações).
+// GETs (/ e /logs) ficam de fora: filtros do Histórico não devem estourar o limite.
 const accountLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
   max: 20, // 20 operações por IP em 15 minutos
+  skip: (req) => req.method === 'GET',
   message: {
     error: 'Muitas operações na conta',
     details: 'Você excedeu o limite de operações. Tente novamente em 15 minutos.'

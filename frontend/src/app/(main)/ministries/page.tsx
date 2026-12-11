@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/context/AuthContext';
@@ -19,6 +19,8 @@ import { Plus, Loader2, Trash2 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
+import { saveViewingCongregationId } from '@/utils/viewingScope';
 
 type GroupFormData = {
   name: string;
@@ -29,6 +31,7 @@ type GroupFormData = {
 };
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+const MINISTRIES_LIST_QS_KEY = 'flock_ministries_list_qs';
 
 const initialFilters: GroupFilters = {
   search: '',
@@ -41,14 +44,49 @@ const initialSorting: GroupSorting = {
   sort_order: 'asc',
 };
 
-export default function MinistriesPage() {
+function buildMinistriesListQueryString(
+  filters: GroupFilters,
+  sorting: GroupSorting,
+  current?: URLSearchParams | null
+): string {
+  const params = new URLSearchParams(current?.toString() || '');
+  if (filters.search.trim()) params.set('search', filters.search.trim());
+  else params.delete('search');
+
+  if (filters.status && filters.status !== 'all') params.set('status', filters.status);
+  else params.delete('status');
+
+  if (filters.congregationId) params.set('congregation_id', filters.congregationId);
+  else params.delete('congregation_id');
+
+  if (
+    sorting.sort_by !== initialSorting.sort_by ||
+    sorting.sort_order !== initialSorting.sort_order
+  ) {
+    params.set('sort_by', sorting.sort_by);
+    params.set('sort_order', sorting.sort_order);
+  } else {
+    params.delete('sort_by');
+    params.delete('sort_order');
+  }
+
+  params.delete('create');
+  return params.toString();
+}
+
+function MinistriesPageContent() {
   const { canEdit } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
+
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<GroupFilters>(initialFilters);
   const [sorting, setSorting] = useState<GroupSorting>(initialSorting);
+  const [filtersHydrated, setFiltersHydrated] = useState(false);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -59,6 +97,51 @@ export default function MinistriesPage() {
   const { viewMode, setViewMode, isLoaded: isViewModeLoaded } = useViewMode('list', {
     storageKey: 'flock_ministry_view_mode',
   });
+
+  useEffect(() => {
+    const statusFromUrl = searchParams.get('status');
+    const searchFromUrl = searchParams.get('search') || '';
+    const congregationIdFromUrl = searchParams.get('congregation_id') || '';
+    const sortBy = searchParams.get('sort_by');
+    const sortOrder = searchParams.get('sort_order');
+
+    setFilters({
+      search: searchFromUrl,
+      congregationId: congregationIdFromUrl,
+      status:
+        statusFromUrl === 'active' || statusFromUrl === 'inactive' || statusFromUrl === 'all'
+          ? statusFromUrl
+          : 'all',
+    });
+
+    const allowedSort = ['name', 'created_at', 'updated_at', 'status'] as const;
+    setSorting({
+      sort_by: allowedSort.includes(sortBy as (typeof allowedSort)[number])
+        ? (sortBy as GroupSorting['sort_by'])
+        : 'name',
+      sort_order: sortOrder === 'desc' ? 'desc' : 'asc',
+    });
+
+    if (searchParams.get('create') === '1' && canEdit !== false) {
+      setCreateModalOpen(true);
+    }
+
+    setFiltersHydrated(true);
+    // Hidrata só na montagem / mudança de URL externa
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const syncListUrl = useCallback((nextFilters: GroupFilters, nextSorting: GroupSorting) => {
+    const qs = buildMinistriesListQueryString(nextFilters, nextSorting, searchParamsRef.current);
+    try {
+      if (qs) sessionStorage.setItem(MINISTRIES_LIST_QS_KEY, qs);
+      else sessionStorage.removeItem(MINISTRIES_LIST_QS_KEY);
+    } catch {
+      // sessionStorage pode falhar em modo privado
+    }
+    const href = qs ? `/ministries?${qs}` : '/ministries';
+    router.replace(href, { scroll: false });
+  }, [router]);
 
   const loadGroups = useCallback(async () => {
     try {
@@ -73,7 +156,7 @@ export default function MinistriesPage() {
       });
       setGroups(data);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Erro ao carregar ministérios';
+      const errorMessage = formatApiError(err) || 'Erro ao carregar ministérios';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -81,42 +164,58 @@ export default function MinistriesPage() {
   }, [filters.congregationId, filters.status, filters.search, sorting.sort_by, sorting.sort_order]);
 
   useEffect(() => {
+    if (!filtersHydrated) return;
     loadGroups();
-  }, [loadGroups]);
+  }, [loadGroups, filtersHydrated]);
 
   const handleFilterChange = useCallback((changes: Partial<GroupFilters>) => {
-    setFilters(prev => ({ ...prev, ...changes }));
-  }, []);
+    setFilters((prev) => {
+      const next = { ...prev, ...changes };
+      syncListUrl(next, sorting);
+      return next;
+    });
+  }, [sorting, syncListUrl]);
 
   const handleSortingChange = useCallback((newSorting: GroupSorting) => {
     setSorting(newSorting);
-  }, []);
+    syncListUrl(filters, newSorting);
+  }, [filters, syncListUrl]);
 
   const handleRemoveFilter = useCallback((key: keyof GroupFilters) => {
-    setFilters(prev => ({ ...prev, [key]: initialFilters[key] }));
-  }, []);
+    setFilters((prev) => {
+      const next = { ...prev, [key]: initialFilters[key] };
+      syncListUrl(next, sorting);
+      return next;
+    });
+  }, [sorting, syncListUrl]);
 
   const handleRemoveSorting = useCallback(() => {
     setSorting(initialSorting);
-  }, []);
+    syncListUrl(filters, initialSorting);
+  }, [filters, syncListUrl]);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters((prev) => ({
-      ...initialFilters,
-      congregationId: prev.congregationId,
-    }));
+    const nextFilters = { ...initialFilters };
+    setFilters(nextFilters);
     setSorting(initialSorting);
-  }, []);
+    syncListUrl(nextFilters, initialSorting);
+  }, [syncListUrl]);
 
   const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
     handleFilterChange({
-      congregationId: view === 'congregation' && congregationId ? congregationId : '',
+      congregationId: nextCongregationId,
     });
   }, [handleFilterChange]);
 
   const handleSearchChange = useCallback((value: string) => {
-    setFilters(prev => ({ ...prev, search: value }));
-  }, []);
+    setFilters((prev) => {
+      const next = { ...prev, search: value };
+      syncListUrl(next, sorting);
+      return next;
+    });
+  }, [sorting, syncListUrl]);
 
   const handleCreateGroup = async (data: GroupFormData) => {
     try {
@@ -126,7 +225,7 @@ export default function MinistriesPage() {
       setCreateModalOpen(false);
       await loadGroups();
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Erro ao criar ministério';
+      const errorMessage = formatApiError(err) || 'Erro ao criar ministério';
       toast.error(errorMessage);
       throw err;
     } finally {
@@ -135,8 +234,15 @@ export default function MinistriesPage() {
   };
 
   const handleViewGroup = useCallback((id: string) => {
+    const qs = buildMinistriesListQueryString(filters, sorting);
+    try {
+      if (qs) sessionStorage.setItem(MINISTRIES_LIST_QS_KEY, qs);
+      else sessionStorage.removeItem(MINISTRIES_LIST_QS_KEY);
+    } catch {
+      // ignore
+    }
     router.push(`/ministries/${id}`);
-  }, [router]);
+  }, [filters, sorting, router]);
 
   const handleEditGroupOpen = useCallback((id: string) => {
     const group = groups.find((item) => item.id === id) ?? null;
@@ -183,6 +289,10 @@ export default function MinistriesPage() {
   };
 
   const handleExportGroups = useCallback(async () => {
+    if (groups.length === 0) {
+      toast.error('Não há ministérios para exportar com os filtros atuais.');
+      return;
+    }
     try {
       setIsExportingGroups(true);
 
@@ -190,11 +300,13 @@ export default function MinistriesPage() {
         ...(filters.search ? { search: filters.search } : {}),
         ...(filters.congregationId ? { congregation_id: filters.congregationId } : {}),
         ...(filters.status && filters.status !== 'all' ? { status: filters.status } : {}),
+        sort_by: sorting.sort_by,
+        sort_order: sorting.sort_order,
       });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `ministerios-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `ministerios-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -202,16 +314,17 @@ export default function MinistriesPage() {
       toast.success('PDF exportado com sucesso!');
     } catch (error) {
       const msg =
-        error instanceof Error ? error.message : 'Erro ao exportar PDF. Tente novamente.';
+        formatApiError(error) || 'Erro ao exportar PDF. Tente novamente.';
       toast.error(msg);
     } finally {
       setIsExportingGroups(false);
     }
-  }, [filters]);
+  }, [filters, groups.length, sorting]);
 
   const hasActiveFilters =
     filters.search.trim().length > 0 ||
     filters.status !== 'all' ||
+    Boolean(filters.congregationId) ||
     sorting.sort_by !== initialSorting.sort_by ||
     sorting.sort_order !== initialSorting.sort_order;
 
@@ -277,7 +390,7 @@ export default function MinistriesPage() {
         defaultSorting={initialSorting}
       />
 
-      {loading || !isViewModeLoaded ? (
+      {loading || !isViewModeLoaded || !filtersHydrated ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -294,6 +407,7 @@ export default function MinistriesPage() {
             onRefreshClick={loadGroups}
             onExportClick={handleExportGroups}
             exporting={isExportingGroups}
+            exportDisabled={groups.length === 0}
             viewModeSelector={<ViewModeSelector mode={viewMode} onModeChange={setViewMode} />}
           />
           <GroupList
@@ -416,13 +530,27 @@ export default function MinistriesPage() {
         <div className="p-4 sm:p-6">
           <p className="break-words text-brand-700">
             Tem certeza que deseja excluir o ministério{' '}
-            <strong>{selectedGroup?.name}</strong>? Os membros deixarão de estar vinculados a este
-            ministério. Esta ação não pode ser desfeita.
+            <strong>{selectedGroup?.name?.trim() || 'sem nome'}</strong>? Os membros deixarão de
+            estar vinculados a este ministério. Esta ação não pode ser desfeita.
           </p>
         </div>
       </Modal>
 
       </div>
     </>
+  );
+}
+
+export default function MinistriesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <MinistriesPageContent />
+    </Suspense>
   );
 }

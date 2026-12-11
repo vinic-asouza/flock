@@ -1,12 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
-import { formatDate, formatDateTime } from '@/utils';
+import { getCongregationDisplayName } from '@/utils/congregation';
+import { resolveAuditPersonLabel } from '@/utils/auditPersonLabel';
+import {
+  collectAuditPersonIds,
+  fetchMemberNamesByIds,
+} from '@/utils/auditMemberNameLookup';
+import { formatDate, formatDateTime, formatPhone } from '@/utils';
 import toast from 'react-hot-toast';
 import {
   FileText,
@@ -61,6 +67,7 @@ const ENTITY_LABELS: Record<string, string> = {
   public_registration_link: 'link de cadastro',
   public_integration_link: 'link de integração',
   member_group: 'vínculo com ministério',
+  church_user: 'usuário',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -87,6 +94,26 @@ const FIELD_LABELS: Record<string, string> = {
   title: 'Título',
   start_at: 'Início',
   end_at: 'Fim',
+  abbreviation: 'Abreviação',
+  leader: 'Líder',
+  congregation_id: 'Congregação',
+  expected_congregation_id: 'Congregação prevista',
+  default_congregation_id: 'Congregação do link',
+  notes: 'Observações',
+  is_active: 'Ativo',
+  expires_at: 'Expira em',
+  max_uses: 'Limite de usos',
+  responsible_id: 'Responsável',
+  mentor_id: 'Mentor',
+  member_name: 'Membro',
+  group_name: 'Ministério',
+};
+
+const normalizeAuditComparable = (value: unknown): unknown => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  return value;
 };
 
 const ENTITY_FILTER_OPTIONS = [
@@ -97,6 +124,7 @@ const ENTITY_FILTER_OPTIONS = [
   { value: 'congregation', label: 'Congregações' },
   { value: 'group', label: 'Ministérios' },
   { value: 'integration_member', label: 'Integração' },
+  { value: 'church_user', label: 'Usuários' },
 ];
 
 const ACTION_FILTER_OPTIONS = [
@@ -112,16 +140,44 @@ const ACTION_FILTER_OPTIONS = [
 
 const isMemberListTransfer = (log: AuditLog) =>
   (log.action === 'import' || log.action === 'export') &&
-  (log.entity === 'church' || log.changes_after?.list_type === 'members');
+  (log.entity === 'church' ||
+    log.entity === 'integration_member' ||
+    log.entity === 'group' ||
+    log.changes_after?.list_type === 'members' ||
+    log.changes_after?.list_type === 'groups' ||
+    log.changes_after?.list_type === 'group_members' ||
+    log.changes_after?.list_type === 'congregation_members' ||
+    log.changes_after?.list_type === 'integration_members' ||
+    log.changes_after?.list_type === 'integration_member');
 
 const FIELDS_BY_ENTITY: Record<string, string[]> = {
-  member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation'],
+  member: ['name', 'email', 'phone', 'birth', 'gender', 'marital_status', 'occupation', 'city', 'state', 'address', 'active', 'situation', 'congregation_id'],
   church: ['name', 'denomination', 'address', 'city', 'state', 'cnpj', 'email_church', 'phone_church'],
   account: ['email', 'phone'],
-  congregation: ['name', 'address', 'city', 'state'],
-  group: ['name', 'description'],
+  congregation: ['name', 'abbreviation', 'leader', 'phone', 'address', 'city', 'state'],
+  group: ['name', 'description', 'status', 'congregation_id', 'responsible_id'],
+  member_group: ['member_name', 'group_name'],
   calendar_item: ['title', 'description', 'type', 'status', 'start_at', 'end_at'],
-  integration_member: ['name', 'email', 'phone', 'city', 'state', 'status'],
+  integration_member: [
+    'status',
+    'responsible_id',
+    'mentor_id',
+    'expected_congregation_id',
+    'name',
+    'email',
+    'phone',
+    'city',
+    'state',
+    'notes',
+  ],
+  public_integration_link: [
+    'notes',
+    'is_active',
+    'expires_at',
+    'max_uses',
+    'default_congregation_id',
+  ],
+  church_user: ['email', 'role', 'status'],
 };
 
 const DEFAULT_DIFF_FIELDS = [
@@ -144,6 +200,54 @@ export default function AuditLogs() {
     entity: '',
   });
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
+  /** id → nome amigável (DEV-235 item 7: histórico de congregação do membro) */
+  const [congregationNamesById, setCongregationNamesById] = useState<Record<string, string>>({});
+  /** id → nome (responsável/mentor no histórico de integração/ministério) */
+  const [memberNamesById, setMemberNamesById] = useState<Record<string, string>>({});
+  const memberNamesByIdRef = useRef(memberNamesById);
+  memberNamesByIdRef.current = memberNamesById;
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCongregationNames = async () => {
+      try {
+        const congregations = await apiService.listCongregations();
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const congregation of congregations) {
+          const label = getCongregationDisplayName(congregation);
+          if (congregation.id && label) {
+            map[congregation.id] = label;
+          }
+        }
+        setCongregationNamesById(map);
+      } catch {
+        // Histórico continua funcional; nomes ficam como UUID se a lista falhar
+      }
+    };
+    void loadCongregationNames();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const resolvePersonNamesForLogs = async (nextLogs: AuditLog[]) => {
+    const ids = collectAuditPersonIds(nextLogs);
+    const missing = ids.filter((id) => !memberNamesByIdRef.current[id]);
+    if (missing.length === 0) return;
+
+    // Só os IDs do histórico — getMember por id (listMembers limita a 100)
+    const resolved = await fetchMemberNamesByIds(missing, async (id) => {
+      try {
+        return await apiService.getMember(id);
+      } catch {
+        return null;
+      }
+    });
+    if (Object.keys(resolved).length === 0) return;
+
+    setMemberNamesById((prev) => ({ ...prev, ...resolved }));
+  };
 
   const fetchLogs = async (page = 1) => {
     try {
@@ -164,13 +268,15 @@ export default function AuditLogs() {
           : undefined,
       });
 
-      setLogs(response.data as unknown as AuditLog[]);
+      const nextLogs = response.data as unknown as AuditLog[];
+      setLogs(nextLogs);
       setPagination({
         page: response.pagination.page,
         limit: response.pagination.limit,
         total: response.pagination.total,
         totalPages: response.pagination.totalPages,
       });
+      void resolvePersonNamesForLogs(nextLogs);
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
       toast.error(errorMessage);
@@ -208,14 +314,27 @@ export default function AuditLogs() {
     if (log.action !== 'update') return false;
     const before = log.changes_before;
     const after = log.changes_after;
-    if (!before || !after || before.active === after.active) return false;
+    if (!before || !after) return false;
 
+    if (log.entity === 'group') {
+      if (before.status === after.status) return false;
+      const fieldsToCheck = FIELDS_BY_ENTITY.group.filter((f) => f !== 'status');
+      return !fieldsToCheck.some(
+        (field) =>
+          normalizeAuditComparable(before[field]) !== normalizeAuditComparable(after[field])
+      );
+    }
+
+    if (before.active === after.active) return false;
     const fieldsToCheck = FIELDS_BY_ENTITY.member.filter((f) => f !== 'active');
     return !fieldsToCheck.some((field) => before[field] !== after[field]);
   };
 
   const getRealAction = (log: AuditLog) => {
     if (isActivationChange(log) && log.changes_after) {
+      if (log.entity === 'group') {
+        return log.changes_after.status ? 'activate' : 'deactivate';
+      }
       return log.changes_after.active ? 'activate' : 'deactivate';
     }
     return log.action;
@@ -230,6 +349,10 @@ export default function AuditLogs() {
       const email = log.changes_after?.email ?? log.changes_before?.email;
       return email ? String(email) : 'Conta';
     }
+    if (log.entity === 'church_user') {
+      const email = log.changes_after?.email ?? log.changes_before?.email;
+      return email ? String(email) : 'Usuário';
+    }
     if (log.entity === 'calendar_item') {
       const title = log.changes_after?.title ?? log.changes_before?.title;
       return title ? String(title) : 'Evento';
@@ -238,6 +361,22 @@ export default function AuditLogs() {
       const notes = log.changes_after?.notes ?? log.changes_before?.notes;
       if (notes && String(notes).trim()) return String(notes);
       return 'Link de cadastro';
+    }
+    if (log.entity === 'member_group') {
+      const memberName =
+        log.changes_after?.member_name ?? log.changes_before?.member_name ?? null;
+      const groupName =
+        log.changes_after?.group_name ?? log.changes_before?.group_name ?? null;
+      if (memberName && groupName) {
+        return `${String(memberName)} → ${String(groupName)}`;
+      }
+      if (memberName) return String(memberName);
+      if (groupName) return String(groupName);
+      return 'Vínculo';
+    }
+    if (log.entity === 'congregation' || log.entity === 'group') {
+      const name = log.changes_after?.name ?? log.changes_before?.name;
+      return name ? String(name) : 'Registro';
     }
 
     const name =
@@ -258,7 +397,9 @@ export default function AuditLogs() {
     const changes: Array<{ field: string; before: unknown; after: unknown }> = [];
 
     fields.forEach((field) => {
-      if (before[field] !== after[field]) {
+      const beforeValue = normalizeAuditComparable(before[field]);
+      const afterValue = normalizeAuditComparable(after[field]);
+      if (beforeValue !== afterValue) {
         changes.push({ field, before: before[field], after: after[field] });
       }
     });
@@ -268,9 +409,54 @@ export default function AuditLogs() {
 
   const formatFieldName = (field: string) => FIELD_LABELS[field] || field;
 
-  const formatFieldValue = (value: unknown, field: string) => {
+  const formatFieldValue = (value: unknown, field: string, entity?: string) => {
     if (value === null || value === undefined || value === '') return 'Não informado';
-    if (field === 'active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'active' || field === 'is_active') return value ? 'Ativo' : 'Inativo';
+    if (field === 'status') {
+      if (entity === 'integration_member' && typeof value === 'string') {
+        const integrationStatusLabels: Record<string, string> = {
+          em_progresso: 'Em progresso',
+          integrado: 'Integrado',
+          descartado: 'Descartado',
+        };
+        return integrationStatusLabels[value] || value;
+      }
+      if (typeof value === 'boolean') return value ? 'Ativo' : 'Inativo';
+      if (typeof value === 'string') {
+        const statusLabels: Record<string, string> = {
+          ativo: 'Ativo',
+          inativo: 'Inativo',
+          active: 'Ativo',
+          disabled: 'Desativado',
+          invited: 'Convidado',
+        };
+        return statusLabels[value] || value;
+      }
+      return String(value);
+    }
+    if (field === 'role' && typeof value === 'string') {
+      const roleLabels: Record<string, string> = {
+        owner: 'Conta Principal',
+        admin: 'Administrador',
+        editor: 'Editor',
+        reader: 'Leitor',
+      };
+      return roleLabels[value] || value;
+    }
+    if ((field === 'phone' || field === 'phone_church') && typeof value === 'string') {
+      return formatPhone(value) || value;
+    }
+    if (
+      (field === 'congregation_id' ||
+        field === 'expected_congregation_id' ||
+        field === 'default_congregation_id') &&
+      typeof value === 'string'
+    ) {
+      return congregationNamesById[value] || value;
+    }
+    if ((field === 'responsible_id' || field === 'mentor_id') && typeof value === 'string') {
+      return resolveAuditPersonLabel(value, memberNamesById);
+    }
     if (field === 'situation') {
       const labels: Record<string, string> = {
         ativo: 'Ativo',
@@ -288,7 +474,7 @@ export default function AuditLogs() {
       return formatDate(value) || String(value);
     }
     if (
-      (field === 'start_at' || field === 'end_at') &&
+      (field === 'start_at' || field === 'end_at' || field === 'expires_at') &&
       (typeof value === 'string' || typeof value === 'number' || value instanceof Date)
     ) {
       return formatDateTime(typeof value === 'number' ? new Date(value) : value);
@@ -297,18 +483,51 @@ export default function AuditLogs() {
   };
 
   const getActorLabel = (log: AuditLog) => {
-    if (log.changes_after?.event === 'public_registration') {
-      const linkName = log.changes_after.link_name;
-      return typeof linkName === 'string' && linkName.trim() ? linkName.trim() : 'Link público';
+    const publicEvent =
+      log.changes_after?.event ?? log.changes_before?.event;
+    if (
+      publicEvent === 'public_registration' ||
+      publicEvent === 'public_integration'
+    ) {
+      const linkName = log.changes_after?.link_name ?? log.changes_before?.link_name;
+      if (typeof linkName === 'string' && linkName.trim()) {
+        return `Cadastro público (link: ${linkName.trim()})`;
+      }
+      return 'Cadastro público';
     }
     return log.actor?.displayName || log.actor?.email || 'Usuário indisponível';
   };
 
   const getSummaryLine = (log: AuditLog) => {
     if (isMemberListTransfer(log)) {
-      return log.action === 'export'
-        ? 'Exportou uma lista de membros'
-        : 'Importou uma lista de membros';
+      if (log.action === 'export') {
+        if (log.changes_after?.list_type === 'groups') {
+          return 'Exportou uma lista de ministérios';
+        }
+        if (log.changes_after?.list_type === 'group_members') {
+          const groupName = log.changes_after?.group_name;
+          return groupName
+            ? `Exportou a lista de membros do ministério “${String(groupName)}”`
+            : 'Exportou a lista de membros de um ministério';
+        }
+        if (log.changes_after?.list_type === 'congregation_members') {
+          const congregationName = log.changes_after?.congregation_name;
+          return congregationName
+            ? `Exportou a lista de membros da congregação “${String(congregationName)}”`
+            : 'Exportou a lista de membros de uma congregação';
+        }
+        if (log.changes_after?.list_type === 'integration_members') {
+          return 'Exportou uma lista de integrantes';
+        }
+        if (log.changes_after?.list_type === 'integration_member') {
+          const name = log.changes_after?.name;
+          return name
+            ? `Exportou a ficha do integrante “${String(name)}”`
+            : 'Exportou a ficha de um integrante';
+        }
+        return 'Exportou uma lista de membros';
+      }
+      return 'Importou uma lista de membros';
     }
 
     const action = getRealAction(log);
@@ -338,6 +557,14 @@ export default function AuditLogs() {
           : ' pelo link público';
       return `Cadastrou o membro “${target}”${via}`;
     }
+    if (log.changes_after?.event === 'public_integration') {
+      const linkName = log.changes_after.link_name;
+      const via =
+        typeof linkName === 'string' && linkName.trim()
+          ? ` pelo link “${linkName.trim()}”`
+          : ' pelo link público';
+      return `Cadastrou a integração “${target}”${via}`;
+    }
     return `${actionLabel} ${entityLabel} “${target}”`;
   };
 
@@ -355,6 +582,7 @@ export default function AuditLogs() {
     }
     if (log.changes_after?.event === 'payment_recovered') return 'Pagamento confirmado';
     if (log.changes_after?.event === 'public_registration') return 'Link público';
+    if (log.changes_after?.event === 'public_integration') return 'Link público de integração';
     if (log.action !== 'update') return null;
     const fields = getChangedFields(log);
     if (fields.length === 0) return null;
@@ -367,11 +595,22 @@ export default function AuditLogs() {
         log.changes_after?.importedRows ??
         log.changes_after?.exportedRows ??
         null;
+      const listType = log.changes_after?.list_type;
+      const exportLabel =
+        listType === 'groups'
+          ? 'Exportação de lista de ministérios'
+          : listType === 'group_members'
+            ? 'Exportação de membros do ministério'
+            : listType === 'congregation_members'
+              ? 'Exportação de membros da congregação'
+              : listType === 'integration_members'
+                ? 'Exportação de lista de integrantes'
+                : listType === 'integration_member'
+                  ? 'Exportação de ficha de integrante'
+                  : 'Exportação de lista de membros';
       return (
         <p className="text-sm text-brand-700">
-          {log.action === 'export'
-            ? 'Exportação de lista de membros'
-            : 'Importação de lista de membros'}
+          {log.action === 'export' ? exportLabel : 'Importação de lista de membros'}
           {typeof rows === 'number' ? ` (${rows} registros).` : '.'}
         </p>
       );
@@ -415,6 +654,10 @@ export default function AuditLogs() {
       return <p className="text-sm text-brand-700">Membro cadastrado pelo link público.</p>;
     }
 
+    if (log.changes_after?.event === 'public_integration') {
+      return <p className="text-sm text-brand-700">Integrante cadastrado pelo link público.</p>;
+    }
+
     if (realAction === 'create') {
       const after = log.changes_after;
       const fields = FIELDS_BY_ENTITY[log.entity] ?? DEFAULT_DIFF_FIELDS;
@@ -433,7 +676,7 @@ export default function AuditLogs() {
           {entries.map(({ field, value }) => (
             <li key={field}>
               <span className="font-medium text-foreground">{formatFieldName(field)}:</span>{' '}
-              {formatFieldValue(value, field)}
+              {formatFieldValue(value, field, log.entity)}
             </li>
           ))}
         </ul>
@@ -442,6 +685,25 @@ export default function AuditLogs() {
 
     if (realAction === 'delete') {
       const before = log.changes_before;
+      if (log.entity === 'member_group') {
+        const memberName = before?.member_name ? String(before.member_name) : null;
+        const groupName = before?.group_name ? String(before.group_name) : null;
+        return (
+          <p className="text-sm text-brand-700">
+            Vínculo removido
+            {memberName || groupName ? (
+              <>
+                :{' '}
+                <span className="font-medium">
+                  {[memberName, groupName].filter(Boolean).join(' → ')}
+                </span>
+              </>
+            ) : (
+              '.'
+            )}
+          </p>
+        );
+      }
       const name = before?.name ?? before?.title ?? before?.email;
       return (
         <p className="text-sm text-brand-700">
@@ -479,11 +741,11 @@ export default function AuditLogs() {
           <li key={change.field} className="text-sm text-brand-700">
             <span className="font-medium text-foreground">{formatFieldName(change.field)}:</span>{' '}
             <span className="text-muted line-through">
-              {formatFieldValue(change.before, change.field)}
+              {formatFieldValue(change.before, change.field, log.entity)}
             </span>
             <span className="mx-1.5 text-brand-500">→</span>
             <span className="font-medium text-foreground">
-              {formatFieldValue(change.after, change.field)}
+              {formatFieldValue(change.after, change.field, log.entity)}
             </span>
           </li>
         ))}

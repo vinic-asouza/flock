@@ -16,6 +16,7 @@ import { GroupPayload, GroupWithMembers } from '@/types';
 import { getCongregationDisplayName } from '@/utils/congregation';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+const MINISTRIES_LIST_QS_KEY = 'flock_ministries_list_qs';
 
 type GroupFormData = {
   name: string;
@@ -24,6 +25,28 @@ type GroupFormData = {
   responsible_id?: string | null;
   status: boolean;
 };
+
+function getMinistriesBackHref(): string {
+  if (typeof window === 'undefined') return '/ministries';
+  try {
+    const qs = sessionStorage.getItem(MINISTRIES_LIST_QS_KEY)?.trim();
+    return qs ? `/ministries?${qs}` : '/ministries';
+  } catch {
+    return '/ministries';
+  }
+}
+
+function isForbiddenError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const withMeta = err as Error & {
+    response?: { status?: number };
+    originalError?: { error?: string };
+    status?: number;
+  };
+  if (withMeta.response?.status === 403 || withMeta.status === 403) return true;
+  const msg = `${err.message} ${withMeta.originalError?.error || ''}`.toLowerCase();
+  return msg.includes('sem acesso') || msg.includes('403');
+}
 
 function MinistryDetailContent() {
   const { canEdit } = useAuth();
@@ -35,31 +58,99 @@ function MinistryDetailContent() {
   const [loading, setLoading] = useState(true);
   const [group, setGroup] = useState<GroupWithMembers | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [backHref, setBackHref] = useState('/ministries');
 
-  const loadGroup = useCallback(async () => {
-    if (!groupId) return;
+  useEffect(() => {
+    setBackHref(getMinistriesBackHref());
+  }, []);
+
+  useEffect(() => {
+    if (groupId === 'new') {
+      if (canEdit === false) {
+        setForbidden(true);
+        setNotFound(false);
+        setLoading(false);
+        return;
+      }
+      router.replace('/ministries?create=1');
+    }
+  }, [groupId, canEdit, router]);
+
+  const loadGroup = useCallback(async (options?: { silent?: boolean }) => {
+    if (!groupId || groupId === 'new') return;
+    const silent = options?.silent === true;
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setNotFound(false);
+      setForbidden(false);
       const data = await apiService.getGroup(groupId);
       setGroup(data);
     } catch (err) {
-      toast.error(formatApiError(err));
+      const message = formatApiError(err);
+      if (/não encontrado/i.test(message)) {
+        toast.error(message, { id: 'ministry-not-found' });
+      } else {
+        toast.error(message);
+      }
       setGroup(null);
-      setNotFound(true);
+      if (isForbiddenError(err)) {
+        setForbidden(true);
+        setNotFound(false);
+      } else {
+        setNotFound(true);
+        setForbidden(false);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [groupId]);
 
   useEffect(() => {
     loadGroup();
   }, [loadGroup]);
+
+  const ensureGroupStillExists = async (): Promise<boolean> => {
+    try {
+      await apiService.getGroup(groupId);
+      return true;
+    } catch (err) {
+      toast.error(formatApiError(err));
+      setGroup(null);
+      if (isForbiddenError(err)) {
+        setForbidden(true);
+        setNotFound(false);
+      } else {
+        setNotFound(true);
+        setForbidden(false);
+      }
+      setEditOpen(false);
+      setDeleteOpen(false);
+      setAddMemberOpen(false);
+      return false;
+    }
+  };
+
+  const handleEditOpen = async () => {
+    if (readOnly) return;
+    const ok = await ensureGroupStillExists();
+    if (ok) setEditOpen(true);
+  };
+
+  const handleDeleteOpen = async () => {
+    if (readOnly) return;
+    const ok = await ensureGroupStillExists();
+    if (ok) setDeleteOpen(true);
+  };
 
   const handleEditGroup = async (data: GroupFormData) => {
     try {
@@ -70,6 +161,10 @@ function MinistryDetailContent() {
       await loadGroup();
     } catch (err) {
       toast.error(formatApiError(err));
+      if (isForbiddenError(err) || /não encontrado/i.test(formatApiError(err))) {
+        setEditOpen(false);
+        await loadGroup();
+      }
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -82,23 +177,40 @@ function MinistryDetailContent() {
       await apiService.deleteGroup(groupId);
       toast.success('Ministério excluído com sucesso!');
       setDeleteOpen(false);
-      router.push('/ministries');
+      router.push(backHref);
     } catch (err) {
       toast.error(formatApiError(err));
+      if (isForbiddenError(err) || /não encontrado/i.test(formatApiError(err))) {
+        setDeleteOpen(false);
+        await loadGroup();
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!loading && (notFound || !group)) {
+  if (groupId === 'new' && canEdit !== false) {
+    return (
+      <div className="flex items-center justify-center py-16 text-muted">
+        <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+        Abrindo formulário…
+      </div>
+    );
+  }
+
+  if (!loading && (notFound || forbidden || !group)) {
     return (
       <div className="space-y-4">
         <EntityDetailPageHeader
-          backHref="/ministries"
+          backHref={backHref}
           backLabel="Voltar aos ministérios"
           title="Ministério"
         />
-        <p className="text-sm text-muted">Não foi possível carregar este ministério.</p>
+        <p className="text-sm text-muted">
+          {forbidden
+            ? 'Você não tem acesso a este ministério.'
+            : 'Ministério não encontrado.'}
+        </p>
       </div>
     );
   }
@@ -108,7 +220,7 @@ function MinistryDetailContent() {
   return (
     <div className="space-y-4">
       <EntityDetailPageHeader
-        backHref="/ministries"
+        backHref={backHref}
         backLabel="Voltar aos ministérios"
         title={group?.name || 'Ministério'}
         badge={
@@ -132,12 +244,17 @@ function MinistryDetailContent() {
         actions={
           group ? (
             <>
-              {!readOnly ? (
-                <Button className="min-h-11" onClick={() => setAddMemberOpen(true)}>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Adicionar membro
-                </Button>
-              ) : null}
+              <Button
+                className="min-h-11"
+                disabled={readOnly}
+                title={readOnly ? READER_TOOLTIP : undefined}
+                onClick={() => {
+                  if (!readOnly) setAddMemberOpen(true);
+                }}
+              >
+                <UserPlus className="mr-2 h-4 w-4" />
+                Adicionar membro
+              </Button>
               <Button
                 variant="secondary"
                 className="min-h-11"
@@ -151,7 +268,7 @@ function MinistryDetailContent() {
                 className="min-h-11"
                 disabled={readOnly}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setEditOpen(true)}
+                onClick={handleEditOpen}
               >
                 <Pencil className="mr-2 h-4 w-4" />
                 Editar
@@ -161,7 +278,7 @@ function MinistryDetailContent() {
                 className="min-h-11 text-red-600 hover:text-red-700"
                 disabled={readOnly}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setDeleteOpen(true)}
+                onClick={handleDeleteOpen}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Excluir
@@ -180,7 +297,7 @@ function MinistryDetailContent() {
         <MinistryDetailView
           group={group}
           readOnly={readOnly}
-          onRosterChange={loadGroup}
+          onRosterChange={() => loadGroup({ silent: true })}
           addMemberOpen={addMemberOpen}
           onAddMemberOpenChange={setAddMemberOpen}
         />
@@ -260,9 +377,9 @@ function MinistryDetailContent() {
           >
             <div className="p-4 sm:p-6">
               <p className="break-words text-brand-700">
-                Tem certeza que deseja excluir o ministério <strong>{group.name}</strong>? Os
-                membros deixarão de estar vinculados a este ministério. Esta ação não pode ser
-                desfeita.
+                Tem certeza que deseja excluir o ministério{' '}
+                <strong>{group.name?.trim() || 'sem nome'}</strong>? Os membros deixarão de estar
+                vinculados a este ministério. Esta ação não pode ser desfeita.
               </p>
             </div>
           </Modal>

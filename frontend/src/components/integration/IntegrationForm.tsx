@@ -51,7 +51,7 @@ const integrationSchema = z.object({
       today.setHours(23, 59, 59, 999);
       return birthDate <= today;
     }, {
-      message: 'Data de nascimento deve estar no formato DD/MM/YYYY (ex: 05/01/2001) e não pode ser no futuro'
+      message: 'Data de nascimento deve estar no formato DD/MM/AAAA (ex: 05/01/2001) e não pode ser no futuro'
     }),
   gender: z.union([z.literal(''), z.enum(['masculino', 'feminino'])]).optional(),
   marital_status: z.union([
@@ -77,7 +77,7 @@ const integrationSchema = z.object({
   expected_congregation_id: z.union([z.literal(''), z.string().uuid()]).optional(),
   mentor_id: z.union([z.literal(''), z.string().uuid()]).optional(),
   notes: z.string()
-    .max(5000, 'Observações não podem ter mais de 5000 caracteres')
+    .max(1000, 'Observações não podem ter mais de 1000 caracteres')
     .optional()
     .or(z.literal('')),
   status: z.union([
@@ -94,6 +94,8 @@ interface IntegrationFormProps {
   isLoading?: boolean;
   formId?: string;
   showActions?: boolean;
+  /** Erros de API mapeados por campo (ex.: mentor_id) */
+  serverFieldErrors?: Partial<Record<'mentor_id' | 'name' | 'expected_congregation_id', string>>;
   onSubmit: (payload: IntegrationMemberPayload) => Promise<void>;
   onCancel: () => void;
 }
@@ -155,17 +157,13 @@ export function IntegrationForm({
   isLoading = false,
   formId,
   showActions = true,
+  serverFieldErrors,
   onSubmit,
   onCancel
 }: IntegrationFormProps) {
   const { user } = useAuth();
   const churchName = user?.name?.trim() || '';
   const { congregations, loading: loadingFilters } = useFiltersData();
-  const {
-    options: mentorOptionsData,
-    setSearch: setMentorSearch
-  } = useMemberOptions();
-
   const [selectedMentorLabel, setSelectedMentorLabel] = useState<string>('');
   const [phoneDisplay, setPhoneDisplay] = useState('');
   const [whatsappDisplay, setWhatsappDisplay] = useState('');
@@ -210,6 +208,15 @@ export function IntegrationForm({
   });
 
   const mentorId = watch('mentor_id') ?? '';
+  const expectedCongregationId = watch('expected_congregation_id') ?? '';
+  const notesValue = watch('notes') ?? '';
+
+  const {
+    options: mentorOptionsData,
+    setSearch: setMentorSearch
+  } = useMemberOptions({
+    congregationId: expectedCongregationId || null,
+  });
 
   useEffect(() => {
     register('birth');
@@ -226,6 +233,17 @@ export function IntegrationForm({
     register('sunday_attendance');
     register('weekly_activities');
   }, [register]);
+
+  useEffect(() => {
+    if (serverFieldErrors?.mentor_id) {
+      setError('mentor_id', { type: 'server', message: serverFieldErrors.mentor_id });
+      requestAnimationFrame(() => {
+        document
+          .getElementById('integration_mentor')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  }, [serverFieldErrors?.mentor_id, setError]);
 
   useEffect(() => {
     if (initialData) {
@@ -275,7 +293,7 @@ export function IntegrationForm({
     setBirthDisplay(formatted);
     setValue('birth', formatted, { shouldValidate: formatted.length === 10 });
     if (formatted.length === 10 && !validateDateFormat(formatted)) {
-      setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
+      setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/AAAA' });
     } else if (formatted.length === 10) {
       clearErrors('birth');
     }
@@ -317,6 +335,7 @@ export function IntegrationForm({
 
   const handleMentorChange = (value: string) => {
     setValue('mentor_id', value as IntegrationFormData['mentor_id']);
+    clearErrors('mentor_id');
     const match = mentorOptionsData.find(option => option.id === value);
     if (match) {
       setSelectedMentorLabel(match.name);
@@ -442,7 +461,15 @@ export function IntegrationForm({
           <Select
             options={congregationOptions}
             value={watch('expected_congregation_id') ?? ''}
-            onChange={(value) => setValue('expected_congregation_id', value as IntegrationFormData['expected_congregation_id'])}
+            onChange={(value) => {
+              setValue('expected_congregation_id', value as IntegrationFormData['expected_congregation_id']);
+              // Troca de congregação invalida mentor de outra congregação
+              if (mentorId) {
+                setValue('mentor_id', '');
+                setSelectedMentorLabel('');
+                clearErrors('mentor_id');
+              }
+            }}
             label="Congregação prevista"
             placeholder="Selecione"
             disabled={isLoading || loadingFilters}
@@ -464,17 +491,24 @@ export function IntegrationForm({
           Acompanhamento
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Select
-            options={mentorSelectOptions}
-            value={mentorId}
-            onChange={handleMentorChange}
-            label="Responsável / Discipulador"
-            placeholder="Digite para buscar"
-            disabled={isLoading}
-            helperText="Busque pelo nome para localizar o responsável"
-            searchable
-            onSearchChange={setMentorSearch}
-          />
+          <div id="integration_mentor">
+            <Select
+              options={mentorSelectOptions}
+              value={mentorId}
+              onChange={handleMentorChange}
+              label="Responsável / Discipulador"
+              placeholder="Digite para buscar"
+              disabled={isLoading}
+              helperText={
+                expectedCongregationId
+                  ? 'Somente membros da congregação prevista'
+                  : 'Defina a congregação prevista para filtrar responsáveis'
+              }
+              error={errors.mentor_id?.message || serverFieldErrors?.mentor_id}
+              searchable
+              onSearchChange={setMentorSearch}
+            />
+          </div>
 
           {mode === 'edit' && (
             <Select
@@ -489,16 +523,25 @@ export function IntegrationForm({
         </div>
 
         <div>
-          <label htmlFor="integration_notes" className="block text-sm font-medium text-brand-700 mb-2">
-            Observações
-          </label>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label htmlFor="integration_notes" className="block text-sm font-medium text-brand-700">
+              Observações
+            </label>
+            <span className="text-xs text-muted" aria-live="polite">
+              {notesValue.length}/1000
+            </span>
+          </div>
           <textarea
             id="integration_notes"
             {...register('notes')}
+            maxLength={1000}
             className="w-full min-h-[100px] rounded-lg border border-primary/15 bg-white px-3 py-2 text-[16px] md:text-[15px] text-[#222] placeholder-[#888] focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none transition-colors"
             placeholder="Anotações sobre o acompanhamento deste integrante"
             disabled={isLoading}
           />
+          {errors.notes?.message ? (
+            <p className="mt-1 text-sm text-red-600">{errors.notes.message}</p>
+          ) : null}
         </div>
       </div>
 

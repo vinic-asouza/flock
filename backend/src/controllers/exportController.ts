@@ -10,10 +10,14 @@ import {
 import { exportGroupsListFiltersSchema } from '../validators/groupValidator';
 import { exportCongregationMembersListSchema } from '../validators/congregationValidator';
 import { logAudit } from '../utils/auditLogger';
+import { collapseGroupName, groupNameMatchesSearch } from '../utils/groupName';
 import { renderMemberProfilePdf } from '../utils/pdf/renderMemberProfile';
 import { renderIntegrationProfilePdf } from '../utils/pdf/renderIntegrationProfile';
 import { renderBlankRegistrationPdf } from '../utils/pdf/renderBlankRegistration';
-import { renderBlankPreRegistrationPdf } from '../utils/pdf/renderBlankPreRegistration';
+import {
+  renderBlankPreRegistrationPdf,
+  slugifyChurchName,
+} from '../utils/pdf/renderBlankPreRegistration';
 import { renderLandscapeListPdf } from '../utils/pdf/renderList';
 import { renderDashboardPdf } from '../utils/pdf/renderDashboard';
 import {
@@ -26,7 +30,7 @@ import {
   resolveExportColumns,
   rowsFromColumnKeys,
 } from '../utils/pdf/listFields';
-import { formatPhoneBR } from '../utils/pdf/format';
+import { formatDateForFilename, formatPhoneBR } from '../utils/pdf/format';
 import { isMemberSituation } from '../utils/memberSituation';
 
 function applyMemberStatusFilter(query: any, status: string | undefined) {
@@ -179,6 +183,18 @@ export const exportIntegrationMemberPDF = async (req: AuthRequest, res: Response
       return res.status(access.status).json(access.body);
     }
 
+    await logAudit(req, {
+      entity: 'integration_member',
+      entityId: id,
+      action: 'export',
+      changesAfter: {
+        list_type: 'integration_member',
+        format: 'pdf',
+        name: integrationMember.name || null,
+        exportedRows: 1,
+      },
+    });
+
     renderIntegrationProfilePdf(res, churchData?.name || 'Igreja', integrationMember);
     return;
   } catch (error) {
@@ -282,12 +298,28 @@ export const exportIntegrationMembersList = async (req: AuthRequest, res: Respon
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(integrationMembers, columns, integrationFieldValue);
 
-    const filename = `lista-integrantes-${new Date().toISOString().split('T')[0]}.pdf`;
+    await logAudit(req, {
+      entity: 'church',
+      entityId: churchId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'integration_members',
+        format: 'pdf',
+        exportedRows: integrationMembers.length,
+      },
+    });
+
+    const totalLabel =
+      integrationMembers.length === 1
+        ? 'Total: 1 integrante'
+        : `Total: ${integrationMembers.length} integrantes`;
+
+    const filename = `lista-integrantes-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
       title: 'Lista de Integrantes',
-      metaLines: [`Total: ${integrationMembers.length} integrantes`],
+      metaLines: [totalLabel],
       columns,
       rows,
     });
@@ -373,14 +405,19 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
       if (scoped.mode === 'single') {
         const { data: congregation } = await supabase
           .from('congregations')
-          .select('name')
+          .select('name, abbreviation')
           .eq('id', scoped.congregationId)
           .eq('church_id', churchId)
           .single();
 
         if (congregation) {
-          reportTitle = `Relatório - ${congregation.name}`;
-          reportSubtitle = `Membros da congregação ${congregation.name}`;
+          const name = (congregation.name || '').trim();
+          const abbreviation = (congregation.abbreviation || '').trim();
+          // Paridade com o seletor “Visualizando” (nome + sigla)
+          const displayName =
+            name && abbreviation ? `${name} (${abbreviation})` : name || abbreviation;
+          reportTitle = `Relatório - ${displayName}`;
+          reportSubtitle = `Membros da congregação ${displayName}`;
         }
       }
     }
@@ -434,7 +471,16 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
         .sort((a, b) => b.count - a.count);
     }
 
-    const filename = `relatorio-${reportTitle.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`;
+    // Nome do arquivo: só nome da congregação (sem sigla entre parênteses) + data
+    const filenameScope = congregation_id
+      ? slugifyChurchName(
+          String(reportTitle)
+            .replace(/^Relatório\s*-\s*/i, '')
+            .replace(/\s*\([^)]*\)\s*/g, ' ')
+            .trim() || 'congregacao'
+        )
+      : 'geral';
+    const filename = `relatorio-${filenameScope}-${formatDateForFilename()}.pdf`;
 
     renderDashboardPdf(res, {
       filename,
@@ -624,7 +670,7 @@ export const exportMembersList = async (req: AuthRequest, res: Response) => {
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
 
-    const filename = `lista-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-membros-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -716,18 +762,44 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
     if (filters.status && filters.status !== 'all') {
       query = query.eq('status', filters.status === 'active');
     }
-    if (filters.search) {
-      query = query.ilike('name', `%${filters.search}%`);
-    }
 
-    query = query.order('name', { ascending: true });
+    const ALLOWED_SORT_FIELDS = ['name', 'created_at', 'updated_at', 'status'] as const;
+    type SortField = (typeof ALLOWED_SORT_FIELDS)[number];
+    const sort_by_raw = (filters.sort_by as string | undefined) || 'name';
+    const sort_by: SortField = ALLOWED_SORT_FIELDS.includes(sort_by_raw as SortField)
+      ? (sort_by_raw as SortField)
+      : 'name';
+    const sort_order = filters.sort_order === 'desc' ? 'desc' : 'asc';
 
-    const { data: groups, error: groupsError } = await query;
+    query = query
+      .order(sort_by, { ascending: sort_order === 'asc' })
+      .order('name', { ascending: true })
+      .order('id', { ascending: true });
+
+    const { data: groupsRaw, error: groupsError } = await query;
 
     if (groupsError) {
       return res.status(500).json({
         error: 'Erro ao buscar ministérios',
         details: groupsError.message,
+      });
+    }
+
+    let groups = groupsRaw || [];
+    if (filters.search) {
+      groups = groups.filter((group: { name?: string }) =>
+        groupNameMatchesSearch(group.name, filters.search)
+      );
+    }
+
+    if (sort_by === 'name') {
+      groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
+        const cmp = collapseGroupName(a.name).localeCompare(collapseGroupName(b.name), 'pt-BR', {
+          sensitivity: 'base',
+        });
+        const ordered = sort_order === 'asc' ? cmp : -cmp;
+        if (ordered !== 0) return ordered;
+        return String(a.id || '').localeCompare(String(b.id || ''));
       });
     }
 
@@ -761,20 +833,33 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
     }
 
     const columns = [
-      { key: 'name', label: 'Nome do ministério', width: 2 },
-      { key: 'congregation', label: 'Congregação', width: 1.5 },
-      { key: 'responsible_name', label: 'Responsável', width: 1.5 },
-      { key: 'member_count', label: 'Qtd. membros', width: 0.9 },
+      { key: 'name', label: 'Nome do ministério', width: 1.8 },
+      { key: 'status', label: 'Status', width: 0.7 },
+      { key: 'congregation', label: 'Congregação', width: 1.4 },
+      { key: 'responsible_name', label: 'Responsável', width: 1.3 },
+      { key: 'member_count', label: 'Qtd. membros', width: 0.8 },
     ];
 
     const rows = (groups as any[]).map((group) => ({
       name: group.name || '—',
+      status: group.status ? 'Ativo' : 'Inativo',
       congregation: group.congregations?.name || '—',
       responsible_name: group.members?.name || '—',
       member_count: String(memberCounts[group.id] ?? 0),
     }));
 
-    const filename = `lista-ministerios-${new Date().toISOString().split('T')[0]}.pdf`;
+    await logAudit(req, {
+      entity: 'church',
+      entityId: churchId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'groups',
+        format: 'pdf',
+        exportedRows: groups.length,
+      },
+    });
+
+    const filename = `lista-ministerios-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -884,7 +969,7 @@ export const exportCongregationsList = async (req: AuthRequest, res: Response) =
       member_count: String(memberCountByCongregation[c.id] ?? 0),
     }));
 
-    const filename = `lista-congregacoes-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-congregacoes-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -1006,10 +1091,8 @@ export const exportGroupMembersList = async (req: AuthRequest, res: Response) =>
     const subtitleParts = [
       `Ministério: ${groupData.name || '—'}`,
       `Congregação: ${congregationName}`,
+      `Responsável: ${responsible?.name || '—'}`,
     ];
-    if (responsible?.name) {
-      subtitleParts.push(`Responsável: ${responsible.name}`);
-    }
 
     const resolved = resolveExportColumns(fields, memberListFieldLabels);
     if (!resolved.ok) {
@@ -1021,7 +1104,19 @@ export const exportGroupMembersList = async (req: AuthRequest, res: Response) =>
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
 
-    const filename = `ministerio-${(group.name || 'ministerio').replace(/\s+/g, '-')}-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    await logAudit(req, {
+      entity: 'group',
+      entityId: groupId,
+      action: 'export',
+      changesAfter: {
+        list_type: 'group_members',
+        format: 'pdf',
+        group_name: groupData.name || null,
+        exportedRows: members.length,
+      },
+    });
+
+    const filename = `ministerio-${(group.name || 'ministerio').replace(/\s+/g, '-')}-membros-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -1137,15 +1232,14 @@ export const exportCongregationMembersList = async (req: AuthRequest, res: Respo
         format: 'pdf',
         exportedRows: members.length,
         congregationId: congregation.id,
+        congregation_name: congregation.name,
       },
     });
 
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
-    const congregationSlug = String(congregation.name || 'congregacao')
-      .replace(/\s+/g, '-')
-      .toLowerCase();
-    const filename = `congregacao-${congregationSlug}-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    const congregationSlug = slugifyChurchName(String(congregation.name || 'congregacao'));
+    const filename = `congregacao-${congregationSlug}-membros-${formatDateForFilename()}.pdf`;
 
     const subtitleParts = [`Congregação: ${congregation.name}`];
     if (congregation.leader?.trim()) {
@@ -1334,7 +1428,7 @@ export const exportMembersListCSV = async (req: AuthRequest, res: Response) => {
       csvContent += row.join(delimiter) + '\n';
     });
 
-    const filename = `membros-${new Date().toISOString().split('T')[0]}.csv`;
+    const filename = `membros-${formatDateForFilename()}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
 

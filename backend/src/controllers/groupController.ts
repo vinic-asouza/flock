@@ -9,6 +9,11 @@ import {
   assertCongregationAccess,
   resolveScopedCongregationFilter,
 } from '../utils/congregationScope';
+import {
+  collapseGroupName,
+  findGroupNameConflict,
+  groupNameMatchesSearch,
+} from '../utils/groupName';
 import { debug, error as logError } from '../utils/logger';
 
 /**
@@ -84,16 +89,13 @@ export const listGroups = async (req: AuthRequest, res: Response) => {
       query = query.eq('status', false);
     }
 
-    // Busca por nome (ilike para correspondência parcial)
-    if (search.trim()) {
-      query = query.ilike('name', `%${search.trim()}%`);
-    }
-
+    // Ordenação no banco; busca com acento é filtrada em memória (listas pequenas).
     query = query
       .order(sort_by, { ascending: sort_order === 'asc' })
+      .order('name', { ascending: true })
       .order('id', { ascending: true });
 
-    const { data: groups, error } = await query;
+    const { data: groupsRaw, error } = await query;
 
     if (error) {
       return res.status(400).json({
@@ -102,8 +104,27 @@ export const listGroups = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    if (!groups || groups.length === 0) {
+    let groups = groupsRaw || [];
+    if (search.trim()) {
+      groups = groups.filter((group: { name?: string }) =>
+        groupNameMatchesSearch(group.name, search)
+      );
+    }
+
+    if (groups.length === 0) {
       return res.json([]);
+    }
+
+    // Ordenação estável A-Z por nome quando o critério principal empata (ex.: Status).
+    if (sort_by === 'name') {
+      groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
+        const cmp = collapseGroupName(a.name).localeCompare(collapseGroupName(b.name), 'pt-BR', {
+          sensitivity: 'base',
+        });
+        const ordered = sort_order === 'asc' ? cmp : -cmp;
+        if (ordered !== 0) return ordered;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
     }
 
     const groupIds = groups.map((group: any) => group.id);
@@ -298,7 +319,7 @@ export const createGroup = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const { error: validationError } = createGroupSchema.validate(req.body);
+    const { error: validationError, value: validated } = createGroupSchema.validate(req.body);
     if (validationError) {
       return res.status(400).json({
         error: 'Dados inválidos',
@@ -306,7 +327,11 @@ export const createGroup = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const { name, description, congregation_id, responsible_id, status } = req.body;
+    const name = collapseGroupName(validated.name);
+    const description = validated.description;
+    const congregation_id = validated.congregation_id;
+    const responsible_id = validated.responsible_id;
+    const status = validated.status;
 
     const churchId = req.church!.churchId;
 
@@ -337,20 +362,23 @@ export const createGroup = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Verificar se já existe um ministério ATIVO com o mesmo nome na mesma congregação
-    // Ministérios inativos não bloqueiam a criação de novos ministérios
-    let duplicateQuery = supabase
+    // Unicidade ativa: caixa/acento/espaços (BR-GRP-003)
+    const { data: activeGroups, error: duplicateError } = await supabase
       .from('groups')
-      .select('id')
+      .select('id, name')
       .eq('church_id', churchId)
-      .eq('name', name)
-      .eq('status', true); // Apenas ministérios ativos
+      .eq('status', true)
+      .eq('congregation_id', congregation_id);
 
-    duplicateQuery = duplicateQuery.eq('congregation_id', congregation_id);
+    if (duplicateError) {
+      logError('Erro ao verificar duplicidade de ministério:', duplicateError);
+      return res.status(500).json({
+        error: 'Erro ao verificar duplicidade',
+        details: 'Não foi possível verificar se já existe um ministério com este nome',
+      });
+    }
 
-    const { data: existingGroups } = await duplicateQuery.limit(1);
-
-    if (existingGroups && existingGroups.length > 0) {
+    if (findGroupNameConflict(name, activeGroups || [])) {
       return res.status(400).json({
         error: 'Ministério já existe',
         details: 'Já existe um ministério ativo com este nome nesta congregação'
@@ -424,7 +452,7 @@ export const updateGroup = async (req: AuthRequest, res: Response) => {
 
     const { id } = req.params;
 
-    const { error: validationError } = updateGroupSchema.validate(req.body);
+    const { error: validationError, value: validated } = updateGroupSchema.validate(req.body);
     if (validationError) {
       return res.status(400).json({
         error: 'Dados inválidos',
@@ -454,7 +482,12 @@ export const updateGroup = async (req: AuthRequest, res: Response) => {
       return res.status(existingAccess.status).json(existingAccess.body);
     }
 
-    const { name, congregation_id, responsible_id, status } = req.body;
+    const name =
+      validated.name !== undefined ? collapseGroupName(validated.name) : undefined;
+    const congregation_id = validated.congregation_id;
+    const responsible_id = validated.responsible_id;
+    const status = validated.status;
+    const description = validated.description;
 
     if (congregation_id !== undefined && (!congregation_id || String(congregation_id).trim() === '')) {
       return res.status(400).json({
@@ -499,17 +532,23 @@ export const updateGroup = async (req: AuthRequest, res: Response) => {
     if (finalStatus === true && (name || congregation_id !== undefined || status === true)) {
       const finalName = name || existingGroup.name;
 
-      const { data: duplicateGroups } = await supabase
+      const { data: activeGroups, error: duplicateError } = await supabase
         .from('groups')
-        .select('id')
+        .select('id, name')
         .eq('church_id', churchId)
-        .eq('name', finalName)
         .eq('status', true)
         .eq('congregation_id', finalCongregationId)
-        .neq('id', id)
-        .limit(1);
+        .neq('id', id);
 
-      if (duplicateGroups && duplicateGroups.length > 0) {
+      if (duplicateError) {
+        logError('Erro ao verificar duplicidade de ministério:', duplicateError);
+        return res.status(500).json({
+          error: 'Erro ao verificar duplicidade',
+          details: 'Não foi possível verificar se já existe um ministério com este nome',
+        });
+      }
+
+      if (findGroupNameConflict(finalName, activeGroups || [])) {
         return res.status(400).json({
           error: 'Ministério já existe',
           details: 'Já existe um ministério ativo com este nome nesta congregação'
@@ -517,15 +556,17 @@ export const updateGroup = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    // Atualizar grupo
+    // Atualizar grupo (somente campos validados)
     const updateData: Partial<Group> = {
-      ...req.body,
-      updated_at: new Date()
+      updated_at: new Date(),
     };
-
-    if (updateData.responsible_id === '') {
-      updateData.responsible_id = null;
+    if (name !== undefined) updateData.name = name;
+    if (description !== undefined) updateData.description = description || null;
+    if (congregation_id !== undefined) updateData.congregation_id = congregation_id;
+    if (responsible_id !== undefined) {
+      updateData.responsible_id = responsible_id === '' ? null : responsible_id;
     }
+    if (status !== undefined) updateData.status = status;
 
     // Remover campos undefined para não sobrescrever com null
     Object.keys(updateData).forEach(key => {

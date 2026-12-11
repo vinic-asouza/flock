@@ -6,9 +6,10 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import {
   MEMBER_EXPORT_CATEGORIES,
-  MEMBER_EXPORT_FIELD_OPTIONS,
+  MEMBER_PDF_EXPORT_FIELD_OPTIONS,
   type MemberExportFieldCategory,
 } from './memberExportFields';
+import toast from 'react-hot-toast';
 
 interface ExportMembersModalProps {
   isOpen: boolean;
@@ -16,12 +17,13 @@ interface ExportMembersModalProps {
   onExport: (selectedFields: string[]) => Promise<void>;
 }
 
-const FIELD_OPTIONS = MEMBER_EXPORT_FIELD_OPTIONS;
+const FIELD_OPTIONS = MEMBER_PDF_EXPORT_FIELD_OPTIONS;
 const CATEGORIES = MEMBER_EXPORT_CATEGORIES;
 
 export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersModalProps) {
   const [selectedFields, setSelectedFields] = useState<string[]>(['name', 'phone', 'email']);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const handleClose = () => {
     if (!exporting) onClose();
@@ -46,12 +48,15 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
 
   const handleExport = async () => {
     if (selectedFields.length === 0) {
-      alert('Selecione pelo menos um campo para exportar');
+      const message = 'Selecione pelo menos um campo para exportar.';
+      setExportError(message);
+      toast.error(message);
       return;
     }
 
     try {
       setExporting(true);
+      setExportError(null);
       await onExport(selectedFields);
       onClose();
     } catch {
@@ -86,7 +91,7 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
           </Button>
           <Button
             onClick={handleExport}
-            disabled={exporting || selectedFields.length === 0}
+            disabled={exporting}
             className="inline-flex items-center justify-center gap-2 min-h-11 w-full sm:w-auto"
           >
             {exporting ? (
@@ -105,9 +110,24 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
       }
     >
       <div className="p-4 sm:p-6">
+        {exportError && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="break-words text-sm text-red-700">{exportError}</p>
+          </div>
+        )}
+
+        {selectedFields.length === 0 && !exportError && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="break-words text-sm text-amber-800">
+              Selecione pelo menos um campo para exportar.
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted">
-            <span className="font-medium text-foreground">{selectedFields.length}</span> campos selecionados
+            <span className="font-medium text-foreground">{selectedFields.length}</span>{' '}
+            {selectedFields.length === 1 ? 'campo selecionado' : 'campos selecionados'}
           </div>
           <div className="flex flex-wrap gap-2">
             <button

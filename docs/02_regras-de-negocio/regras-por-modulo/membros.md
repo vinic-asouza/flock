@@ -38,7 +38,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 | BR-MEM-017 | Congregação obrigatória | Restrição | Ativo |
 | BR-MEM-018 | Contrato CSV operacional | Restrição | Ativo |
 | BR-MEM-019 | Congregação do link público de membros | Restrição | Ativo |
-| BR-MEM-020 | Contato mínimo na criação | Restrição | Ativo |
+| BR-MEM-020 | Contato mínimo para maiores de 18 | Restrição | Ativo |
 | BR-MEM-021 | Consentimento de comunicação | Fato | Ativo |
 | BR-MEM-022 | Revisão de duplicidade no autocadastro | Gatilho | Ativo |
 | BR-MEM-023 | Situação do membro e active derivado | Fato | Ativo |
@@ -80,7 +80,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** —
 
 ### BR-MEM-004: Campos obrigatórios do membro
-- **Declaração:** Membro exige nome, nascimento (não futuro), gênero (só Masculino ou Feminino), estado civil, endereço/cidade/UF, tipo e data de recebimento; docs/CEP/fones válidos se informados. Na criação (Painel e autocadastro) exige ao menos um entre telefone, WhatsApp e e-mail, salvo `minor_without_own_contact` ([[BR-MEM-020]]). Edição não exige contato. O questionário eclesiástico **não** faz parte do contrato de membro (fica no Integrante — [[BR-INT-016]]).
+- **Declaração:** Membro exige nome, nascimento (não futuro), gênero (só Masculino ou Feminino), estado civil, endereço/cidade/UF, tipo e data de recebimento; docs/CEP/fones válidos se informados. Em create e update (Painel e autocadastro), maior de 18 anos (idade a partir de `birth`) deve informar telefone **ou** WhatsApp; e-mail é sempre opcional e **não** satisfaz a regra ([[BR-MEM-020]]). Menores de 18 não precisam de telefone/WhatsApp. Import CSV não rejeita por contato ausente (só aviso). O questionário eclesiástico **não** faz parte do contrato de membro (fica no Integrante — [[BR-INT-016]]).
 - **Tipo:** Restrição
 - **Gatilho:** Create/update/validate (Painel, público de registro, convert)
 - **Comportamento esperado:** Validação OK; campos do questionário rejeitados/omitidos
@@ -120,7 +120,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** [[BR-POL-001]]
 
 ### BR-MEM-008: Avisos na importação
-- **Declaração:** A importação não pula linha só por nome igual. Linha sem contato, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome.
+- **Declaração:** A importação não pula linha só por nome igual. Linha de maior de 18 sem telefone/WhatsApp, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome. Idade não é coluna do CSV de export; cabeçalhos Idade de CSV antigo são ignorados.
 - **Tipo:** Derivação
 - **Gatilho:** Import CSV
 - **Comportamento esperado:** Importação conclui; avisos separados de erros
@@ -266,13 +266,13 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Testado em:** `registrationLinkValidator.test.ts` + QA local DEV-157
 - **Depende de:** [[BR-MEM-016]], [[BR-MEM-017]]
 
-### BR-MEM-020: Contato mínimo na criação
-- **Declaração:** Criar membro no Painel ou no autocadastro exige telefone, WhatsApp ou e-mail não vazio, salvo a marcação manual `minor_without_own_contact` (menor de 18 anos sem contato próprio). A exceção não é calculada pela data de nascimento. Editar um membro existente não exige contato. Na importação, linha sem contato entra com aviso.
+### BR-MEM-020: Contato mínimo para maiores de 18
+- **Declaração:** Em create e update (Painel e formulário público), se a idade calculada a partir de `birth` for ≥18, é obrigatório informar telefone **ou** WhatsApp. E-mail é sempre opcional e não satisfaz a regra. Menores de 18 anos não precisam de telefone/WhatsApp. A regra **não** usa bypass por `minor_without_own_contact`. Na importação CSV, maior sem telefone/WhatsApp entra com aviso (não rejeita a linha). Registros antigos sem contato não são backfillados; o bloqueio aparece só no edit.
 - **Tipo:** Restrição
-- **Gatilho:** POST members e POST público com `mode: create`
-- **Comportamento esperado:** Criado com a flag persistida quando marcada
-- **Comportamento em violação:** 400 pedindo contato ou a exceção de menor
-- **Implementado em:** `memberValidator.ts`
+- **Gatilho:** POST/PUT members e POST público (`mode: create`/`update`); import só warning
+- **Comportamento esperado:** Adulto com telefone ou WhatsApp; menor sem contato OK; import com warning
+- **Comportamento em violação:** 400 pedindo telefone ou WhatsApp (exceto `mode: import`)
+- **Implementado em:** `memberValidator.ts`, `memberFormSchema.ts`, `memberImportService.ts`, `memberIdentity.ts`
 - **Testado em:** `validators/__tests__/memberValidator.test.ts`
 - **Depende de:** [[BR-MEM-004]]
 

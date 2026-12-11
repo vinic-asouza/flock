@@ -110,7 +110,7 @@ Pré-membro em acompanhamento.
 | expected_admission_type | admission_type_enum | NULL | — | batismo / transferencia / … |
 | expected_congregation_id | uuid | NULL | — | Congregação prevista (SET NULL) |
 | mentor_id | uuid | NULL | — | FK → members (SET NULL) |
-| notes | text | NULL | — | ≤5000 chars (Joi) |
+| notes | text | NULL | — | ≤1000 chars (Joi/Zod) |
 | years_evangelical … weekly_activities_which | text/boolean | NULL | — | Questionário eclesiástico (12 campos, todos opcionais; ver [[BR-INT-003]]) |
 | status | integration_status_enum | NOT NULL | `em_progresso` | Pipeline |
 | created_at / updated_at | timestamptz | NOT NULL | utc now | Audit row |
@@ -120,8 +120,8 @@ Pré-membro em acompanhamento.
 - Pertence a: `churches`, opcionalmente `congregations`, `members` (mentor)
 - Não há `member_groups` nesta tabela — grupos só no convert (payload → members)
 
-**Soft delete:** não. Descarte = `status=descartado`. **DELETE = hard delete.**  
-**Auditoria:** `audit_logs` entity `integration_member` (action convert incluída).
+**Soft discard:** `status=descartado` (consultável; pode voltar). **Excluir:** hard DELETE só admin/owner.  
+**Auditoria:** `audit_logs` entity `integration_member` (action convert incluída); autor de cadastro público como `Cadastro público (link: {nome})`.
 
 > **Não conta** em `checkMemberLimit` até virar `members.active`.
 

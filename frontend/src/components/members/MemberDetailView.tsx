@@ -201,7 +201,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                     {member.address_number ? `, ${member.address_number}` : ''}
                   </p>
                 ) : (
-                  <p className="text-muted">Não informado</p>
+                  <p className="text-muted">—</p>
                 )}
                 {member.complement ? <p>{member.complement}</p> : null}
                 {(member.neighborhood || member.city || member.state) && (

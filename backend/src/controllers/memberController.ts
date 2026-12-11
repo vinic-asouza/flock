@@ -2,13 +2,19 @@ import { Response } from 'express';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { AuthRequest, Member } from '../types';
 import { validateMember } from '../validators/memberValidator';
-import { reportFiltersSchema } from '../validators/reportValidator';
+import { isValidIsoCalendarDate, reportFiltersSchema } from '../validators/reportValidator';
 import { logAudit } from '../utils/auditLogger';
 import { normalizeDateForDatabase, normalizeMemberDates } from '../utils/dateNormalizer';
 import { checkMemberLimit } from '../utils/planLimits';
 import { error as logError } from '../utils/logger';
 import { findMemberDuplicateWarnings, validateGroups } from '../utils/memberValidations';
-import { omitMemberControlFields, resolveConsentForCreate, resolveConsentForUpdate } from '../utils/memberIdentity';
+import {
+  collapseMemberName,
+  omitMemberControlFields,
+  resolveConsentForCreate,
+  resolveConsentForUpdate,
+} from '../utils/memberIdentity';
+import { applySpouseFieldsByMaritalStatus } from '../utils/spouseFieldsByMaritalStatus';
 import { calculateAge } from '../utils/ageCalculator';
 import {
   applyScopedCongregationFilter,
@@ -22,6 +28,7 @@ import {
   resolveSituationFromStatusBody,
   situationWriteFields,
 } from '../utils/memberSituation';
+import { isRangeNotSatisfiable } from '../utils/postgrestRange';
 
 /** Ano e mês civis de uma data só com dia, sem deslocar o fuso. */
 function civilYearMonth(value: string | Date): { year: string; month: string } | null {
@@ -112,40 +119,52 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Validações de datas
-    const validateDate = (dateStr: string) => {
-      if (!dateStr) return null;
-      const date = new Date(dateStr);
-      return isNaN(date.getTime()) ? null : date;
+    const listMemberDateFields: Array<{ param: string; value: string; label: string }> = [
+      { param: 'birth_date_from', value: birth_date_from, label: 'Data de nascimento (de)' },
+      { param: 'birth_date_to', value: birth_date_to, label: 'Data de nascimento (até)' },
+      { param: 'baptism_date_from', value: baptism_date_from, label: 'Data de batismo (de)' },
+      { param: 'baptism_date_to', value: baptism_date_to, label: 'Data de batismo (até)' },
+      { param: 'admission_date_from', value: admission_date_from, label: 'Data de recebimento (de)' },
+      { param: 'admission_date_to', value: admission_date_to, label: 'Data de recebimento (até)' },
+    ];
+    for (const { param, value, label } of listMemberDateFields) {
+      if (value && !isValidIsoCalendarDate(value)) {
+        return res.status(400).json({
+          error: 'Data inválida',
+          details: `${label} (${param}) deve ser uma data válida no formato YYYY-MM-DD`,
+        });
+      }
+    }
+
+    const parseListMemberDate = (dateStr: string): Date | null => {
+      if (!dateStr || !isValidIsoCalendarDate(dateStr)) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
     };
 
-    const birthFrom = validateDate(birth_date_from);
-    const birthTo = validateDate(birth_date_to);
-    const baptismFrom = validateDate(baptism_date_from);
-    const baptismTo = validateDate(baptism_date_to);
-    const admissionFrom = validateDate(admission_date_from);
-    const admissionTo = validateDate(admission_date_to);
+    const birthFrom = parseListMemberDate(birth_date_from);
+    const birthTo = parseListMemberDate(birth_date_to);
+    const baptismFrom = parseListMemberDate(baptism_date_from);
+    const baptismTo = parseListMemberDate(baptism_date_to);
+    const admissionFrom = parseListMemberDate(admission_date_from);
+    const admissionTo = parseListMemberDate(admission_date_to);
 
-    // Validações de faixa etária
-    if (age_from !== undefined && (age_from < 0 || age_from > 150)) {
-      return res.status(400).json({
-        error: 'Idade inválida',
-        details: 'A idade deve estar entre 0 e 150 anos'
-      });
+    // Faixa etária inválida: ignora filtros para não quebrar a listagem (QA DEV-236)
+    let effectiveAgeFrom = age_from;
+    let effectiveAgeTo = age_to;
+    if (effectiveAgeFrom !== undefined && (effectiveAgeFrom < 0 || effectiveAgeFrom > 150)) {
+      effectiveAgeFrom = undefined;
     }
-
-    if (age_to !== undefined && (age_to < 0 || age_to > 150)) {
-      return res.status(400).json({
-        error: 'Idade inválida',
-        details: 'A idade deve estar entre 0 e 150 anos'
-      });
+    if (effectiveAgeTo !== undefined && (effectiveAgeTo < 0 || effectiveAgeTo > 150)) {
+      effectiveAgeTo = undefined;
     }
-
-    if (age_from !== undefined && age_to !== undefined && age_from > age_to) {
-      return res.status(400).json({
-        error: 'Faixa etária inválida',
-        details: 'A idade inicial deve ser menor que a idade final'
-      });
+    if (
+      effectiveAgeFrom !== undefined &&
+      effectiveAgeTo !== undefined &&
+      effectiveAgeFrom > effectiveAgeTo
+    ) {
+      effectiveAgeFrom = undefined;
+      effectiveAgeTo = undefined;
     }
 
     const churchId = req.church!.churchId;
@@ -209,7 +228,16 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     }
 
     if (occupation) {
-      query = query.ilike('occupation', `%${occupation}%`);
+      const occupationTrimmed = occupation.trim();
+      // Rótulo do balde de relatórios: membros sem ocupação (null/vazio)
+      const occupationFolded = occupationTrimmed
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (/^nao\s*informado$/i.test(occupationFolded)) {
+        query = query.or('occupation.is.null,occupation.eq.""');
+      } else {
+        query = query.ilike('occupation', `%${occupationTrimmed}%`);
+      }
     }
 
     if (city) {
@@ -220,37 +248,51 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       query = query.eq('state', state);
     }
 
+    // Intervalos de data invertidos (from > to): ignora o par (evita resultado vazio silencioso)
+    const birthRangeValid = !(birthFrom && birthTo && birthFrom > birthTo);
+    const baptismRangeValid = !(baptismFrom && baptismTo && baptismFrom > baptismTo);
+    const admissionRangeValid = !(admissionFrom && admissionTo && admissionFrom > admissionTo);
+
     // Aplica filtros por datas
-    if (birthFrom) {
+    if (birthFrom && birthRangeValid) {
       query = query.gte('birth', birthFrom.toISOString());
     }
 
-    if (birthTo) {
+    if (birthTo && birthRangeValid) {
       query = query.lte('birth', birthTo.toISOString());
     }
 
-    if (baptismFrom) {
+    if (baptismFrom && baptismRangeValid) {
       query = query.gte('baptism_date', baptismFrom.toISOString());
     }
 
-    if (baptismTo) {
+    if (baptismTo && baptismRangeValid) {
       query = query.lte('baptism_date', baptismTo.toISOString());
     }
 
-    if (admissionFrom) {
+    if (admissionFrom && admissionRangeValid) {
       query = query.gte('admission_date', admissionFrom.toISOString());
     }
 
-    if (admissionTo) {
+    if (admissionTo && admissionRangeValid) {
       query = query.lte('admission_date', admissionTo.toISOString());
     }
 
-    // Aplica ordenação
+    // Aplica ordenação (+ id como desempate estável para paginação)
     query = query.order(sort_by, { ascending: sort_order === 'asc' });
+    query = query.order('id', { ascending: true });
 
     // ACHADO 01: filtros derivados (idade a partir de birth; filhos a partir de JSONB children)
     // não são pagináveis de forma confiável no PostgREST — buscar universo filtrado e paginar em memória.
-    const hasAgeFilter = age_from !== undefined || age_to !== undefined;
+    type MemberListRow = {
+      id: string;
+      birth?: string | null;
+      children?: unknown;
+      congregations?: unknown;
+      [key: string]: unknown;
+    };
+
+    const hasAgeFilter = effectiveAgeFrom !== undefined || effectiveAgeTo !== undefined;
     const needsMemoryFilter = hasAgeFilter || hasChildrenFilter !== undefined;
 
     // Função auxiliar de cálculo de idade (timezone-safe: parse manual de YYYY-MM-DD)
@@ -269,14 +311,6 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
 
     const memberHasChildren = (member: { children?: unknown }): boolean =>
       Array.isArray(member.children) && member.children.length > 0;
-
-    type MemberListRow = {
-      id: string;
-      birth?: string | null;
-      children?: unknown;
-      congregations?: unknown;
-      [key: string]: unknown;
-    };
 
     let filteredMembers: MemberListRow[];
     let actualCount: number;
@@ -300,8 +334,8 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
           if (!member.birth) return false;
           const age = calcAge(member.birth);
           if (age === null) return false;
-          if (age_from !== undefined && age < age_from) return false;
-          if (age_to !== undefined && age > age_to) return false;
+          if (effectiveAgeFrom !== undefined && age < effectiveAgeFrom) return false;
+          if (effectiveAgeTo !== undefined && age > effectiveAgeTo) return false;
           return true;
         });
       }
@@ -312,6 +346,9 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
         );
       }
 
+      // Query já vem ordenada por sort_by + id; filter() preserva a ordem — sem re-sort
+      // (localeCompare code-unit reordenaria nomes acentuados).
+
       actualCount = memoryFiltered.length;
       filteredMembers = memoryFiltered.slice(offset, offset + limit);
 
@@ -321,15 +358,20 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
         .range(offset, offset + limit - 1);
 
       if (membersError) {
-        logError('Erro ao buscar membros:', membersError);
-        return res.status(500).json({
-          error: 'Erro ao buscar membros',
-          details: membersError.message
-        });
+        if (isRangeNotSatisfiable(membersError)) {
+          filteredMembers = [];
+          actualCount = typeof count === 'number' ? count : 0;
+        } else {
+          logError('Erro ao buscar membros:', membersError);
+          return res.status(500).json({
+            error: 'Erro ao buscar membros',
+            details: membersError.message
+          });
+        }
+      } else {
+        filteredMembers = members || [];
+        actualCount = count || 0;
       }
-
-      filteredMembers = members || [];
-      actualCount = count || 0;
     }
 
     // Buscar grupos para todos os membros
@@ -611,7 +653,11 @@ export const createMember = async (req: AuthRequest, res: Response) => {
     const groupIds = Array.isArray(groups) ? groups : [];
 
     // Normalizar datas antes de criar o membro (evita problemas de timezone)
-    const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    let normalizedData = normalizeMemberDates(dataWithoutGroups);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
+    if (normalizedData.name != null) {
+      normalizedData.name = collapseMemberName(normalizedData.name as string);
+    }
 
     const congregationId = normalizedData.congregation_id as string | null | undefined;
     if (!congregationId || typeof congregationId !== 'string' || congregationId.trim() === '') {
@@ -868,7 +914,11 @@ export const updateMember = async (req: AuthRequest, res: Response) => {
     const newGroupIds = Array.isArray(groups) ? groups : [];
 
     // Normalizar datas antes de atualizar o membro (evita problemas de timezone)
-    const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    let normalizedData = normalizeMemberDates(dataWithoutGroups);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
+    if (normalizedData.name != null) {
+      normalizedData.name = collapseMemberName(normalizedData.name as string);
+    }
 
     // Só valida se o campo foi explicitamente enviado no payload
     if ('congregation_id' in dataWithoutGroups) {
@@ -1485,21 +1535,48 @@ export const getMemberReports = async (req: AuthRequest, res: Response) => {
       Object.entries(maritalStats).sort(([a], [b]) => a.localeCompare(b))
     );
 
-    // Estatísticas por congregação (apenas membros ativos)
-    const congregationStats = activeMembersOnly.reduce((acc, member) => {
+    // Estatísticas por congregação (apenas membros ativos) —
+    // seed com todas as congregações do escopo para incluir as com 0 membros.
+    const congregationStats: Record<
+      string,
+      { count: number; id: string | null; is_primary: boolean }
+    > = {};
+
+    {
+      let congregationsQuery = supabase
+        .from('congregations')
+        .select('id, name, is_primary')
+        .eq('church_id', churchId)
+        .order('name', { ascending: true });
+      congregationsQuery = applyScopedCongregationFilter(congregationsQuery, 'id', scoped);
+      const { data: allCongregations } = await congregationsQuery;
+      for (const congregation of allCongregations || []) {
+        const label = congregation.name || 'Sem nome';
+        congregationStats[label] = {
+          count: 0,
+          id: congregation.id,
+          is_primary: Boolean(congregation.is_primary),
+        };
+      }
+    }
+
+    activeMembersOnly.forEach((member) => {
       const congregationName = member.congregations?.name || 'Sem congregação';
       const congregationId = member.congregations?.id || null;
       const isPrimary = Boolean(member.congregations?.is_primary);
-      
-      if (!acc[congregationName]) {
-        acc[congregationName] = { count: 0, id: congregationId, is_primary: isPrimary };
+
+      if (!congregationStats[congregationName]) {
+        congregationStats[congregationName] = {
+          count: 0,
+          id: congregationId,
+          is_primary: isPrimary,
+        };
       }
-      acc[congregationName].count++;
+      congregationStats[congregationName].count++;
       if (isPrimary) {
-        acc[congregationName].is_primary = true;
+        congregationStats[congregationName].is_primary = true;
       }
-      return acc;
-    }, {} as Record<string, { count: number; id: string | null; is_primary: boolean }>);
+    });
 
     // Estatísticas Com filhos / Sem filhos (apenas membros ativos)
     const hasChildrenStats = activeMembersOnly.reduce(

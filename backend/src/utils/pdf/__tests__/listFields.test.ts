@@ -95,6 +95,8 @@ describe('columnsFromFields / resolveExportColumns', () => {
     expect(memberCsvFieldValue(member, 'children')).toBe('Pedro|10/01/2018|Sim');
     expect(memberCsvFieldValue(member, 'congregation')).toBe('Sede');
     expect(memberCsvFieldValue(member, 'email')).toBe('');
-    expect(CSV_IMPORT_SKIP_FIELD_IDS).toEqual(['age', 'active', 'congregation']);
+    expect(CSV_IMPORT_SKIP_FIELD_IDS).toEqual(['active', 'congregation']);
+    expect(memberCsvFieldLabels).not.toHaveProperty('age');
+    expect(memberListFieldLabels).toHaveProperty('age');
   });
 });

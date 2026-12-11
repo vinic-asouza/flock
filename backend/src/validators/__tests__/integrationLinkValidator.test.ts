@@ -45,4 +45,28 @@ describe('validateIntegrationLink', () => {
 
     expect(error).toBeDefined();
   });
+
+  it('should reject past expiry with specific message', () => {
+    const past = new Date();
+    past.setDate(past.getDate() - 1);
+    const { error } = validateIntegrationLink({
+      expires_at: past.toISOString(),
+      default_congregation_id: VALID_UUID,
+    });
+
+    expect(error).toBeDefined();
+    expect(error?.details[0]?.message).toMatch(/deve ser no futuro/i);
+  });
+
+  it('should reject expiry more than 1 year ahead with specific message', () => {
+    const far = new Date();
+    far.setFullYear(far.getFullYear() + 2);
+    const { error } = validateIntegrationLink({
+      expires_at: far.toISOString(),
+      default_congregation_id: VALID_UUID,
+    });
+
+    expect(error).toBeDefined();
+    expect(error?.details[0]?.message).toMatch(/mais de 1 ano no futuro/i);
+  });
 });

@@ -1,4 +1,6 @@
 import { PdfContext, ensureSpace, formatGeneratedAt } from './document';
+import { sanitizePdfLabel } from './format';
+import { truncateToWidth } from './table';
 import { PdfColor, PdfFont, PdfSpace, PdfType } from './tokens';
 
 export function drawDocumentHeader(ctx: PdfContext): void {
@@ -88,7 +90,7 @@ export function drawDocumentFooters(ctx: PdfContext): void {
       .font(PdfFont.regular)
       .fontSize(PdfType.footer)
       .fillColor(PdfColor.muted)
-      .text(`${generated}  ·  Flock`, left, footerY, {
+      .text(`${generated}  ·  Flock Print`, left, footerY, {
         width: contentWidth * 0.65,
         align: 'left',
         lineBreak: false,
@@ -392,10 +394,12 @@ export function drawKpiRow(ctx: PdfContext, items: KpiItem[]): void {
 export function drawBarList(
   ctx: PdfContext,
   rows: Array<{ label: string; count: number }>,
-  opts?: { maxBars?: number }
+  opts?: { maxBars?: number; preserveOrder?: boolean }
 ): void {
   const maxBars = opts?.maxBars ?? 12;
-  const sorted = [...rows].sort((a, b) => b.count - a.count).slice(0, maxBars);
+  const sorted = opts?.preserveOrder
+    ? [...rows].slice(0, maxBars)
+    : [...rows].sort((a, b) => b.count - a.count).slice(0, maxBars);
   if (!sorted.length) {
     ensureSpace(ctx, 16);
     ctx.doc
@@ -415,13 +419,14 @@ export function drawBarList(
   const barMax = contentWidth - labelW - countW - 12;
 
   sorted.forEach((row) => {
-    ensureSpace(ctx, 16);
+    ensureSpace(ctx, 18);
     const y = doc.y;
+    const label = truncateToWidth(doc, sanitizePdfLabel(row.label), labelW);
     doc
       .font(PdfFont.regular)
       .fontSize(PdfType.value)
       .fillColor(PdfColor.ink)
-      .text(row.label, left, y, { width: labelW, lineBreak: false });
+      .text(label, left, y, { width: labelW, lineBreak: false });
 
     const barW = Math.max(4, (row.count / max) * barMax);
     doc
@@ -441,7 +446,7 @@ export function drawBarList(
         lineBreak: false,
       });
 
-    doc.y = y + 15;
+    doc.y = y + 17;
   });
   doc.moveDown(0.3);
 }

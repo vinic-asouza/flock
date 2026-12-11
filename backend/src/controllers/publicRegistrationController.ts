@@ -3,10 +3,11 @@ import { supabaseAdmin as supabase } from '../services/supabase';
 import { PublicRegistrationRequest, Member } from '../types';
 import { validateMember } from '../validators/memberValidator';
 import { findMemberDuplicateWarnings } from '../utils/memberValidations';
-import { omitMemberControlFields, resolveConsentForCreate } from '../utils/memberIdentity';
+import { collapseMemberName, omitMemberControlFields, resolveConsentForCreate } from '../utils/memberIdentity';
 import { normalizeMemberDates } from '../utils/dateNormalizer';
 import { checkMemberLimit } from '../utils/planLimits';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
+import { applySpouseFieldsByMaritalStatus } from '../utils/spouseFieldsByMaritalStatus';
 
 /**
  * Valida um link de registro público (sem criar membro)
@@ -192,6 +193,9 @@ export const createMemberViaPublicLink = async (
       ...req.body,
       congregation_id: congregationId,
     };
+    if (payload.name != null) {
+      payload.name = collapseMemberName(payload.name as string);
+    }
 
     const { error: validationError } = validateMember(payload, { mode: 'create' });
     if (validationError) {
@@ -201,7 +205,8 @@ export const createMemberViaPublicLink = async (
       });
     }
 
-    const normalizedData = normalizeMemberDates(payload);
+    let normalizedData = normalizeMemberDates(payload);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
     const duplicateWarnings = await findMemberDuplicateWarnings(churchId, {
       name: normalizedData.name as string,
       birth: normalizedData.birth,

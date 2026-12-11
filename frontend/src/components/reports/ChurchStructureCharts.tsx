@@ -55,24 +55,20 @@ export function ChurchStructureCharts({ data, loading = false }: ChurchStructure
     return result;
   }, [data.congregations]);
 
-  const congregationsPieData = useMemo(() => {
-    const slices = congregationsData.map((item, index) => ({
-      label: item.label,
-      value: item.value,
-      color: chartCategoryAt(index),
-    }));
+  const congregationsWithMembers = useMemo(
+    () => congregationsData.filter((item) => item.value > 0),
+    [congregationsData]
+  );
 
-    if (slices.length <= 10) {
-      return slices;
-    }
-
-    const top = slices.slice(0, 9);
-    const othersValue = slices.slice(9).reduce((sum, item) => sum + item.value, 0);
-    return [
-      ...top,
-      { label: 'Outros', value: othersValue, color: '#9ca3af' },
-    ];
-  }, [congregationsData]);
+  const congregationsPieData = useMemo(
+    () =>
+      congregationsWithMembers.map((item, index) => ({
+        label: item.label,
+        value: item.value,
+        color: chartCategoryAt(index),
+      })),
+    [congregationsWithMembers]
+  );
 
   const handleManageCongregations = () => {
     router.push('/congregations');
@@ -113,7 +109,12 @@ export function ChurchStructureCharts({ data, loading = false }: ChurchStructure
       <div className="rounded-lg border border-gray-200 bg-white p-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(220px,30%)]">
           <div className="min-w-0">
-            <BarChart data={congregationsData} orientation="horizontal" maxBars={10} showPercentage={true} />
+            <BarChart
+              data={congregationsWithMembers}
+              orientation="horizontal"
+              maxBars={Math.max(congregationsWithMembers.length, 1)}
+              showPercentage={true}
+            />
           </div>
           <div className="min-w-0">
             <h3 className="mb-4 text-base font-medium text-gray-900">Proporção</h3>

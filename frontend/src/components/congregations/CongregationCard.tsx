@@ -71,7 +71,12 @@ export function CongregationCard({
               onDelete?.();
             }}
             disabled={deleteDisabled}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+            aria-label={deleteTooltip}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded border transition-colors disabled:cursor-not-allowed ${
+              deleteDisabled
+                ? 'border-dashed border-brand-200 bg-canvas text-brand-300 opacity-100'
+                : 'border-transparent text-muted hover:bg-accent-50 hover:text-red-600'
+            }`}
           >
             <Trash2 size={18} />
           </button>

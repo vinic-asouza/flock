@@ -51,7 +51,9 @@ export default function AuthCallbackPage() {
 
         // ACHADO 03: adicionar credentials: 'include' para que cookies Set-Cookie
         // do backend sejam gravados corretamente em ambientes cross-origin
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/auth/callback`, {
+        // NEXT_PUBLIC_API_URL já inclui /api (ex.: https://api.flockapp.com.br/api)
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+        const response = await fetch(`${apiBase.replace(/\/$/, '')}/auth/callback`, {
           method: 'POST',
           credentials: 'include',
           headers: {

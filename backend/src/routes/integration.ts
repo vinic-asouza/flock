@@ -19,7 +19,7 @@ router.get('/', listIntegrationMembers);
 router.get('/:id', getIntegrationMember);
 router.post('/', requireRole('editor'), createIntegrationMember);
 router.put('/:id', requireRole('editor'), updateIntegrationMember);
-router.delete('/:id', requireRole('editor'), deleteIntegrationMember);
+router.delete('/:id', requireRole('admin'), deleteIntegrationMember);
 router.post('/:id/convert', requireRole('editor'), convertIntegrationMember);
 
 export default router;

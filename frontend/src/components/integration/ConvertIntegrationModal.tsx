@@ -107,19 +107,24 @@ export function ConvertIntegrationModal({
   const handleSubmit = async (formData: { name: string; [key: string]: unknown }) => {
     if (!integrationMember) return;
 
-    try {
-      setIsLoading(true);
-      setError(null);
+    setIsLoading(true);
+    setError(null);
 
+    try {
       const result = await apiService.convertIntegrationMember(integrationMember.id, formData);
       onSuccess(result);
       onClose();
-    } catch (err: unknown) {
-      const errorMessage = formatApiError(err);
-      setError(errorMessage);
-      // Não resetar o formulário - os dados devem permanecer
-    } finally {
       setIsLoading(false);
+    } catch (err: unknown) {
+      setIsLoading(false);
+      const status = (err as { status?: number }).status;
+      // 409 de duplicidade: MemberForm trata o banner de confirmação
+      if (status === 409) {
+        throw err;
+      }
+      setError(formatApiError(err));
+      // Relançar para o MemberForm não limpar o formulário em mode="create"
+      throw err;
     }
   };
 
@@ -140,12 +145,6 @@ export function ConvertIntegrationModal({
       closeOnEscape={!isLoading}
     >
       <div className="flex flex-col min-h-0">
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 mx-4 sm:mx-6 mt-4 rounded-lg text-sm break-words">
-            {error}
-          </div>
-        )}
-
         {integrationMember && (
           <div className="bg-accent-50 border-b border-accent-500/20 text-accent-600 px-4 sm:px-6 py-3 text-sm">
             <p className="font-medium">
@@ -162,10 +161,10 @@ export function ConvertIntegrationModal({
             onSubmit={handleSubmit}
             onCancel={handleClose}
             isLoading={isLoading}
+            error={error}
           />
         </div>
       </div>
     </Modal>
   );
 }
-

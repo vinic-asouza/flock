@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import apiService from '@/services/api';
 
@@ -22,7 +23,8 @@ export function DeleteMemberModal({ isOpen, onClose, memberId, memberName, onSuc
       setError(null);
       
       await apiService.deleteMember(memberId);
-      
+      toast.success('Membro excluído com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       onSuccess(memberId);
       onClose();
     } catch (err: unknown) {

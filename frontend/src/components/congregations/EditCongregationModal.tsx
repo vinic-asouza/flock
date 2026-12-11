@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { CongregationForm } from './CongregationForm';
@@ -67,10 +68,13 @@ export function EditCongregationModal({ isOpen, onClose, congregationId, onSucce
       setError(null);
       
       const updatedCongregation = await apiService.updateCongregation(congregationId, data);
+      toast.success('Congregação atualizada com sucesso');
       onSuccess(updatedCongregation);
       onClose();
     } catch (err: unknown) {
       setError(formatApiError(err));
+      // Repropagar para o formulário não resetar os campos (unicidade etc.)
+      throw err;
     } finally {
       setIsLoading(false);
     }

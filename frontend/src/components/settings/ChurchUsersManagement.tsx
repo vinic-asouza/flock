@@ -164,7 +164,7 @@ function UserRowActions({
         size="sm"
         variant="secondary"
         onClick={() => onDelete(item)}
-        className={`text-red-600 hover:bg-red-50 ${isCard ? 'min-h-11 px-3' : ''}`}
+        className={`min-h-11 min-w-11 text-red-600 hover:bg-red-50 ${isCard ? 'px-3' : ''}`}
         aria-label="Remover usuário"
       >
         <Trash2 size={14} />
@@ -274,6 +274,7 @@ export function ChurchUsersManagement() {
   const [role, setRole] = useState<ChurchUserRole>('reader');
   const [accessAllCongregations, setAccessAllCongregations] = useState(true);
   const [selectedCongregationIds, setSelectedCongregationIds] = useState<string[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ChurchUserListItem | null>(null);
@@ -282,6 +283,7 @@ export function ChurchUsersManagement() {
   const [editAccessAllCongregations, setEditAccessAllCongregations] = useState(true);
   const [editSelectedCongregationIds, setEditSelectedCongregationIds] = useState<string[]>([]);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingUser, setDeletingUser] = useState<ChurchUserListItem | null>(null);
@@ -313,7 +315,14 @@ export function ChurchUsersManagement() {
     setIsAddModalOpen(false);
     setEmail('');
     setRole('reader');
+    setFormError(null);
     resetAddScope();
+  };
+
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingUser(null);
+    setEditError(null);
   };
 
   const fetchCongregations = async () => {
@@ -351,14 +360,15 @@ export function ChurchUsersManagement() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     const trimmed = email.trim().toLowerCase();
     if (!trimmed) {
-      toast.error('Informe o email');
+      setFormError('Informe o email');
       return;
     }
     const scopeError = validateCongregationScope(role, accessAllCongregations, selectedCongregationIds);
     if (scopeError) {
-      toast.error(scopeError);
+      setFormError(scopeError);
       return;
     }
     try {
@@ -374,7 +384,9 @@ export function ChurchUsersManagement() {
       closeAddModal();
       fetchList();
     } catch (err: unknown) {
-      toast.error(formatApiError(err));
+      const message = formatApiError(err);
+      setFormError(message);
+      toast.error(message);
     } finally {
       setAdding(false);
     }
@@ -387,11 +399,13 @@ export function ChurchUsersManagement() {
     setEditStatus(item.status);
     setEditAccessAllCongregations(item.accessAllCongregations ?? true);
     setEditSelectedCongregationIds(item.congregationIds ?? []);
+    setEditError(null);
     setIsEditModalOpen(true);
   };
 
   const handleUpdate = async () => {
     if (!editingUser || editingUser.role === 'owner') return;
+    setEditError(null);
     const needsScope = editRole === 'reader' || editRole === 'editor';
     if (needsScope) {
       const scopeError = validateCongregationScope(
@@ -400,10 +414,26 @@ export function ChurchUsersManagement() {
         editSelectedCongregationIds
       );
       if (scopeError) {
-        toast.error(scopeError);
+        setEditError(scopeError);
         return;
       }
     }
+
+    const sameRole = editRole === editingUser.role;
+    const sameStatus = editStatus === editingUser.status;
+    const originalAccessAll = editingUser.accessAllCongregations ?? true;
+    const originalIds = [...(editingUser.congregationIds ?? [])].sort().join(',');
+    const nextIds = [...editSelectedCongregationIds].sort().join(',');
+    const sameScope = !needsScope
+      ? true
+      : editAccessAllCongregations === originalAccessAll &&
+        (editAccessAllCongregations || nextIds === originalIds);
+
+    if (sameRole && sameStatus && sameScope) {
+      setEditError('Nenhuma alteração para salvar');
+      return;
+    }
+
     try {
       setSavingEdit(true);
       const payload: {
@@ -418,11 +448,12 @@ export function ChurchUsersManagement() {
       }
       await apiService.updateChurchUser(editingUser.id, payload);
       toast.success('Usuário atualizado');
-      setIsEditModalOpen(false);
-      setEditingUser(null);
+      closeEditModal();
       fetchList();
     } catch (err: unknown) {
-      toast.error(formatApiError(err));
+      const message = formatApiError(err);
+      setEditError(message);
+      toast.error(message);
     } finally {
       setSavingEdit(false);
     }
@@ -633,10 +664,17 @@ export function ChurchUsersManagement() {
             <Input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="email@exemplo.com"
               disabled={adding}
+              error={formError && !email.trim() ? formError : undefined}
             />
+            {formError && email.trim() ? (
+              <p className="text-sm text-red-600">{formError}</p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <label className="block text-sm font-medium text-brand-700">Papel</label>
@@ -645,6 +683,7 @@ export function ChurchUsersManagement() {
               onChange={(value) => {
                 const newRole = value as ChurchUserRole;
                 setRole(newRole);
+                if (formError) setFormError(null);
                 if (newRole === 'admin') resetAddScope();
               }}
               options={ROLE_OPTIONS}
@@ -654,9 +693,15 @@ export function ChurchUsersManagement() {
           {showAddScope && (
             <CongregationScopePicker
               accessAllCongregations={accessAllCongregations}
-              onAccessAllChange={setAccessAllCongregations}
+              onAccessAllChange={(value) => {
+                setAccessAllCongregations(value);
+                if (formError) setFormError(null);
+              }}
               selectedIds={selectedCongregationIds}
-              onSelectedIdsChange={setSelectedCongregationIds}
+              onSelectedIdsChange={(ids) => {
+                setSelectedCongregationIds(ids);
+                if (formError) setFormError(null);
+              }}
               congregations={congregations}
               loading={congregationsLoading}
               disabled={adding}
@@ -672,10 +717,7 @@ export function ChurchUsersManagement() {
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => {
-          if (!savingEdit) {
-            setIsEditModalOpen(false);
-            setEditingUser(null);
-          }
+          if (!savingEdit) closeEditModal();
         }}
         title="Editar usuário"
         size="md"
@@ -685,10 +727,7 @@ export function ChurchUsersManagement() {
               type="button"
               variant="secondary"
               disabled={savingEdit}
-              onClick={() => {
-                setIsEditModalOpen(false);
-                setEditingUser(null);
-              }}
+              onClick={closeEditModal}
               className="min-h-11 w-full sm:w-auto"
             >
               Cancelar
@@ -709,6 +748,11 @@ export function ChurchUsersManagement() {
         <div className="space-y-4 p-4 sm:p-6">
           {editingUser && (
             <>
+              {editError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                  <p className="text-sm text-red-800">{editError}</p>
+                </div>
+              )}
               <div className="flex items-center gap-3 rounded-lg border border-blue-100 bg-accent-50 p-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-semibold text-accent-600">
                   {(editingUser.email ?? editingUser.user_id)?.[0]?.toUpperCase() ?? 'U'}
@@ -728,6 +772,7 @@ export function ChurchUsersManagement() {
                     onChange={(value) => {
                       const newRole = value as ChurchUserRole;
                       setEditRole(newRole);
+                      if (editError) setEditError(null);
                       if (newRole === 'admin') {
                         setEditAccessAllCongregations(true);
                         setEditSelectedCongregationIds([]);
@@ -740,7 +785,10 @@ export function ChurchUsersManagement() {
                   <label className="block text-sm font-medium text-brand-700">Status</label>
                   <Select
                     value={editStatus}
-                    onChange={(value) => setEditStatus(value)}
+                    onChange={(value) => {
+                      setEditStatus(value);
+                      if (editError) setEditError(null);
+                    }}
                     options={STATUS_OPTIONS}
                   />
                 </div>
@@ -748,9 +796,15 @@ export function ChurchUsersManagement() {
               {showEditScope && (
                 <CongregationScopePicker
                   accessAllCongregations={editAccessAllCongregations}
-                  onAccessAllChange={setEditAccessAllCongregations}
+                  onAccessAllChange={(value) => {
+                    setEditAccessAllCongregations(value);
+                    if (editError) setEditError(null);
+                  }}
                   selectedIds={editSelectedCongregationIds}
-                  onSelectedIdsChange={setEditSelectedCongregationIds}
+                  onSelectedIdsChange={(ids) => {
+                    setEditSelectedCongregationIds(ids);
+                    if (editError) setEditError(null);
+                  }}
                   congregations={congregations}
                   loading={congregationsLoading}
                   disabled={savingEdit}

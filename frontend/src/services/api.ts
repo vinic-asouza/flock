@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { getFilenameFromContentDisposition } from '@/utils';
+import { formatDateForFilename, getFilenameFromContentDisposition } from '@/utils';
 import {
   LoginData,
   RegisterData,
@@ -164,6 +164,30 @@ class ApiService {
           enhancedError.originalError = error.response.data;
 
           return Promise.reject(enhancedError);
+        }
+
+        // Timeout / rede sem response.data (ex.: Painel filtro congregação)
+        if (
+          error.code === 'ECONNABORTED' ||
+          (typeof error.message === 'string' && /timeout of \d+ms exceeded/i.test(error.message))
+        ) {
+          const timeoutError = new Error(
+            'A consulta demorou mais que o esperado. Tente novamente.'
+          ) as Error & { code?: string };
+          timeoutError.code = 'ECONNABORTED';
+          return Promise.reject(timeoutError);
+        }
+
+        if (
+          error.code === 'ERR_NETWORK' ||
+          (typeof error.message === 'string' &&
+            (/^network error$/i.test(error.message) || /failed to fetch/i.test(error.message)))
+        ) {
+          const networkError = new Error(
+            'Sem conexão com a internet. Verifique a rede e tente novamente.'
+          ) as Error & { code?: string };
+          networkError.code = 'ERR_NETWORK';
+          return Promise.reject(networkError);
         }
 
         return Promise.reject(error);
@@ -847,7 +871,8 @@ class ApiService {
     if (filters?.search) queryParams.append('search', filters.search);
 
     const url = `/members/reports?${queryParams.toString()}`;
-    const response = await this.api.get(url);
+    // Painel com filtro de congregação pode passar dos 10s globais (DEV-235 / F-43)
+    const response = await this.api.get(url, { timeout: 30000 });
     return response.data;
   }
 
@@ -1010,7 +1035,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-cadastro-membro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-cadastro-membro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1035,7 +1060,7 @@ class ApiService {
 
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-pre-cadastro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-pre-cadastro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1066,6 +1091,8 @@ class ApiService {
     search?: string;
     congregation_id?: string;
     status?: string;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
   }): Promise<Blob> {
     const response = await this.api.post('/export/groups/list', {
       filters: filters ?? {},
@@ -1098,7 +1125,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ministerio-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ministerio-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 
@@ -1114,7 +1141,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `congregacao-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `congregacao-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 
@@ -1325,8 +1352,30 @@ export function formatApiError(err: unknown): string {
   if (!(err instanceof Error)) {
     return 'Ocorreu um erro inesperado.';
   }
-  const enhanced = err as Error & { details?: string | string[] };
-  const details = enhanced.details;
+
+  const axiosLike = err as Error & {
+    code?: string;
+    details?: string | string[];
+    message?: string;
+    response?: { status?: number };
+  };
+  const message = axiosLike.message || '';
+  if (
+    axiosLike.code === 'ECONNABORTED' ||
+    /timeout of \d+ms exceeded/i.test(message)
+  ) {
+    return 'A consulta demorou mais que o esperado. Tente novamente.';
+  }
+
+  if (
+    axiosLike.code === 'ERR_NETWORK' ||
+    /^network error$/i.test(message) ||
+    /failed to fetch/i.test(message)
+  ) {
+    return 'Sem conexão com a internet. Verifique a rede e tente novamente.';
+  }
+
+  const details = axiosLike.details;
   if (details) {
     const detailsText = Array.isArray(details) ? details.join('; ') : details;
     return `${err.message}: ${detailsText}`;

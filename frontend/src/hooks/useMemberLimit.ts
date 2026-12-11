@@ -22,10 +22,13 @@ export function useMemberLimit() {
   const [memberLimitLoadFailed, setMemberLimitLoadFailed] = useState(false);
   const [isRetryingMemberLimit, setIsRetryingMemberLimit] = useState(false);
 
-  const loadMemberLimit = useCallback(async () => {
+  const loadMemberLimit = useCallback(async (options?: { force?: boolean }) => {
     if (user) {
       try {
-        const data = await apiService.getMemberLimit();
+        if (options?.force) {
+          apiService.clearMemberLimitCache();
+        }
+        const data = await apiService.getMemberLimit({ force: options?.force });
         setMemberLimit(data);
         setMemberLimitLoadFailed(false);
       } catch {
@@ -40,7 +43,7 @@ export function useMemberLimit() {
 
   const retryMemberLimit = useCallback(async () => {
     setIsRetryingMemberLimit(true);
-    await loadMemberLimit();
+    await loadMemberLimit({ force: true });
     setIsRetryingMemberLimit(false);
   }, [loadMemberLimit]);
 
@@ -50,7 +53,7 @@ export function useMemberLimit() {
 
   useEffect(() => {
     const handleMemberUpdate = () => {
-      void loadMemberLimit();
+      void loadMemberLimit({ force: true });
     };
     window.addEventListener('memberUpdated', handleMemberUpdate);
     return () => window.removeEventListener('memberUpdated', handleMemberUpdate);

@@ -2,6 +2,7 @@
 
 import { BarChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
+import { formatPercentPtBr } from '@/utils';
 
 interface BarChartProps {
   data: BarChartData[];
@@ -57,7 +58,7 @@ export function BarChart({
                   <span className="font-semibold text-primary">{item.value.toLocaleString('pt-BR')}</span>
                   {showPercentage && item.label !== 'Total' && totalForPercentage > 0 && (
                     <span className="ml-1 text-gray-500">
-                      ({((item.value / totalForPercentage) * 100).toFixed(1)}%)
+                      ({formatPercentPtBr((item.value / totalForPercentage) * 100)})
                     </span>
                   )}
                 </span>

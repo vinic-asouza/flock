@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { IntegrationMember } from '@/types';
 import { IntegrationStatusBadge } from './IntegrationStatusBadge';
-import { Edit, UserPlus, Trash2 } from 'lucide-react';
+import { Edit, UserPlus, Trash2, XCircle } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { CardHeader } from '@/components/ui/CardHeader';
@@ -18,10 +18,16 @@ const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igre
 interface IntegrationCardProps {
   member: IntegrationMember;
   canEdit?: boolean;
+  /** Admin/owner: permite exclusão permanente. */
+  canHardDelete?: boolean;
   listPosition?: StackedListPosition;
   onEdit?: () => void;
   onConvert?: () => void;
+  /** Soft discard (status → descartado). Preferido sobre onDelete. */
+  onDiscard?: () => void;
+  /** @deprecated Use onDiscard. Mantido para compatibilidade. */
   onDelete?: () => void;
+  onHardDelete?: () => void;
   onView?: () => void;
 }
 
@@ -41,10 +47,13 @@ const admissionLabels: Record<string, string> = {
 export function IntegrationCard({
   member,
   canEdit = true,
+  canHardDelete = false,
   listPosition = 'single',
   onEdit,
   onConvert,
+  onDiscard,
   onDelete,
+  onHardDelete,
   onView,
 }: IntegrationCardProps) {
   const readOnly = canEdit === false;
@@ -53,8 +62,11 @@ export function IntegrationCard({
     ? admissionLabels[member.expected_admission_type] || member.expected_admission_type
     : null;
   const canIntegrate = member.status === 'em_progresso';
-  const canDelete = member.status !== 'integrado';
+  const canDiscard = member.status === 'em_progresso';
+  const isDiscarded = member.status === 'descartado';
   const isIntegrated = member.status === 'integrado';
+  const discardHandler = onDiscard ?? onDelete;
+  const showNonIntegratedActions = !isIntegrated;
 
   const stopCardNavigation = (event: MouseEvent | KeyboardEvent) => {
     event.stopPropagation();
@@ -128,40 +140,61 @@ export function IntegrationCard({
         onClick={stopCardNavigation}
         onKeyDown={stopCardNavigation}
       >
-        {!isIntegrated && (
+        {showNonIntegratedActions && (
           <>
             <button
               type="button"
-              title={readOnly ? READER_TOOLTIP : 'Editar'}
+              title={
+                readOnly
+                  ? READER_TOOLTIP
+                  : isDiscarded
+                    ? 'Editar (pode alterar o status)'
+                    : 'Editar'
+              }
               onClick={onEdit}
               disabled={readOnly}
               className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <Edit size={18} />
             </button>
-            <button
-              type="button"
-              title={readOnly ? READER_TOOLTIP : 'Descartar'}
-              onClick={onDelete}
-              disabled={!canDelete || readOnly}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <Trash2 size={18} />
-            </button>
-            <button
-              type="button"
-              title={readOnly ? READER_TOOLTIP : 'Integrar'}
-              onClick={onConvert}
-              disabled={!canIntegrate || readOnly}
-              className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${
-                canIntegrate && !readOnly
-                  ? 'bg-accent-100 text-primary hover:bg-accent-500/20'
-                  : 'bg-gray-200 text-brand-500 cursor-not-allowed'
-              }`}
-            >
-              <UserPlus size={18} className="shrink-0" />
-              Integrar
-            </button>
+            {canDiscard && discardHandler ? (
+              <button
+                type="button"
+                title={readOnly ? READER_TOOLTIP : 'Descartar'}
+                onClick={discardHandler}
+                disabled={readOnly}
+                className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <XCircle size={18} />
+              </button>
+            ) : null}
+            {canHardDelete && onHardDelete ? (
+              <button
+                type="button"
+                title={readOnly ? READER_TOOLTIP : 'Excluir permanentemente'}
+                onClick={onHardDelete}
+                disabled={readOnly}
+                className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-red-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <Trash2 size={18} />
+              </button>
+            ) : null}
+            {!isDiscarded ? (
+              <button
+                type="button"
+                title={readOnly ? READER_TOOLTIP : 'Integrar'}
+                onClick={onConvert}
+                disabled={!canIntegrate || readOnly}
+                className={`inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex-1 sm:flex-initial ${
+                  canIntegrate && !readOnly
+                    ? 'bg-accent-100 text-primary hover:bg-accent-500/20'
+                    : 'bg-gray-200 text-brand-500 cursor-not-allowed'
+                }`}
+              >
+                <UserPlus size={18} className="shrink-0" />
+                Integrar
+              </button>
+            ) : null}
           </>
         )}
       </div>

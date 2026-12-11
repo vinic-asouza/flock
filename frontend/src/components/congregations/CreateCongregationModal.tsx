@@ -34,11 +34,16 @@ export function CreateCongregationModal({ isOpen, onClose, onSuccess }: CreateCo
       onSuccess(response);
       onClose();
     } catch (err: unknown) {
-      const errorResponse = err as { response?: { data?: { error?: string; details?: string } } };
-      const errorMessage = errorResponse.response?.data?.details 
-        || errorResponse.response?.data?.error 
+      const errorResponse = err as { response?: { data?: { error?: string; details?: string } }; details?: string | string[]; message?: string };
+      const details = errorResponse.details;
+      const detailsText = Array.isArray(details) ? details.join('; ') : details;
+      const errorMessage = detailsText
+        || errorResponse.response?.data?.details
+        || errorResponse.response?.data?.error
         || (err instanceof Error ? err.message : 'Erro ao criar congregação');
       setError(errorMessage);
+      // Repropagar para o formulário não resetar os campos (unicidade etc.)
+      throw err;
     } finally {
       setIsLoading(false);
     }

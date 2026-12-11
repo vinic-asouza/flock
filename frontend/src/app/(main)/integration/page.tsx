@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, LinkIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAuth } from '@/context/AuthContext';
@@ -21,7 +22,10 @@ import { MembersSkeleton } from '@/components/members/MembersSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
 import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
-import apiService from '@/services/api';
+import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import apiService, { formatApiError } from '@/services/api';
+import { formatMemberName } from '@/utils/formatMemberName';
+import { saveViewingCongregationId } from '@/utils/viewingScope';
 
 const initialFilters: IntegrationFilters = {
   search: '',
@@ -35,7 +39,8 @@ const initialFilters: IntegrationFilters = {
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
 function IntegrationPageContent() {
-  const { canEdit } = useAuth();
+  const { canEdit, currentRole } = useAuth();
+  const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
   const router = useRouter();
   const {
     loading,
@@ -51,9 +56,12 @@ function IntegrationPageContent() {
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const [hardDeleteModalOpen, setHardDeleteModalOpen] = useState(false);
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<IntegrationMember | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportingList, setExportingList] = useState(false);
   const [preRegistrationLoading, setPreRegistrationLoading] = useState(false);
@@ -109,8 +117,10 @@ function IntegrationPageContent() {
   };
 
   const handleScopeChange = (view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
     handleFilterChange({
-      expectedCongregationId: view === 'congregation' && congregationId ? congregationId : '',
+      expectedCongregationId: nextCongregationId,
     });
   };
 
@@ -129,12 +139,35 @@ function IntegrationPageContent() {
     setSelectedMember(null);
   };
 
-  const handleDeleteSuccess = () => {
+  const handleDiscardConfirm = async () => {
+    if (!selectedMember) return;
+    try {
+      setDiscarding(true);
+      setDiscardError(null);
+      // update exige name; status-only com name é suficiente
+      const updated = await apiService.updateIntegrationMember(selectedMember.id, {
+        name: selectedMember.name,
+        status: 'descartado',
+      });
+      updateIntegrationMemberOptimistic(updated.id, updated);
+      setDiscardModalOpen(false);
+      setSelectedMember(null);
+      toast.success('Integrante descartado');
+      void loadIntegrationMembers(filters, currentPage);
+    } catch (err) {
+      setDiscardError(formatApiError(err));
+    } finally {
+      setDiscarding(false);
+    }
+  };
+
+  const handleHardDeleteSuccess = () => {
     if (selectedMember) {
       removeIntegrationMemberOptimistic(selectedMember.id);
     }
-    setDeleteModalOpen(false);
+    setHardDeleteModalOpen(false);
     setSelectedMember(null);
+    void loadIntegrationMembers(filters, currentPage);
   };
 
   const handleConvertSuccess = (result: { member: unknown; integrationMember: IntegrationMember }) => {
@@ -187,7 +220,7 @@ function IntegrationPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `lista-integrantes-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `lista-integrantes-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -284,6 +317,7 @@ function IntegrationPageContent() {
 
       <IntegrationList
         canEdit={canEdit}
+        canHardDelete={canHardDelete}
         onEdit={(member) => {
           setSelectedMember(member);
           setEditModalOpen(true);
@@ -292,9 +326,14 @@ function IntegrationPageContent() {
           setSelectedMember(member);
           setConvertModalOpen(true);
         }}
-        onDelete={(member) => {
+        onDiscard={(member) => {
           setSelectedMember(member);
-          setDeleteModalOpen(true);
+          setDiscardError(null);
+          setDiscardModalOpen(true);
+        }}
+        onHardDelete={(member) => {
+          setSelectedMember(member);
+          setHardDeleteModalOpen(true);
         }}
         onView={(member) => {
           router.push(`/integration/${member.id}`);
@@ -302,6 +341,7 @@ function IntegrationPageContent() {
         onPageChange={handlePageChange}
         onExport={() => setExportModalOpen(true)}
         onRetry={() => loadIntegrationMembers(filters, currentPage)}
+        onCreate={() => setCreateModalOpen(true)}
         isExporting={exportingList}
         filters={filters}
         currentPage={currentPage}
@@ -323,15 +363,39 @@ function IntegrationPageContent() {
         onSuccess={handleEditSuccess}
       />
 
-      <DeleteIntegrationModal
-        isOpen={deleteModalOpen}
+      <ConfirmDeleteModal
+        isOpen={discardModalOpen}
         onClose={() => {
-          setDeleteModalOpen(false);
+          if (!discarding) {
+            setDiscardModalOpen(false);
+            setDiscardError(null);
+            setSelectedMember(null);
+          }
+        }}
+        onConfirm={handleDiscardConfirm}
+        title="Descartar integrante"
+        message={
+          selectedMember
+            ? `Tem certeza de que deseja descartar ${formatMemberName(selectedMember.name)}? O registro permanece na lista com status Descartado e o status pode ser alterado depois.`
+            : 'Tem certeza de que deseja descartar este integrante? O registro permanece na lista e o status pode ser alterado depois.'
+        }
+        confirmLabel="Descartar"
+        isLoading={discarding}
+        error={discardError}
+        variant="danger"
+        size="md"
+      />
+
+      <DeleteIntegrationModal
+        isOpen={hardDeleteModalOpen}
+        onClose={() => {
+          setHardDeleteModalOpen(false);
           setSelectedMember(null);
         }}
         memberId={selectedMember?.id}
         memberName={selectedMember?.name}
-        onSuccess={handleDeleteSuccess}
+        onSuccess={handleHardDeleteSuccess}
+        permanentDelete
       />
 
       <ConvertIntegrationModal

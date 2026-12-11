@@ -30,7 +30,8 @@ const integrationLinkSchema = Joi.object<CreateIntegrationLinkData>({
       'string.empty': 'Data de expiração é obrigatória',
       'any.required': 'Data de expiração é obrigatória',
       'string.isoDate': 'Data de expiração deve estar no formato ISO (YYYY-MM-DDTHH:mm:ss.sssZ)',
-      'any.custom': 'Data de expiração inválida'
+      // Propagar message do custom (DEV-238 / J2) em vez de sobrescrever com genérico
+      'any.custom': '{{#message}}'
     }),
 
   max_uses: Joi.number()

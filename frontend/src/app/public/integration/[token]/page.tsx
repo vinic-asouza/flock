@@ -97,8 +97,30 @@ export default function PublicIntegrationPage() {
 
       await apiService.createIntegrationMemberViaPublicLink(token, data as { name: string; [key: string]: unknown });
 
+      // Sucesso do último uso não deve ser sobrescrito por validate (limite atingido)
       setSuccess(true);
-      await refreshLinkInfo();
+      setIsValid(true);
+      setErrorType(null);
+      setError(null);
+      try {
+        const response = await apiService.validateIntegrationLink(token);
+        setLinkInfo(response);
+      } catch {
+        // Após o último cadastro o link pode falhar na validação (limite).
+        // Mantém a tela de sucesso e só atualiza remaining_uses localmente.
+        setLinkInfo((prev) =>
+          prev
+            ? {
+                ...prev,
+                current_uses: (prev.current_uses ?? 0) + 1,
+                remaining_uses:
+                  prev.max_uses != null
+                    ? Math.max(0, prev.max_uses - ((prev.current_uses ?? 0) + 1))
+                    : prev.remaining_uses,
+              }
+            : prev
+        );
+      }
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
       setError(errorMessage);
@@ -135,34 +157,7 @@ export default function PublicIntegrationPage() {
     );
   }
 
-  if (!isValid && errorType === 'link') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-primary via-[#0d0a3a] to-primary">
-        <PublicHeader churchName={linkInfo?.church_name} />
-        <div className="flex items-center justify-center p-4 min-h-[calc(100dvh-5rem)] pb-[env(safe-area-inset-bottom)]">
-          <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
-            <XCircle className="text-red-500 mx-auto mb-4" size={48} />
-            <h2 className="text-xl font-semibold text-foreground mb-2">Link Inválido ou Expirado</h2>
-            <p className="text-muted mb-4">
-              {error || 'Este link de integração não é válido, expirou ou foi desativado.'}
-            </p>
-            <div className="mt-6 p-4 bg-accent-50 border border-accent-500/20 rounded-lg">
-              <p className="text-sm text-accent-600">
-                <AlertCircle className="inline mr-2" size={16} />
-                Se você acredita que este é um erro, entre em contato com a secretaria da igreja para obter um novo link de cadastro.
-              </p>
-            </div>
-            <div className="mt-6">
-              <Button onClick={() => window.location.reload()} className="min-h-11 w-full sm:w-auto">
-                Tentar Novamente
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // Sucesso tem prioridade sobre estado de link inválido/esgotado (DEV-238 / J8)
   if (success) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-primary via-[#0d0a3a] to-primary">
@@ -209,6 +204,44 @@ export default function PublicIntegrationPage() {
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isValid && errorType === 'link') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary via-[#0d0a3a] to-primary">
+        <PublicHeader churchName={linkInfo?.church_name} />
+        <div className="flex items-center justify-center p-4 min-h-[calc(100dvh-5rem)] pb-[env(safe-area-inset-bottom)]">
+          <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
+            <XCircle className="text-red-500 mx-auto mb-4" size={48} />
+            <h2 className="text-xl font-semibold text-foreground mb-2">Link Inválido ou Expirado</h2>
+            <p className="text-muted mb-4">
+              {error || 'Este link de integração não é válido, expirou ou foi desativado.'}
+            </p>
+            <div className="mt-6 p-4 bg-accent-50 border border-accent-500/20 rounded-lg">
+              <p className="text-sm text-accent-600">
+                <AlertCircle className="inline mr-2" size={16} />
+                Se você acredita que este é um erro, entre em contato com a secretaria da igreja para obter um novo link de cadastro.
+              </p>
+            </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <Button onClick={() => window.location.reload()} className="min-h-11 w-full sm:w-auto">
+                Tentar Novamente
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  window.location.href = '/';
+                }}
+                className="min-h-11 w-full sm:w-auto"
+              >
+                Ir para o início
+              </Button>
+            </div>
+            <p className="mt-4 text-xs text-muted">Ou você já pode fechar esta página.</p>
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { IntegrationForm } from './IntegrationForm';
 import apiService, { formatApiError } from '@/services/api';
 import { IntegrationMember, IntegrationMemberPayload } from '@/types';
+import toast from 'react-hot-toast';
 
 const FORM_ID = 'edit-integration-form';
 
@@ -16,6 +17,11 @@ interface EditIntegrationModalProps {
   onSuccess: (member: IntegrationMember) => void;
 }
 
+function getApiField(err: unknown): string | undefined {
+  const original = (err as Error & { originalError?: { field?: string } })?.originalError;
+  return typeof original?.field === 'string' ? original.field : undefined;
+}
+
 export function EditIntegrationModal({
   isOpen,
   onClose,
@@ -24,6 +30,9 @@ export function EditIntegrationModal({
 }: EditIntegrationModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Partial<Record<'mentor_id' | 'name' | 'expected_congregation_id', string>>
+  >({});
 
   const handleSubmit = async (payload: IntegrationMemberPayload) => {
     if (!member) return;
@@ -31,13 +40,23 @@ export function EditIntegrationModal({
     try {
       setIsLoading(true);
       setError(null);
+      setServerFieldErrors({});
 
       const response = await apiService.updateIntegrationMember(member.id, payload);
+      toast.success('Integrante atualizado com sucesso');
       onSuccess(response);
       onClose();
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
-      setError(errorMessage);
+      const field = getApiField(err);
+      if (field === 'mentor_id' || field === 'name' || field === 'expected_congregation_id') {
+        setServerFieldErrors({ [field]: errorMessage });
+        if (field !== 'mentor_id') {
+          setError(errorMessage);
+        }
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -46,6 +65,7 @@ export function EditIntegrationModal({
   const handleClose = () => {
     if (!isLoading) {
       setError(null);
+      setServerFieldErrors({});
       onClose();
     }
   };
@@ -96,6 +116,7 @@ export function EditIntegrationModal({
             showActions={false}
             mode="edit"
             initialData={member}
+            serverFieldErrors={serverFieldErrors}
             onSubmit={handleSubmit}
             onCancel={handleClose}
             isLoading={isLoading}

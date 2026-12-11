@@ -6,14 +6,14 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import {
   MEMBER_EXPORT_CATEGORIES,
-  MEMBER_EXPORT_FIELD_OPTIONS,
+  MEMBER_PDF_EXPORT_FIELD_OPTIONS,
   type MemberExportFieldCategory,
 } from '@/components/members/memberExportFields';
 import { formatApiError } from '@/services/api';
 import toast from 'react-hot-toast';
 
 const DEFAULT_FIELDS = ['name', 'phone', 'email'];
-const FIELD_OPTIONS = MEMBER_EXPORT_FIELD_OPTIONS;
+const FIELD_OPTIONS = MEMBER_PDF_EXPORT_FIELD_OPTIONS;
 const CATEGORIES = MEMBER_EXPORT_CATEGORIES;
 
 export interface ExportMemberFieldsModalProps {
@@ -71,7 +71,11 @@ export function ExportMemberFieldsModal({
     try {
       setExporting(true);
       setExportError(null);
-      await onExport(selectedFields);
+      // Ordem das colunas do PDF = ordem do modal (catálogo), não a ordem de clique
+      const orderedFields = FIELD_OPTIONS.map((f) => f.id).filter((id) =>
+        selectedFields.includes(id)
+      );
+      await onExport(orderedFields);
       resetFields();
       onClose();
     } catch (err) {
@@ -107,7 +111,7 @@ export function ExportMemberFieldsModal({
           </Button>
           <Button
             onClick={handleExport}
-            disabled={exporting || selectedFields.length === 0}
+            disabled={exporting}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
           >
             {exporting ? (
@@ -132,10 +136,18 @@ export function ExportMemberFieldsModal({
           </div>
         )}
 
+        {selectedFields.length === 0 && !exportError && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="break-words text-sm text-amber-800">
+              Selecione pelo menos um campo para exportar.
+            </p>
+          </div>
+        )}
+
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted">
-            <span className="font-medium text-foreground">{selectedFields.length}</span> campos
-            selecionados
+            <span className="font-medium text-foreground">{selectedFields.length}</span>{' '}
+            {selectedFields.length === 1 ? 'campo selecionado' : 'campos selecionados'}
           </div>
           <div className="flex flex-wrap gap-2">
             <button

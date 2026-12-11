@@ -48,7 +48,7 @@ export function CongregationSummaryBar({
           <button
             type="button"
             onClick={onRefreshClick}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded bg-white px-3 py-2 text-sm font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
           >
             <RefreshCcw size={12} className="shrink-0" />
             Atualizar
@@ -59,7 +59,7 @@ export function CongregationSummaryBar({
             type="button"
             onClick={onExportClick}
             disabled={exporting}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
           >
             {exporting ? (
               <Loader2 size={12} className="animate-spin shrink-0" />

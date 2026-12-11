@@ -256,8 +256,13 @@ function filtersToApiParams(filters: MemberFilters, sorting?: { sort_by: string;
   if (filters.state && filters.state.trim()) params.state = filters.state.trim();
   if (filters.city && filters.city.trim()) params.city = filters.city.trim();
   if (filters.neighborhood && filters.neighborhood.trim()) params.neighborhood = filters.neighborhood.trim();
-  if (filters.ageFrom && filters.ageFrom.trim()) params.age_from = parseInt(filters.ageFrom);
-  if (filters.ageTo && filters.ageTo.trim()) params.age_to = parseInt(filters.ageTo);
+  let ageFrom = filters.ageFrom?.trim() ? parseInt(filters.ageFrom.trim(), 10) : undefined;
+  let ageTo = filters.ageTo?.trim() ? parseInt(filters.ageTo.trim(), 10) : undefined;
+  if (ageFrom !== undefined && ageTo !== undefined && !Number.isNaN(ageFrom) && !Number.isNaN(ageTo) && ageFrom > ageTo) {
+    [ageFrom, ageTo] = [ageTo, ageFrom];
+  }
+  if (ageFrom !== undefined && !Number.isNaN(ageFrom)) params.age_from = ageFrom;
+  if (ageTo !== undefined && !Number.isNaN(ageTo)) params.age_to = ageTo;
   if (filters.occupation && filters.occupation.trim()) params.occupation = filters.occupation.trim();
   if (filters.birthDateFrom && filters.birthDateFrom.trim()) params.birth_date_from = filters.birthDateFrom.trim();
   if (filters.birthDateTo && filters.birthDateTo.trim()) params.birth_date_to = filters.birthDateTo.trim();

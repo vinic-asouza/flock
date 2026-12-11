@@ -23,5 +23,12 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "src/components/members/memberExportFields.test.ts",
+    "src/utils/auditPersonLabel.test.ts",
+    "src/utils/auditMemberNameLookup.test.ts",
+    "src/utils/memberFormSetValueOptions.test.ts",
+    "src/utils/spouseFieldsByMaritalStatus.test.ts"
+  ]
 }
