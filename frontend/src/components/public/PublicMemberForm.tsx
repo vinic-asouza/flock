@@ -145,6 +145,7 @@ export function PublicMemberForm({
     setValue,
     setError,
     clearErrors,
+    getValues,
     watch,
     reset,
   } = useForm<MemberFormData>({
@@ -232,6 +233,18 @@ export function PublicMemberForm({
     }
   };
 
+  const handleInvalidSubmit = () => {
+    const occupation = getValues('occupation');
+    if (occupation === 'Outra' && !getValues('occupation_other')?.trim()) {
+      setError('occupation_other', {
+        type: 'manual',
+        message: 'Por favor, especifique a profissão',
+      });
+      setOccupationOtherError('Por favor, especifique a profissão');
+    }
+    errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
   const handleFormSubmit = async (data: MemberFormData) => {
     if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
       setOccupationOtherError('Por favor, especifique a profissão');
@@ -258,6 +271,7 @@ export function PublicMemberForm({
 
     const payload = {
       ...data,
+      name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
       baptism_date: baptismDateISO,
       admission_date: admissionDateISO,
@@ -281,7 +295,7 @@ export function PublicMemberForm({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6 p-4 sm:p-6">
+    <form noValidate onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">

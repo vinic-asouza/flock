@@ -110,7 +110,7 @@ export function renderDashboardPdf(
       count,
     });
   }
-  drawSectionTitle(ctx, 'Gráfico de Crescimento (12 meses)');
+  drawSectionTitle(ctx, 'Crescimento (entradas no mês)');
   drawBarList(ctx, growthRows, { maxBars: 12, preserveOrder: true });
 
   if (!options.hideCongregations && reportsData?.churchStructure?.congregations) {

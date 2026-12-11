@@ -69,7 +69,7 @@ export const integracaoGuides: TutorialGuide[] = [
       'Confirme a ação.',
     ],
     details: [
-      'Use quando o candidato desistiu ou não prosseguirá — diferente de converter. Também existe a ação de Excluir integrante (exclusão permanente).',
+      'Use quando o candidato desistiu ou não prosseguirá — diferente de converter.',
     ],
     related: ['integracao-converter', 'integracao-filtrar'],
   },

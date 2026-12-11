@@ -136,6 +136,7 @@ function IntegrationPageContent() {
     }
     setDeleteModalOpen(false);
     setSelectedMember(null);
+    void loadIntegrationMembers(filters, currentPage);
   };
 
   const handleConvertSuccess = (result: { member: unknown; integrationMember: IntegrationMember }) => {

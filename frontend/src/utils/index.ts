@@ -247,9 +247,7 @@ export function formatDateToISO(formattedDate: string): string | null {
     return null;
   }
 
-  // Validar ano (deve ser entre 1900 e ano atual + 1)
-  const currentYear = new Date().getFullYear();
-  if (year < 1900 || year > currentYear + 1) {
+  if (year < 1900) {
     return null;
   }
 
@@ -453,6 +451,14 @@ export function toSlug(str: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
+}
+
+/**
+ * Slug para nome de arquivo de relatório: remove trechos entre parênteses
+ * (ex.: sigla "E2E Congregação Sul (E2E-S)" → "e2e-congregacao-sul").
+ */
+export function toReportFilenameSlug(str: string): string {
+  return toSlug(str.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim());
 }
 
 /**

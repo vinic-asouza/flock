@@ -10,11 +10,14 @@ import {
 import { exportGroupsListFiltersSchema } from '../validators/groupValidator';
 import { exportCongregationMembersListSchema } from '../validators/congregationValidator';
 import { logAudit } from '../utils/auditLogger';
-import { groupNameMatchesSearch } from '../utils/groupName';
+import { collapseGroupName, groupNameMatchesSearch } from '../utils/groupName';
 import { renderMemberProfilePdf } from '../utils/pdf/renderMemberProfile';
 import { renderIntegrationProfilePdf } from '../utils/pdf/renderIntegrationProfile';
 import { renderBlankRegistrationPdf } from '../utils/pdf/renderBlankRegistration';
-import { renderBlankPreRegistrationPdf } from '../utils/pdf/renderBlankPreRegistration';
+import {
+  renderBlankPreRegistrationPdf,
+  slugifyChurchName,
+} from '../utils/pdf/renderBlankPreRegistration';
 import { renderLandscapeListPdf } from '../utils/pdf/renderList';
 import { renderDashboardPdf } from '../utils/pdf/renderDashboard';
 import {
@@ -468,7 +471,16 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
         .sort((a, b) => b.count - a.count);
     }
 
-    const filename = `relatorio-${reportTitle.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`;
+    // Nome do arquivo: só nome da congregação (sem sigla entre parênteses) + data
+    const filenameScope = congregation_id
+      ? slugifyChurchName(
+          String(reportTitle)
+            .replace(/^Relatório\s*-\s*/i, '')
+            .replace(/\s*\([^)]*\)\s*/g, ' ')
+            .trim() || 'congregacao'
+        )
+      : 'geral';
+    const filename = `relatorio-${filenameScope}-${formatDateForFilename()}.pdf`;
 
     renderDashboardPdf(res, {
       filename,
@@ -782,7 +794,7 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
 
     if (sort_by === 'name') {
       groups = [...groups].sort((a: { name?: string; id?: string }, b: { name?: string; id?: string }) => {
-        const cmp = String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', {
+        const cmp = collapseGroupName(a.name).localeCompare(collapseGroupName(b.name), 'pt-BR', {
           sensitivity: 'base',
         });
         const ordered = sort_order === 'asc' ? cmp : -cmp;
@@ -1220,14 +1232,13 @@ export const exportCongregationMembersList = async (req: AuthRequest, res: Respo
         format: 'pdf',
         exportedRows: members.length,
         congregationId: congregation.id,
+        congregation_name: congregation.name,
       },
     });
 
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
-    const congregationSlug = String(congregation.name || 'congregacao')
-      .replace(/\s+/g, '-')
-      .toLowerCase();
+    const congregationSlug = slugifyChurchName(String(congregation.name || 'congregacao'));
     const filename = `congregacao-${congregationSlug}-membros-${formatDateForFilename()}.pdf`;
 
     const subtitleParts = [`Congregação: ${congregation.name}`];

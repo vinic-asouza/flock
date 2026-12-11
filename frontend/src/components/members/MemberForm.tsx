@@ -201,10 +201,34 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   } = useForm<MemberFormData>({
     resolver: zodResolver(memberSchema),
     defaultValues: mode === 'create' ? {
+      name: '',
+      email: '',
+      phone: '',
+      whatsapp: '',
+      birth: '',
+      hometown: '',
+      nationality: '',
+      document: '',
+      occupation: '',
+      occupation_other: '',
+      wedding_date: '',
+      spouse: '',
+      father_name: '',
+      mother_name: '',
+      address: '',
+      address_number: '',
+      complement: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      cep: '',
+      baptism_date: '',
+      admission: '',
+      admission_date: '',
       active: true,
       // Vazios no Integrar / create: usuário deve escolher (DEV-238 G1/G2)
-      gender: member ? '' : 'Masculino',
-      marital_status: member ? '' : 'Solteiro',
+      gender: '',
+      marital_status: '',
       congregation_id: '',
       minor_without_own_contact: false,
       communication_consent: false,
@@ -230,6 +254,15 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     }
 
     setValidationSummary('Verifique os campos destacados.');
+
+    const occupation = getValues('occupation');
+    if (occupation === 'Outra' && !getValues('occupation_other')?.trim()) {
+      setError('occupation_other', {
+        type: 'manual',
+        message: 'Por favor, especifique a profissão',
+      });
+      setOccupationOtherError('Por favor, especifique a profissão');
+    }
 
     const firstField = Object.keys(formErrors)[0];
     if (firstField) {
@@ -606,7 +639,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
+    <form noValidate onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">

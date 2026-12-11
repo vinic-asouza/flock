@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import toast from 'react-hot-toast';
 import { apiService, formatApiError } from '@/services/api';
 import { Group } from '@/types';
 import { UserCog, Settings } from 'lucide-react';
@@ -60,7 +59,6 @@ export function GroupsCharts({
         return;
       }
       const errorMessage = formatApiError(err);
-      toast.error(errorMessage);
       setError(errorMessage);
       setGroups([]);
     } finally {

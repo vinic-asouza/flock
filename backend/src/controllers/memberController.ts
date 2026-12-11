@@ -2,13 +2,18 @@ import { Response } from 'express';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { AuthRequest, Member } from '../types';
 import { validateMember } from '../validators/memberValidator';
-import { reportFiltersSchema } from '../validators/reportValidator';
+import { isValidIsoCalendarDate, reportFiltersSchema } from '../validators/reportValidator';
 import { logAudit } from '../utils/auditLogger';
 import { normalizeDateForDatabase, normalizeMemberDates } from '../utils/dateNormalizer';
 import { checkMemberLimit } from '../utils/planLimits';
 import { error as logError } from '../utils/logger';
 import { findMemberDuplicateWarnings, validateGroups } from '../utils/memberValidations';
-import { omitMemberControlFields, resolveConsentForCreate, resolveConsentForUpdate } from '../utils/memberIdentity';
+import {
+  collapseMemberName,
+  omitMemberControlFields,
+  resolveConsentForCreate,
+  resolveConsentForUpdate,
+} from '../utils/memberIdentity';
 import { calculateAge } from '../utils/ageCalculator';
 import {
   applyScopedCongregationFilter,
@@ -22,6 +27,7 @@ import {
   resolveSituationFromStatusBody,
   situationWriteFields,
 } from '../utils/memberSituation';
+import { isRangeNotSatisfiable } from '../utils/postgrestRange';
 
 /** Ano e mês civis de uma data só com dia, sem deslocar o fuso. */
 function civilYearMonth(value: string | Date): { year: string; month: string } | null {
@@ -112,24 +118,35 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Validações de datas (ano com 4 dígitos e faixa razoável; inválidas → soft-ignore, QA DEV-239)
-    const validateDate = (dateStr: string) => {
-      if (!dateStr) return null;
-      const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (!match) return null;
-      const year = Number(match[1]);
-      const maxYear = new Date().getFullYear() + 1;
-      if (year < 1900 || year > maxYear) return null;
-      const date = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00`);
-      return isNaN(date.getTime()) ? null : date;
+    const listMemberDateFields: Array<{ param: string; value: string; label: string }> = [
+      { param: 'birth_date_from', value: birth_date_from, label: 'Data de nascimento (de)' },
+      { param: 'birth_date_to', value: birth_date_to, label: 'Data de nascimento (até)' },
+      { param: 'baptism_date_from', value: baptism_date_from, label: 'Data de batismo (de)' },
+      { param: 'baptism_date_to', value: baptism_date_to, label: 'Data de batismo (até)' },
+      { param: 'admission_date_from', value: admission_date_from, label: 'Data de recebimento (de)' },
+      { param: 'admission_date_to', value: admission_date_to, label: 'Data de recebimento (até)' },
+    ];
+    for (const { param, value, label } of listMemberDateFields) {
+      if (value && !isValidIsoCalendarDate(value)) {
+        return res.status(400).json({
+          error: 'Data inválida',
+          details: `${label} (${param}) deve ser uma data válida no formato YYYY-MM-DD`,
+        });
+      }
+    }
+
+    const parseListMemberDate = (dateStr: string): Date | null => {
+      if (!dateStr || !isValidIsoCalendarDate(dateStr)) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
     };
 
-    const birthFrom = validateDate(birth_date_from);
-    const birthTo = validateDate(birth_date_to);
-    const baptismFrom = validateDate(baptism_date_from);
-    const baptismTo = validateDate(baptism_date_to);
-    const admissionFrom = validateDate(admission_date_from);
-    const admissionTo = validateDate(admission_date_to);
+    const birthFrom = parseListMemberDate(birth_date_from);
+    const birthTo = parseListMemberDate(birth_date_to);
+    const baptismFrom = parseListMemberDate(baptism_date_from);
+    const baptismTo = parseListMemberDate(baptism_date_to);
+    const admissionFrom = parseListMemberDate(admission_date_from);
+    const admissionTo = parseListMemberDate(admission_date_to);
 
     // Faixa etária inválida: ignora filtros para não quebrar a listagem (QA DEV-236)
     let effectiveAgeFrom = age_from;
@@ -212,7 +229,10 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     if (occupation) {
       const occupationTrimmed = occupation.trim();
       // Rótulo do balde de relatórios: membros sem ocupação (null/vazio)
-      if (/^não\s*informado$/i.test(occupationTrimmed)) {
+      const occupationFolded = occupationTrimmed
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (/^nao\s*informado$/i.test(occupationFolded)) {
         query = query.or('occupation.is.null,occupation.eq.""');
       } else {
         query = query.ilike('occupation', `%${occupationTrimmed}%`);
@@ -337,15 +357,20 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
         .range(offset, offset + limit - 1);
 
       if (membersError) {
-        logError('Erro ao buscar membros:', membersError);
-        return res.status(500).json({
-          error: 'Erro ao buscar membros',
-          details: membersError.message
-        });
+        if (isRangeNotSatisfiable(membersError)) {
+          filteredMembers = [];
+          actualCount = typeof count === 'number' ? count : 0;
+        } else {
+          logError('Erro ao buscar membros:', membersError);
+          return res.status(500).json({
+            error: 'Erro ao buscar membros',
+            details: membersError.message
+          });
+        }
+      } else {
+        filteredMembers = members || [];
+        actualCount = count || 0;
       }
-
-      filteredMembers = members || [];
-      actualCount = count || 0;
     }
 
     // Buscar grupos para todos os membros
@@ -628,6 +653,9 @@ export const createMember = async (req: AuthRequest, res: Response) => {
 
     // Normalizar datas antes de criar o membro (evita problemas de timezone)
     const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    if (normalizedData.name != null) {
+      normalizedData.name = collapseMemberName(normalizedData.name as string);
+    }
 
     const congregationId = normalizedData.congregation_id as string | null | undefined;
     if (!congregationId || typeof congregationId !== 'string' || congregationId.trim() === '') {
@@ -885,6 +913,9 @@ export const updateMember = async (req: AuthRequest, res: Response) => {
 
     // Normalizar datas antes de atualizar o membro (evita problemas de timezone)
     const normalizedData = normalizeMemberDates(dataWithoutGroups);
+    if (normalizedData.name != null) {
+      normalizedData.name = collapseMemberName(normalizedData.name as string);
+    }
 
     // Só valida se o campo foi explicitamente enviado no payload
     if ('congregation_id' in dataWithoutGroups) {

@@ -51,7 +51,7 @@ export const relatoriosGuides: TutorialGuide[] = [
       'Ministérios — participação por área de serviço.',
       'Gráfico de Crescimento / Estatísticas de Membresia — evolução ao longo do tempo; batismos ficam em Batismo e Recebimento.',
       'Distribuição Geográfica — barras (Cidades, Estados) e donut Por cidade (sem mapa).',
-      'Ocupações — tabela de profissões declaradas.',
+      'Ocupações — Distribuição por Profissão (cards).',
     ],
     details: ['Dados refletem membros ativos no escopo do filtro selecionado em Visualizando.'],
     related: ['relatorios-filtrar', 'pp-01-conhecer-painel'],

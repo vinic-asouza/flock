@@ -1,4 +1,5 @@
 import { supabaseAdmin as supabase } from '../services/supabase';
+import { escapeIlikePattern } from './postgrestFilter';
 import { logError } from './logger';
 
 /**
@@ -102,12 +103,13 @@ export async function validateIntegrationMemberNameUniqueness(
     return { isValid: true }; // Nome vazio será validado pelo schema
   }
 
-  const normalizedName = name.trim().toLowerCase();
+  const normalizedName = escapeIlikePattern(name.trim().toLowerCase());
 
   let query = supabase
     .from('integration_members')
     .select('id, name')
     .eq('church_id', churchId)
+    .neq('status', 'descartado')
     .ilike('name', normalizedName)
     .limit(1);
 
