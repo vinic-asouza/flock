@@ -82,16 +82,24 @@ function MinistryDetailContent() {
     }
   }, [groupId, canEdit, router]);
 
-  const loadGroup = useCallback(async () => {
+  const loadGroup = useCallback(async (options?: { silent?: boolean }) => {
     if (!groupId || groupId === 'new') return;
+    const silent = options?.silent === true;
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setNotFound(false);
       setForbidden(false);
       const data = await apiService.getGroup(groupId);
       setGroup(data);
     } catch (err) {
-      toast.error(formatApiError(err));
+      const message = formatApiError(err);
+      if (/não encontrado/i.test(message)) {
+        toast.error(message, { id: 'ministry-not-found' });
+      } else {
+        toast.error(message);
+      }
       setGroup(null);
       if (isForbiddenError(err)) {
         setForbidden(true);
@@ -101,7 +109,9 @@ function MinistryDetailContent() {
         setForbidden(false);
       }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [groupId]);
 
@@ -287,7 +297,7 @@ function MinistryDetailContent() {
         <MinistryDetailView
           group={group}
           readOnly={readOnly}
-          onRosterChange={loadGroup}
+          onRosterChange={() => loadGroup({ silent: true })}
           addMemberOpen={addMemberOpen}
           onAddMemberOpenChange={setAddMemberOpen}
         />

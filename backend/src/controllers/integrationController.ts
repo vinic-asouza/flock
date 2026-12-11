@@ -18,6 +18,7 @@ import {
   resolveScopedCongregationFilter,
 } from '../utils/congregationScope';
 import { omitEcclesiasticalFromMemberPayload } from '../utils/omitEcclesiasticalFromMemberPayload';
+import { emptyPagePagination, isRangeNotSatisfiable } from '../utils/postgrestRange';
 import { debug, error as logError } from '../utils/logger';
 
 const DEFAULT_PAGE = 1;
@@ -169,6 +170,24 @@ export const listIntegrationMembers = async (req: AuthRequest, res: Response) =>
     const { data, error, count } = await query.range(offset, offset + limit - 1);
 
     if (error) {
+      // Página além do total: PostgREST PGRST103 — devolver lista vazia (200), não 500.
+      if (isRangeNotSatisfiable(error)) {
+        const total = typeof count === 'number' ? count : 0;
+        return res.json({
+          data: [],
+          pagination: emptyPagePagination(page, limit, total),
+          filters: {
+            search: search || null,
+            status: status || null,
+            expected_congregation_id: expected_congregation_id || null,
+            mentor_id: mentor_id || null
+          },
+          sorting: {
+            sort_by,
+            sort_order
+          }
+        });
+      }
       return res.status(500).json({
         error: 'Erro ao listar integrantes',
         details: error.message

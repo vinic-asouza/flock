@@ -13,7 +13,7 @@ export const primeirosPassosGuides: TutorialGuide[] = [
       'Clique em Painel na barra lateral (primeiro item).',
       'Aguarde o carregamento dos gráficos e cards de resumo.',
       'Use o seletor Visualizando no topo para alternar entre Todas as igrejas ou uma congregação específica.',
-      'Role a página para ver demografia, Congregações, ministérios e Distribuição Geográfica.',
+      'Role a página para ver demografia, congregações, ministérios e distribuição geográfica.',
       'Para atualizar os dados, clique no botão de atualizar (ícone de refresh).',
     ],
     details: [

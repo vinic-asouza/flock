@@ -75,7 +75,9 @@ export const validateImport = async (req: AuthRequest, res: Response) => {
     // Somente leitura: validate não envia e-mail nem altera cache de avisos
     const limitCheck = await getMemberLimitStatus(churchId, validationResult.validRows);
     const churchFull =
-      Number.isFinite(limitCheck.limit) && limitCheck.remaining <= 0;
+      limitCheck.countSucceeded !== false &&
+      Number.isFinite(limitCheck.limit) &&
+      limitCheck.remaining <= 0;
 
     // Só bloqueia (403) quando há linhas válidas que não cabem no restante
     if (validationResult.validRows > 0 && !limitCheck.canAdd) {

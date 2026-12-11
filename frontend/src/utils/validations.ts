@@ -211,9 +211,7 @@ export function validateDateFormat(dateString: string): boolean {
     return false;
   }
 
-  // Validar ano (deve ser entre 1900 e ano atual + 1)
-  const currentYear = new Date().getFullYear();
-  if (year < 1900 || year > currentYear + 1) {
+  if (year < 1900) {
     return false;
   }
 

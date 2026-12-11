@@ -14,7 +14,10 @@ import { groupNameMatchesSearch } from '../utils/groupName';
 import { renderMemberProfilePdf } from '../utils/pdf/renderMemberProfile';
 import { renderIntegrationProfilePdf } from '../utils/pdf/renderIntegrationProfile';
 import { renderBlankRegistrationPdf } from '../utils/pdf/renderBlankRegistration';
-import { renderBlankPreRegistrationPdf } from '../utils/pdf/renderBlankPreRegistration';
+import {
+  renderBlankPreRegistrationPdf,
+  slugifyChurchName,
+} from '../utils/pdf/renderBlankPreRegistration';
 import { renderLandscapeListPdf } from '../utils/pdf/renderList';
 import { renderDashboardPdf } from '../utils/pdf/renderDashboard';
 import {
@@ -1220,14 +1223,13 @@ export const exportCongregationMembersList = async (req: AuthRequest, res: Respo
         format: 'pdf',
         exportedRows: members.length,
         congregationId: congregation.id,
+        congregation_name: congregation.name,
       },
     });
 
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
-    const congregationSlug = String(congregation.name || 'congregacao')
-      .replace(/\s+/g, '-')
-      .toLowerCase();
+    const congregationSlug = slugifyChurchName(String(congregation.name || 'congregacao'));
     const filename = `congregacao-${congregationSlug}-membros-${formatDateForFilename()}.pdf`;
 
     const subtitleParts = [`Congregação: ${congregation.name}`];

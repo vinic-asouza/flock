@@ -31,8 +31,10 @@ export function GroupActiveFiltersChips({
   onClearAll,
   sorting,
   onRemoveSorting,
-  defaultSorting = { sort_by: 'name', sort_order: 'asc' },
+  // Mantido na API para compatibilidade; chip de ordenação agora aparece sempre que houver sorting.
+  defaultSorting: _defaultSorting = { sort_by: 'name', sort_order: 'asc' },
 }: GroupActiveFiltersChipsProps) {
+  void _defaultSorting;
   const activeChips: { key: keyof GroupFilters; label: string }[] = [];
 
   if (filters.search.trim()) {
@@ -49,10 +51,7 @@ export function GroupActiveFiltersChips({
     });
   }
 
-  const hasActiveSorting = Boolean(
-    sorting &&
-      (sorting.sort_by !== defaultSorting.sort_by || sorting.sort_order !== defaultSorting.sort_order)
-  );
+  const hasActiveSorting = Boolean(sorting && onRemoveSorting);
 
   const sortingOrderLabel = (field: GroupSorting['sort_by'], order: 'asc' | 'desc') => {
     if (field === 'name') return order === 'asc' ? 'A-Z' : 'Z-A';

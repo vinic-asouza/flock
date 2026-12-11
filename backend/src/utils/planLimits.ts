@@ -83,6 +83,8 @@ export interface MemberLimitCheck {
   hasActiveSubscription: boolean;
   isPastDue?: boolean;
   message?: string;
+  /** false quando a contagem de membros no banco falhou (não confundir com igreja cheia). */
+  countSucceeded?: boolean;
 }
 
 /**
@@ -107,6 +109,7 @@ export async function getMemberLimitStatus(
         limit: 0,
         remaining: 0,
         hasActiveSubscription: false,
+        countSucceeded: false,
         message: 'Igreja não encontrada',
       };
     }
@@ -123,6 +126,7 @@ export async function getMemberLimitStatus(
         planType: null,
         subscriptionStatus: null,
         hasActiveSubscription: false,
+        countSucceeded: true,
       };
     }
 
@@ -141,6 +145,7 @@ export async function getMemberLimitStatus(
         planType,
         subscriptionStatus,
         hasActiveSubscription,
+        countSucceeded: true,
       };
     }
 
@@ -160,6 +165,7 @@ export async function getMemberLimitStatus(
         planType,
         subscriptionStatus,
         hasActiveSubscription,
+        countSucceeded: false,
         message: 'Erro ao verificar limite de membros',
       };
     }
@@ -194,6 +200,7 @@ export async function getMemberLimitStatus(
       hasActiveSubscription,
       isPastDue,
       message,
+      countSucceeded: true,
     };
   } catch (error) {
     console.error('Erro ao verificar limite de membros:', error);
@@ -203,6 +210,7 @@ export async function getMemberLimitStatus(
       limit: 0,
       remaining: 0,
       hasActiveSubscription: false,
+      countSucceeded: false,
       message: 'Erro ao verificar limite de membros',
     };
   }

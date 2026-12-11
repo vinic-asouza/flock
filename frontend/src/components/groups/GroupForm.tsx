@@ -78,6 +78,25 @@ export function GroupForm({
   const selectedCongregation = watch('congregation_id');
   const responsibleId = watch('responsible_id') ?? '';
 
+  const congregationSelectOptions = useMemo(
+    () =>
+      (congregations || []).map((cong) => ({
+        value: cong.id,
+        label: getCongregationDisplayName(cong),
+      })),
+    [congregations]
+  );
+
+  const selectedCongregationLabel = useMemo(() => {
+    if (!selectedCongregation) return null;
+    const match = congregationSelectOptions.find((option) => option.value === selectedCongregation);
+    return match?.label ?? (selectedCongregation ? 'Congregação selecionada' : null);
+  }, [congregationSelectOptions, selectedCongregation]);
+
+  const congregationPlaceholder =
+    selectedCongregationLabel ??
+    (filtersLoading && !selectedCongregation ? 'Carregando...' : 'Selecione a congregação');
+
   const congregationIdForSearch = selectedCongregation || selectedCongregationId || undefined;
 
   const {
@@ -221,13 +240,10 @@ export function GroupForm({
               setValue('responsible_id', null);
               setSelectedResponsibleLabel('');
             }}
-            options={(congregations || []).map((cong) => ({
-              value: cong.id,
-              label: getCongregationDisplayName(cong),
-            }))}
-            disabled={filtersLoading || isLoading}
+            options={congregationSelectOptions}
+            disabled={(filtersLoading && !selectedCongregation) || isLoading}
             error={errors.congregation_id?.message}
-            placeholder={filtersLoading ? 'Carregando...' : 'Selecione a congregação'}
+            placeholder={congregationPlaceholder}
           />
 
           <Select

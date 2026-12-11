@@ -4,8 +4,8 @@ const criarMinisterioSteps = [
   'Clique em Ministérios na barra lateral.',
   'Clique em Criar Ministério (ou botão equivalente com ícone +).',
   'Informe o nome do ministério.',
-      'Selecione a Congregação * (obrigatório) e, se quiser, um Responsável (membro).',
-      'Clique em Criar Ministério.',
+  'Selecione a Congregação * (obrigatório) e, se quiser, um Responsável (membro).',
+  'Clique em Criar Ministério.',
 ];
 
 export const gruposGuides: TutorialGuide[] = [

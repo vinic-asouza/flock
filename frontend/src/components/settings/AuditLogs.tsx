@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { apiService, formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getCongregationDisplayName } from '@/utils/congregation';
-import { formatDate, formatDateTime } from '@/utils';
+import { formatDate, formatDateTime, formatPhone } from '@/utils';
 import toast from 'react-hot-toast';
 import {
   FileText,
@@ -140,6 +140,7 @@ const isMemberListTransfer = (log: AuditLog) =>
     log.changes_after?.list_type === 'members' ||
     log.changes_after?.list_type === 'groups' ||
     log.changes_after?.list_type === 'group_members' ||
+    log.changes_after?.list_type === 'congregation_members' ||
     log.changes_after?.list_type === 'integration_members' ||
     log.changes_after?.list_type === 'integration_member');
 
@@ -335,9 +336,9 @@ export default function AuditLogs() {
       const groupName =
         log.changes_after?.group_name ?? log.changes_before?.group_name ?? null;
       if (memberName && groupName) {
-        return `${formatMemberName(String(memberName))} → ${String(groupName)}`;
+        return `${String(memberName)} → ${String(groupName)}`;
       }
-      if (memberName) return formatMemberName(String(memberName));
+      if (memberName) return String(memberName);
       if (groupName) return String(groupName);
       return 'Vínculo';
     }
@@ -390,13 +391,19 @@ export default function AuditLogs() {
       }
       if (typeof value === 'boolean') return value ? 'Ativo' : 'Inativo';
       if (typeof value === 'string') {
-        const groupStatusLabels: Record<string, string> = {
+        const statusLabels: Record<string, string> = {
           ativo: 'Ativo',
           inativo: 'Inativo',
+          active: 'Ativo',
+          disabled: 'Desativado',
+          invited: 'Convidado',
         };
-        return groupStatusLabels[value] || value;
+        return statusLabels[value] || value;
       }
       return String(value);
+    }
+    if ((field === 'phone' || field === 'phone_church') && typeof value === 'string') {
+      return formatPhone(value) || value;
     }
     if (
       (field === 'congregation_id' ||
@@ -432,11 +439,18 @@ export default function AuditLogs() {
   };
 
   const getActorLabel = (log: AuditLog) => {
+    const publicEvent =
+      log.changes_after?.event ?? log.changes_before?.event;
     if (
-      log.changes_after?.event === 'public_registration' ||
-      log.changes_after?.event === 'public_integration'
+      publicEvent === 'public_registration' ||
+      publicEvent === 'public_integration'
     ) {
-      const linkName = log.changes_after.link_name;
+      const linkName = log.changes_after?.link_name ?? log.changes_before?.link_name;
+      if (publicEvent === 'public_integration') {
+        return typeof linkName === 'string' && linkName.trim()
+          ? linkName.trim()
+          : 'Link público de integração';
+      }
       return typeof linkName === 'string' && linkName.trim() ? linkName.trim() : 'Link público';
     }
     return log.actor?.displayName || log.actor?.email || 'Usuário indisponível';
@@ -453,6 +467,12 @@ export default function AuditLogs() {
           return groupName
             ? `Exportou a lista de membros do ministério “${String(groupName)}”`
             : 'Exportou a lista de membros de um ministério';
+        }
+        if (log.changes_after?.list_type === 'congregation_members') {
+          const congregationName = log.changes_after?.congregation_name;
+          return congregationName
+            ? `Exportou a lista de membros da congregação “${String(congregationName)}”`
+            : 'Exportou a lista de membros de uma congregação';
         }
         if (log.changes_after?.list_type === 'integration_members') {
           return 'Exportou uma lista de integrantes';
@@ -539,11 +559,13 @@ export default function AuditLogs() {
           ? 'Exportação de lista de ministérios'
           : listType === 'group_members'
             ? 'Exportação de membros do ministério'
-            : listType === 'integration_members'
-              ? 'Exportação de lista de integrantes'
-              : listType === 'integration_member'
-                ? 'Exportação de ficha de integrante'
-                : 'Exportação de lista de membros';
+            : listType === 'congregation_members'
+              ? 'Exportação de membros da congregação'
+              : listType === 'integration_members'
+                ? 'Exportação de lista de integrantes'
+                : listType === 'integration_member'
+                  ? 'Exportação de ficha de integrante'
+                  : 'Exportação de lista de membros';
       return (
         <p className="text-sm text-brand-700">
           {log.action === 'export' ? exportLabel : 'Importação de lista de membros'}

@@ -2,8 +2,14 @@ import { z } from 'zod';
 import { validatePhone, validateCEP, validateCPFOrCNPJ, validateDateFormat } from '@/utils/validations';
 import { formatDateToISO } from '@/utils';
 
+const requiredString = (message: string) =>
+  z.string({
+    required_error: message,
+    invalid_type_error: message,
+  });
+
 export const memberSchema = z.object({
-  name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
+  name: requiredString('Nome é obrigatório').min(2, 'Nome deve ter pelo menos 2 caracteres'),
   email: z.string().email('Email inválido').optional().or(z.literal('')),
   phone: z.string()
     .optional()
@@ -17,7 +23,7 @@ export const memberSchema = z.object({
     .refine((val) => !val || val.trim() === '' || validatePhone(val), {
       message: 'WhatsApp inválido. Use o formato (XX) 9XXXX-XXXX',
     }),
-  birth: z.string()
+  birth: requiredString('Data de nascimento é obrigatória')
     .min(1, 'Data de nascimento é obrigatória')
     .refine((val) => validateDateFormat(val), {
       message: 'Data inválida. Use DD/MM/YYYY',
@@ -68,12 +74,12 @@ export const memberSchema = z.object({
       }),
     dependent: z.boolean().optional(),
   })).optional(),
-  address: z.string().min(1, 'Endereço é obrigatório'),
+  address: requiredString('Endereço é obrigatório').min(1, 'Endereço é obrigatório'),
   address_number: z.string().optional().or(z.literal('')),
   complement: z.string().optional().or(z.literal('')),
   neighborhood: z.string().optional().or(z.literal('')),
-  city: z.string().min(1, 'Cidade é obrigatória'),
-  state: z.string().min(1, 'Estado é obrigatório'),
+  city: requiredString('Cidade é obrigatória').min(1, 'Cidade é obrigatória'),
+  state: requiredString('Estado é obrigatório').min(1, 'Estado é obrigatório'),
   cep: z.string()
     .optional()
     .or(z.literal(''))
@@ -87,8 +93,8 @@ export const memberSchema = z.object({
     .refine((val) => !val || val.trim() === '' || validateDateFormat(val), {
       message: 'Data de batismo deve estar no formato DD/MM/YYYY',
     }),
-  admission: z.string().min(1, 'Tipo de recebimento é obrigatório'),
-  admission_date: z.string()
+  admission: requiredString('Tipo de recebimento é obrigatório').min(1, 'Tipo de recebimento é obrigatório'),
+  admission_date: requiredString('Data de recebimento é obrigatória')
     .min(1, 'Data de recebimento é obrigatória')
     .refine((val) => {
       if (!val) return false;
@@ -97,7 +103,7 @@ export const memberSchema = z.object({
       if (!date) return false;
       return new Date(date) <= new Date();
     }, { message: 'Data de recebimento deve estar no formato DD/MM/YYYY e não pode ser no futuro' }),
-  congregation_id: z.string().min(1, 'Congregação é obrigatória'),
+  congregation_id: requiredString('Congregação é obrigatória').min(1, 'Congregação é obrigatória'),
   active: z.boolean(),
   minor_without_own_contact: z.boolean().optional(),
   communication_consent: z.boolean().optional(),
