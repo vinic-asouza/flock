@@ -19,7 +19,7 @@ import { GeographySection } from '@/components/reports/GeographySection';
 import { OccupationsTable } from '@/components/reports/OccupationsTable';
 import { ActiveViewStickyBar, type ViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ReportsSkeleton } from '@/components/reports/ReportsSkeleton';
-import { formatDateForFilename, formatDateTimeWithSeconds, toSlug } from '@/utils';
+import { formatDateForFilename, formatDateTimeWithSeconds, toReportFilenameSlug } from '@/utils';
 
 export default function HomePage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
@@ -122,7 +122,7 @@ export default function HomePage() {
 
       let filename = 'relatorio-geral';
       if (viewMode === 'congregation' && selectedCongregationName) {
-        filename = `relatorio-${toSlug(selectedCongregationName)}`;
+        filename = `relatorio-${toReportFilenameSlug(selectedCongregationName)}`;
       }
       filename += `-${formatDateForFilename()}.pdf`;
 

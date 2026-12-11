@@ -402,6 +402,15 @@ export default function AuditLogs() {
       }
       return String(value);
     }
+    if (field === 'role' && typeof value === 'string') {
+      const roleLabels: Record<string, string> = {
+        owner: 'Conta Principal',
+        admin: 'Administrador',
+        editor: 'Editor',
+        reader: 'Leitor',
+      };
+      return roleLabels[value] || value;
+    }
     if ((field === 'phone' || field === 'phone_church') && typeof value === 'string') {
       return formatPhone(value) || value;
     }

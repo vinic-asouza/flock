@@ -471,7 +471,16 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
         .sort((a, b) => b.count - a.count);
     }
 
-    const filename = `relatorio-${reportTitle.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`;
+    // Nome do arquivo: só nome da congregação (sem sigla entre parênteses) + data
+    const filenameScope = congregation_id
+      ? slugifyChurchName(
+          String(reportTitle)
+            .replace(/^Relatório\s*-\s*/i, '')
+            .replace(/\s*\([^)]*\)\s*/g, ' ')
+            .trim() || 'congregacao'
+        )
+      : 'geral';
+    const filename = `relatorio-${filenameScope}-${formatDateForFilename()}.pdf`;
 
     renderDashboardPdf(res, {
       filename,

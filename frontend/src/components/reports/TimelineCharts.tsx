@@ -681,7 +681,9 @@ export function TimelineCharts({
             <h3 className="text-base font-medium text-gray-900 flex items-center gap-2">
               Gráfico de Crescimento
             </h3>
-            <p className="mt-0.5 text-xs text-gray-500">Acumulado</p>
+            <p className="mt-0.5 text-xs text-gray-500">
+              {chartViewMode === 'monthly' ? 'Mensal' : 'Anual'}
+            </p>
           </div>
           <div className="w-40 space-y-1">
             <Select

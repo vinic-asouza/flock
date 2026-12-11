@@ -454,6 +454,14 @@ export function toSlug(str: string): string {
 }
 
 /**
+ * Slug para nome de arquivo de relatório: remove trechos entre parênteses
+ * (ex.: sigla "E2E Congregação Sul (E2E-S)" → "e2e-congregacao-sul").
+ */
+export function toReportFilenameSlug(str: string): string {
+  return toSlug(str.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+/**
  * Lista de denominações religiosas
  */
 export const DENOMINATIONS = [
