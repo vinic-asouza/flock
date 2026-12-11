@@ -723,17 +723,37 @@ export function shouldSetToFreePlan(status: string, endDate: Date | null): boole
   return endDate < new Date();
 }
 
+/**
+ * Data gravada em `churches.subscription_end_date`.
+ * Semântica do produto: só cancelamento agendado ou efetivo — não o fim do
+ * período corrente de uma assinatura ativa (senão exclusão de conta / jobs
+ * tratam renovação como "cancelada aguardando o fim").
+ */
 export function getSubscriptionEndDate(subscription: Stripe.Subscription | Record<string, unknown>): Date | null {
-  const sub = subscription as Record<string, unknown>;
-  const cancelAt = sub.cancel_at as number | null;
-  const canceledAt = sub.canceled_at as number | null;
-  const currentPeriodEnd = getSubscriptionPeriodEnd(
-    subscription as Stripe.Subscription
-  );
+  const sub = subscription as Stripe.Subscription & {
+    cancel_at?: number | null;
+    canceled_at?: number | null;
+    cancel_at_period_end?: boolean | null;
+    status?: string | null;
+  };
+  const cancelAt = typeof sub.cancel_at === 'number' ? sub.cancel_at : null;
+  const canceledAt = typeof sub.canceled_at === 'number' ? sub.canceled_at : null;
+  const cancelAtPeriodEnd = sub.cancel_at_period_end === true;
+  const status = typeof sub.status === 'string' ? sub.status : null;
+  const currentPeriodEnd = getSubscriptionPeriodEnd(subscription as Stripe.Subscription);
 
-  if (cancelAt) return new Date(cancelAt * 1000);
-  if (canceledAt) return new Date(canceledAt * 1000);
-  if (currentPeriodEnd) return new Date(currentPeriodEnd * 1000);
+  if (cancelAt != null) return new Date(cancelAt * 1000);
+
+  // Portal às vezes marca só a flag; o fim do acesso é o period end do item.
+  if (cancelAtPeriodEnd && currentPeriodEnd != null) {
+    return new Date(currentPeriodEnd * 1000);
+  }
+
+  if (status === 'canceled' || status === 'incomplete_expired') {
+    if (canceledAt != null) return new Date(canceledAt * 1000);
+    if (currentPeriodEnd != null) return new Date(currentPeriodEnd * 1000);
+  }
+
   return null;
 }
 

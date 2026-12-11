@@ -153,6 +153,8 @@ A conta pinada nesta versão removeu campos de raiz usados no código legado. O 
 | Invoice → PaymentIntent / Charge | `invoice.payment_intent` / `invoice.charge` | `invoice.payments` (o Flock **não** depende desses campos hoje) |
 | Checkout Session → subscription | `session.subscription` | Inalterado na raiz |
 
+**`churches.subscription_end_date` ≠ fim do período corrente.** No produto esse campo significa cancelamento agendado ou efetivo (`cancel_at`, `cancel_at_period_end`, ou status `canceled`). Renovação/`invoice.payment_succeeded` em assinatura ativa **não** grava o `current_period_end` aí (libera exclusão de conta e dispara jobs de expiração). O início do período ativo continua em `subscription_start_date`; a próxima cobrança nos e-mails usa o period end do item sem persistir como “fim da assinatura”.
+
 Fixtures de regressão: `backend/src/test/fixtures/stripe/`.
 
 Idempotência: tabela `processed_webhook_events` (claim atômico). Falha de processamento → release + HTTP 500 para retry Stripe.

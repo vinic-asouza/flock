@@ -11,7 +11,6 @@ const retrieveSubscription = jest.fn();
 
 function createThenableQuery(result: { data: unknown; error: null }) {
   const query: Record<string, unknown> = {};
-  const self = () => query;
   const methods = [
     'select',
     'eq',
@@ -41,9 +40,7 @@ function createThenableQuery(result: { data: unknown; error: null }) {
 
   query.maybeSingle = jest.fn(async () => result);
   query.single = jest.fn(async () => result);
-  // Some callers treat the builder as thenable
   (query as { then?: unknown }).then = undefined;
-  void self;
   return query;
 }
 
@@ -116,7 +113,9 @@ jest.mock('../../utils/billingMetrics', () => ({
 import {
   getSubscriptionEndDate,
   handleCheckoutCompleted,
+  handlePaymentFailed,
   handlePaymentSucceeded,
+  handleSubscriptionUpdated,
 } from '../stripeWebhookService';
 
 const fixturesDir = path.join(__dirname, '../../test/fixtures/stripe');
@@ -125,6 +124,59 @@ function loadFixture<T>(name: string): T {
   return JSON.parse(fs.readFileSync(path.join(fixturesDir, name), 'utf8')) as T;
 }
 
+function loadSubscriptionObject(): Record<string, unknown> {
+  const event = loadFixture<{ data: { object: Record<string, unknown> } }>(
+    'customer.subscription.created.json'
+  );
+  return structuredClone(event.data.object);
+}
+
+describe('getSubscriptionEndDate semantics', () => {
+  it('returns null for active subscription without scheduled cancel (clover item period)', () => {
+    const end = getSubscriptionEndDate({
+      status: 'active',
+      cancel_at: null,
+      canceled_at: null,
+      cancel_at_period_end: false,
+      items: {
+        data: [{ current_period_end: 1799691524 }],
+      },
+    });
+    expect(end).toBeNull();
+  });
+
+  it('uses cancel_at when present', () => {
+    const end = getSubscriptionEndDate({
+      status: 'active',
+      cancel_at: 1799691524,
+      cancel_at_period_end: true,
+      items: { data: [{ current_period_end: 1799691524 }] },
+    });
+    expect(end?.toISOString()).toBe(new Date(1799691524 * 1000).toISOString());
+  });
+
+  it('uses item period end when cancel_at_period_end without cancel_at', () => {
+    const end = getSubscriptionEndDate({
+      status: 'active',
+      cancel_at: null,
+      cancel_at_period_end: true,
+      items: { data: [{ current_period_end: 1799691524 }] },
+    });
+    expect(end?.toISOString()).toBe(new Date(1799691524 * 1000).toISOString());
+  });
+
+  it('uses period end for canceled status when cancel_at absent', () => {
+    const end = getSubscriptionEndDate({
+      status: 'canceled',
+      cancel_at: null,
+      canceled_at: 1797013124,
+      cancel_at_period_end: false,
+      items: { data: [{ current_period_end: 1799691524 }] },
+    });
+    expect(end?.toISOString()).toBe(new Date(1797013124 * 1000).toISOString());
+  });
+});
+
 describe('stripe webhook clover compatibility', () => {
   beforeEach(() => {
     churchUpdates.length = 0;
@@ -132,16 +184,14 @@ describe('stripe webhook clover compatibility', () => {
     retrieveSubscription.mockReset();
   });
 
-  it('applies invoice.payment_succeeded subscription + period to the church (clover fixture)', async () => {
+  it('applies invoice.payment_succeeded without filling subscription_end_date on active renew', async () => {
     const invoiceEvent = loadFixture<{
       created: number;
       data: { object: unknown };
     }>('invoice.payment_succeeded.json');
-    const subscriptionEvent = loadFixture<{ data: { object: unknown } }>(
-      'customer.subscription.created.json'
-    );
+    const subscription = loadSubscriptionObject();
 
-    retrieveSubscription.mockResolvedValue(subscriptionEvent.data.object);
+    retrieveSubscription.mockResolvedValue(subscription);
 
     await handlePaymentSucceeded(
       invoiceEvent.data.object as never,
@@ -157,10 +207,32 @@ describe('stripe webhook clover compatibility', () => {
     expect(churchUpdate?.subscription_start_date).toBe(
       new Date(1797013124 * 1000).toISOString()
     );
+    expect(churchUpdate?.subscription_end_date).toBeNull();
+    expect(churchUpdate?.plan_type).toBe('200');
+  });
+
+  it('fills subscription_end_date on payment_succeeded when cancel is scheduled', async () => {
+    const invoiceEvent = loadFixture<{
+      created: number;
+      data: { object: unknown };
+    }>('invoice.payment_succeeded.json');
+    const subscription = loadSubscriptionObject();
+    subscription.cancel_at_period_end = true;
+    subscription.cancel_at = 1799691524;
+
+    retrieveSubscription.mockResolvedValue(subscription);
+
+    await handlePaymentSucceeded(
+      invoiceEvent.data.object as never,
+      invoiceEvent.created
+    );
+
+    const churchUpdate = churchUpdates.find(
+      (row) => row.subscription_status === 'active' && 'subscription_end_date' in row
+    );
     expect(churchUpdate?.subscription_end_date).toBe(
       new Date(1799691524 * 1000).toISOString()
     );
-    expect(churchUpdate?.plan_type).toBe('200');
   });
 
   it('fills subscription_start_date from items.data[0] on checkout path', async () => {
@@ -168,11 +240,9 @@ describe('stripe webhook clover compatibility', () => {
       created: number;
       data: { object: unknown };
     }>('checkout.session.completed.json');
-    const subscriptionEvent = loadFixture<{ data: { object: unknown } }>(
-      'customer.subscription.created.json'
-    );
+    const subscription = loadSubscriptionObject();
 
-    retrieveSubscription.mockResolvedValue(subscriptionEvent.data.object);
+    retrieveSubscription.mockResolvedValue(subscription);
 
     await handleCheckoutCompleted(
       checkoutEvent.data.object as never,
@@ -185,10 +255,11 @@ describe('stripe webhook clover compatibility', () => {
     expect(churchUpdate?.subscription_start_date).toBe(
       new Date(1797013124 * 1000).toISOString()
     );
+    expect(churchUpdate?.subscription_end_date).toBeNull();
     expect(churchUpdate?.stripe_subscription_id).toBe('sub_1UlYP4FdttjmJlw9QYsJHoI9');
   });
 
-  it('still applies period from legacy root current_period_* fields', async () => {
+  it('still applies period start from legacy root current_period_* without end_date', async () => {
     const legacyInvoice = {
       id: 'in_legacy',
       customer: 'cus_legacy',
@@ -199,6 +270,7 @@ describe('stripe webhook clover compatibility', () => {
       status: 'active',
       cancel_at: null,
       canceled_at: null,
+      cancel_at_period_end: false,
       current_period_start: 1_700_000_000,
       current_period_end: 1_702_592_000,
       items: {
@@ -221,20 +293,60 @@ describe('stripe webhook clover compatibility', () => {
     expect(churchUpdate?.subscription_start_date).toBe(
       new Date(1_700_000_000 * 1000).toISOString()
     );
+    expect(churchUpdate?.subscription_end_date).toBeNull();
+  });
+
+  it('handleSubscriptionUpdated sets period start and leaves end_date null when active', async () => {
+    const subscription = loadSubscriptionObject();
+
+    await handleSubscriptionUpdated(subscription as never, 1797013126);
+
+    const churchUpdate = churchUpdates.find(
+      (row) => 'subscription_start_date' in row && 'stripe_subscription_id' in row
+    );
+    expect(churchUpdate?.subscription_start_date).toBe(
+      new Date(1797013124 * 1000).toISOString()
+    );
+    expect(churchUpdate?.subscription_end_date).toBeNull();
+    expect(churchUpdate?.subscription_status).toBe('active');
+    expect(churchUpdate?.plan_type).toBe('200');
+  });
+
+  it('handleSubscriptionUpdated fills end_date for scheduled cancellation (clover item period)', async () => {
+    const subscription = loadSubscriptionObject();
+    subscription.cancel_at_period_end = true;
+    subscription.cancel_at = null;
+
+    await handleSubscriptionUpdated(subscription as never, 1797013126);
+
+    const churchUpdate = churchUpdates.find(
+      (row) => 'subscription_end_date' in row && row.subscription_status === 'active'
+    );
     expect(churchUpdate?.subscription_end_date).toBe(
-      new Date(1_702_592_000 * 1000).toISOString()
+      new Date(1799691524 * 1000).toISOString()
     );
   });
 
-  it('getSubscriptionEndDate prefers item period end over missing root field', () => {
-    const end = getSubscriptionEndDate({
-      status: 'active',
-      cancel_at: null,
-      canceled_at: null,
-      items: {
-        data: [{ current_period_end: 1799691524 }],
-      },
-    });
-    expect(end?.toISOString()).toBe(new Date(1799691524 * 1000).toISOString());
+  it('handlePaymentFailed reads clover invoice subscription id and sets past_due', async () => {
+    const invoiceEvent = loadFixture<{
+      created: number;
+      data: { object: Record<string, unknown> };
+    }>('invoice.payment_succeeded.json');
+    const failedInvoice = {
+      ...invoiceEvent.data.object,
+      id: 'in_failed_clover',
+      status: 'open',
+    };
+    const subscription = loadSubscriptionObject();
+    retrieveSubscription.mockResolvedValue(subscription);
+
+    await handlePaymentFailed(failedInvoice as never, invoiceEvent.created);
+
+    expect(retrieveSubscription).toHaveBeenCalledWith('sub_1UlYP4FdttjmJlw9QYsJHoI9');
+
+    const churchUpdate = churchUpdates.find(
+      (row) => row.subscription_status === 'past_due'
+    );
+    expect(churchUpdate).toBeDefined();
   });
 });
