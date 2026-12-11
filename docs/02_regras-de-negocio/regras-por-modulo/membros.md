@@ -120,7 +120,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** [[BR-POL-001]]
 
 ### BR-MEM-008: Avisos na importação
-- **Declaração:** A importação não pula linha só por nome igual. Linha de maior de 18 sem telefone/WhatsApp, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome. Idade não é coluna do CSV de export; cabeçalhos Idade de CSV antigo são ignorados.
+- **Declaração:** A importação não pula linha só por nome igual. Linha de maior de 18 sem telefone/WhatsApp, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome. Cabeçalhos Idade/Status/Congregação de CSV antigo são ignorados e listados em `ignoredColumns` (aviso na validação, sem recusar o arquivo). A congregação efetiva é a do modal (um CSV por congregação).
 - **Tipo:** Derivação
 - **Gatilho:** Import CSV
 - **Comportamento esperado:** Importação conclui; avisos separados de erros

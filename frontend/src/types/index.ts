@@ -254,6 +254,8 @@ export interface ValidationResult {
     row: number;
     messages: string[];
   }>;
+  /** Colunas do CSV ignoradas (Idade, Status, Congregação, etc.) — aviso, não erro */
+  ignoredColumns?: string[];
   /** Presente em 200 quando a igreja está cheia e não há linhas válidas */
   limitExceeded?: boolean;
   limitMessage?: string;
