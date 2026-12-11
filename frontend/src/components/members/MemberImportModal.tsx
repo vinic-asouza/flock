@@ -10,6 +10,19 @@ import { apiService } from '@/services/api';
 import type { Congregation } from '@/types/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
+import { MEMBER_EXPORT_FIELD_OPTIONS } from '@/components/members/memberExportFields';
+
+const IMPORT_FIELD_LABELS: Record<string, string> = {
+  ...Object.fromEntries(MEMBER_EXPORT_FIELD_OPTIONS.map((field) => [field.id, field.label])),
+  baptism_date: 'Data de Batismo',
+  document: 'Documento',
+  nationality: 'Nacionalidade',
+};
+
+function formatImportErrorMessage(field: string, message: string): string {
+  const label = IMPORT_FIELD_LABELS[field];
+  return label ? `${label}: ${message}` : message;
+}
 
 interface MemberImportModalProps {
   isOpen: boolean;
@@ -464,7 +477,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-100 text-red-800 font-medium text-xs w-16 justify-center">
                             {errorGroup.row}
                           </span>
-                          <span className="text-red-600">{err.field}: {err.message}</span>
+                          <span className="text-red-600">{formatImportErrorMessage(err.field, err.message)}</span>
                         </div>
                       ))}
                     </div>
