@@ -124,7 +124,7 @@ STRIPE_PRICE_ID_M200 / M500 / M800
 | Production | `https://<!-- PREENCHER MANUALMENTE: host da API em prod, ex. api.flock… -->/api/stripe/webhook` |
 | Development | `http://localhost:4000/api/stripe/webhook` (via Stripe CLI) |
 
-Rota: `POST /api/stripe/webhook` — body **raw** (montada **antes** de `express.json()`), validação `stripe.webhooks.constructEvent`, rate limit ~300/min.
+Rota: `POST /api/stripe/webhook` — body **raw** (montada **antes** de `express.json()`), validação `stripe.webhooks.constructEvent`, rate limit ~300/min. Em produção o CORS global exige `Origin` allowlisted nas demais rotas; **este path é isento** (`createAppCorsMiddleware` / `STRIPE_WEBHOOK_PATH`) porque o Stripe não envia `Origin` — a autenticação continua sendo a assinatura `Stripe-Signature`.
 
 ### Eventos tratados no código
 
