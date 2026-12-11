@@ -27,7 +27,7 @@ import {
   resolveExportColumns,
   rowsFromColumnKeys,
 } from '../utils/pdf/listFields';
-import { formatPhoneBR } from '../utils/pdf/format';
+import { formatDateForFilename, formatPhoneBR } from '../utils/pdf/format';
 import { isMemberSituation } from '../utils/memberSituation';
 
 function applyMemberStatusFilter(query: any, status: string | undefined) {
@@ -311,7 +311,7 @@ export const exportIntegrationMembersList = async (req: AuthRequest, res: Respon
         ? 'Total: 1 integrante'
         : `Total: ${integrationMembers.length} integrantes`;
 
-    const filename = `lista-integrantes-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-integrantes-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -402,14 +402,19 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
       if (scoped.mode === 'single') {
         const { data: congregation } = await supabase
           .from('congregations')
-          .select('name')
+          .select('name, abbreviation')
           .eq('id', scoped.congregationId)
           .eq('church_id', churchId)
           .single();
 
         if (congregation) {
-          reportTitle = `Relatório - ${congregation.name}`;
-          reportSubtitle = `Membros da congregação ${congregation.name}`;
+          const name = (congregation.name || '').trim();
+          const abbreviation = (congregation.abbreviation || '').trim();
+          // Paridade com o seletor “Visualizando” (nome + sigla)
+          const displayName =
+            name && abbreviation ? `${name} (${abbreviation})` : name || abbreviation;
+          reportTitle = `Relatório - ${displayName}`;
+          reportSubtitle = `Membros da congregação ${displayName}`;
         }
       }
     }
@@ -463,7 +468,7 @@ export const exportDashboardPDF = async (req: AuthRequest, res: Response) => {
         .sort((a, b) => b.count - a.count);
     }
 
-    const filename = `relatorio-${reportTitle.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `relatorio-${reportTitle.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`;
 
     renderDashboardPdf(res, {
       filename,
@@ -653,7 +658,7 @@ export const exportMembersList = async (req: AuthRequest, res: Response) => {
     const { columns } = resolved;
     const rows = rowsFromColumnKeys(members, columns, memberFieldValue);
 
-    const filename = `lista-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-membros-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -842,7 +847,7 @@ export const exportGroupsList = async (req: AuthRequest, res: Response) => {
       },
     });
 
-    const filename = `lista-ministerios-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-ministerios-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -952,7 +957,7 @@ export const exportCongregationsList = async (req: AuthRequest, res: Response) =
       member_count: String(memberCountByCongregation[c.id] ?? 0),
     }));
 
-    const filename = `lista-congregacoes-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `lista-congregacoes-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -1099,7 +1104,7 @@ export const exportGroupMembersList = async (req: AuthRequest, res: Response) =>
       },
     });
 
-    const filename = `ministerio-${(group.name || 'ministerio').replace(/\s+/g, '-')}-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `ministerio-${(group.name || 'ministerio').replace(/\s+/g, '-')}-membros-${formatDateForFilename()}.pdf`;
     renderLandscapeListPdf(res, {
       filename,
       churchName: churchData?.name || 'Igreja',
@@ -1223,7 +1228,7 @@ export const exportCongregationMembersList = async (req: AuthRequest, res: Respo
     const congregationSlug = String(congregation.name || 'congregacao')
       .replace(/\s+/g, '-')
       .toLowerCase();
-    const filename = `congregacao-${congregationSlug}-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `congregacao-${congregationSlug}-membros-${formatDateForFilename()}.pdf`;
 
     const subtitleParts = [`Congregação: ${congregation.name}`];
     if (congregation.leader?.trim()) {
@@ -1412,7 +1417,7 @@ export const exportMembersListCSV = async (req: AuthRequest, res: Response) => {
       csvContent += row.join(delimiter) + '\n';
     });
 
-    const filename = `membros-${new Date().toISOString().split('T')[0]}.csv`;
+    const filename = `membros-${formatDateForFilename()}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
 

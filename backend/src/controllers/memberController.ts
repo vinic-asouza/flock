@@ -112,10 +112,15 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Validações de datas
+    // Validações de datas (ano com 4 dígitos e faixa razoável; inválidas → soft-ignore, QA DEV-239)
     const validateDate = (dateStr: string) => {
       if (!dateStr) return null;
-      const date = new Date(dateStr);
+      const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return null;
+      const year = Number(match[1]);
+      const maxYear = new Date().getFullYear() + 1;
+      if (year < 1900 || year > maxYear) return null;
+      const date = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00`);
       return isNaN(date.getTime()) ? null : date;
     };
 
@@ -205,7 +210,13 @@ export const listMembers = async (req: AuthRequest, res: Response) => {
     }
 
     if (occupation) {
-      query = query.ilike('occupation', `%${occupation}%`);
+      const occupationTrimmed = occupation.trim();
+      // Rótulo do balde de relatórios: membros sem ocupação (null/vazio)
+      if (/^não\s*informado$/i.test(occupationTrimmed)) {
+        query = query.or('occupation.is.null,occupation.eq.""');
+      } else {
+        query = query.ilike('occupation', `%${occupationTrimmed}%`);
+      }
     }
 
     if (city) {

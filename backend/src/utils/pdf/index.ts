@@ -31,3 +31,4 @@ export * from './document';
 export * from './sections';
 export * from './table';
 export * from './formFields';
+export * from './format';
