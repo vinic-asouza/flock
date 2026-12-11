@@ -2,16 +2,16 @@ import type { TutorialGuide } from '../types';
 
 const cadastrarMembroSteps = [
   'Clique em Membros na barra lateral.',
-  'Clique em Adicionar membro.',
+  'Clique em Adicionar Membro.',
   'Preencha pelo menos o nome completo e os campos marcados como obrigatórios (*).',
   'Selecione a congregação à qual o membro pertence.',
   'Revise contatos (telefone, e-mail) se disponíveis.',
-  'Clique em Salvar.',
+  'Clique em Criar Membro.',
 ];
 
 const cadastrarMembroDetails = [
   'Campos de endereço podem ser preenchidos automaticamente ao digitar o CEP.',
-  'O plano da igreja define um limite de membros — o contador aparece no topo do app.',
+  'O plano da igreja define um limite de membros — o chip Limite aparece na barra lateral, acima de Versão Gratuita.',
   'Membros inativos continuam no sistema mas não entram nos relatórios padrão.',
 ];
 
@@ -38,10 +38,10 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['editar', 'membro'],
     steps: [
       'Em Membros, localize o membro (busca ou filtros).',
-      'Clique no membro para abrir a visualização.',
+      'Clique no ícone de olho do card (ou abra a ficha pelo atalho equivalente) para visualizar o membro.',
       'Clique em Editar.',
       'Altere os campos necessários.',
-      'Clique em Salvar.',
+      'Clique em Salvar Alterações.',
     ],
     related: ['membros-cadastrar', 'membros-desativar'],
   },
@@ -55,11 +55,11 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['desativar', 'membro'],
     steps: [
       'Abra o membro na lista.',
-      'Escolha Desativar (ou Reativar se já inativo).',
-      'Confirme na janela de confirmação.',
+      'Escolha Alterar situação.',
+      'Selecione a Nova situação e confirme com Confirmar (ou Cancelar para abortar).',
     ],
     details: [
-      'Desativar não exclui o registro — preserva histórico. Membros inativos saem dos relatórios padrão.',
+      'Alterar a situação não exclui o registro — preserva histórico. Membros inativos saem dos relatórios padrão.',
     ],
     related: ['membros-editar', 'membros-filtrar'],
   },
@@ -73,8 +73,8 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['busca', 'filtro', 'membro'],
     steps: [
       'Use a barra de busca para nome ou termos gerais.',
-      'Aplique filtros rápidos: status (ativo/inativo), congregação, gênero.',
-      'Abra Filtros avançados para faixa etária, datas de batismo/recebimento, cidade, etc.',
+      'Use Visualizando no topo para restringir por congregação; nos filtros do corpo aplique status (ativo/inativo) e gênero.',
+      'Abra Mais opções para Idade (de/até), Data de Recebimento, cidade, etc.',
       'Filtros ativos aparecem como chips — clique no X para remover.',
       'Alterne entre visualização em lista ou cards.',
     ],
@@ -92,7 +92,7 @@ export const membrosGuides: TutorialGuide[] = [
       'Clique no botão de importar (ícone de upload).',
       'Selecione um arquivo .csv (máx. 10 MB).',
       'Aguarde a validação — corrija erros exibidos no preview.',
-      'Confirme a importação.',
+      'Clique em Validar Arquivo (o botão fica disponível após escolher o arquivo).',
       'Verifique o resumo de registros importados.',
     ],
     details: [
@@ -110,9 +110,8 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['exportar', 'pdf', 'csv', 'membro'],
     steps: [
       'Aplique filtros desejados (opcional).',
-      'Abra o menu/modal de exportar.',
-      'Escolha PDF ou CSV.',
-      'Confirme e faça download.',
+      'Clique em Exportar PDF ou em Exportar CSV — são botões independentes.',
+      'No fluxo escolhido, confirme as opções do modal (quando houver) e faça o download.',
     ],
     related: ['membros-filtrar', 'membros-importar'],
   },

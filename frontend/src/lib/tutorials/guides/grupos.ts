@@ -5,7 +5,7 @@ const criarMinisterioSteps = [
   'Clique em Criar Ministério (ou botão equivalente com ícone +).',
   'Informe o nome do ministério.',
   '(Opcional) Associe uma congregação e um responsável (membro).',
-  'Clique em Salvar.',
+  'Clique em Criar Ministério.',
 ];
 
 export const gruposGuides: TutorialGuide[] = [
@@ -30,8 +30,8 @@ export const gruposGuides: TutorialGuide[] = [
     tags: ['membros', 'ministério'],
     steps: [
       'Abra o ministério na lista.',
-      'Na seção de membros, adicione participantes.',
-      'Salve as alterações.',
+      'Na seção de membros, clique em Adicionar membro.',
+      'No diálogo, escolha o membro e clique em Vincular (o vínculo é imediato).',
     ],
     details: ['Apenas membros cadastrados podem compor ministérios.'],
     related: ['grupos-cadastrar', 'membros-cadastrar'],
@@ -46,7 +46,7 @@ export const gruposGuides: TutorialGuide[] = [
     tags: ['filtro', 'ministério'],
     steps: [
       'Use busca por nome.',
-      'Filtre por congregação ou status (ativo/inativo).',
+      'No corpo, filtre por Status (Ativo / Inativo / Todos) e Ordenar por; use Visualizando no topo para congregação.',
       'A barra de resumo no topo mostra totais de ministérios e membros.',
     ],
     related: ['grupos-cadastrar', 'grupos-membros', 'grupos-exportar'],
@@ -61,9 +61,9 @@ export const gruposGuides: TutorialGuide[] = [
     tags: ['exportar', 'pdf', 'ministério'],
     steps: [
       'Abra Ministérios na barra lateral.',
-      '(Opcional) Aplique filtros de busca, congregação ou status na listagem — eles também valem no PDF.',
+      '(Opcional) Aplique busca e/ou Status na listagem — eles também valem no PDF. Use Visualizando no topo para congregação.',
       'Clique em Exportar PDF.',
-      'O documento reflete os filtros ativos da listagem.',
+      'O documento reflete os filtros ativos da listagem (o PDF não imprime o rótulo do filtro).',
     ],
     related: ['grupos-filtrar', 'congregacoes-exportar'],
   },
