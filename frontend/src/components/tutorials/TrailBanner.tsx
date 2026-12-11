@@ -36,8 +36,8 @@ export function TrailBanner({ onStartTrail }: TrailBannerProps) {
                 <span className="flex items-center justify-center w-5 h-5 rounded-full bg-white border border-primary/10 text-[10px] font-medium">
                   {index + 1}
                 </span>
-                <span className="hidden sm:inline truncate max-w-[120px]">
-                  {guide.title.replace(/^Cadastrar sua primeira? /i, '').replace(/^Conhecer o /i, '')}
+                <span className="hidden sm:inline truncate max-w-[120px]" title={guide.title}>
+                  {guide.title}
                 </span>
               </button>
             ))}
