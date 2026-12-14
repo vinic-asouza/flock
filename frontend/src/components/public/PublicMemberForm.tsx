@@ -718,7 +718,6 @@ export function PublicMemberForm({
                 { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
                 { value: 'Reconciliação', label: 'Reconciliação' },
                 { value: 'Profissão de fé', label: 'Profissão de fé' },
-                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
                 { value: 'Outro', label: 'Outro' },
               ]}
               disabled={isLoading}

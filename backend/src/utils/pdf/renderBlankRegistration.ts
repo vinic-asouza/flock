@@ -118,7 +118,6 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
       'Transferência',
       'Reconciliação',
       'Profissão de fé',
-      'Apresentação (sem batismo)',
       'Outro',
     ],
     2

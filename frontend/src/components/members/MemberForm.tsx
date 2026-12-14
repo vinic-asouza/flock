@@ -1097,7 +1097,6 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
                 { value: 'Transferencia', label: 'Transferência' },
                 { value: 'Reconciliação', label: 'Reconciliação' },
                 { value: 'Profissão de fé', label: 'Profissão de fé' },
-                { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
                 { value: 'Outro', label: 'Outro' },
               ];
               if (current && !base.some((o) => o.value === current)) {
