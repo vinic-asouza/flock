@@ -48,6 +48,10 @@ interface MinistryDetailViewProps {
   /** Modal controlado pelo header da página */
   addMemberOpen?: boolean;
   onAddMemberOpenChange?: (open: boolean) => void;
+  /** Prefetch do modal de adicionar (LOAD-008). */
+  addMemberOpening?: boolean;
+  onRequestAddMember?: () => void;
+  addMemberInitialOptions?: import('@/components/groups/AddMemberToMinistryModal').ChurchMemberOption[] | null;
 }
 
 function AsideField({
@@ -76,6 +80,9 @@ export function MinistryDetailView({
   onRosterChange,
   addMemberOpen,
   onAddMemberOpenChange,
+  addMemberOpening = false,
+  onRequestAddMember,
+  addMemberInitialOptions = null,
 }: MinistryDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(MINISTRY_TABS, 'membros');
 
@@ -347,10 +354,16 @@ export function MinistryDetailView({
               ) : !readOnly ? (
                 <Button
                   type="button"
-                  onClick={() => setAddModalOpen(true)}
+                  onClick={() => {
+                    if (onRequestAddMember) onRequestAddMember();
+                    else setAddModalOpen(true);
+                  }}
+                  disabled={addMemberOpening}
+                  aria-busy={addMemberOpening}
+                  isLoading={addMemberOpening}
                   className="mt-4 min-h-11"
                 >
-                  <UserPlus size={16} className="mr-2 shrink-0" />
+                  {!addMemberOpening ? <UserPlus size={16} className="mr-2 shrink-0" /> : null}
                   Adicionar membro
                 </Button>
               ) : null}
@@ -366,6 +379,7 @@ export function MinistryDetailView({
           groupId={groupId}
           congregationId={congregationId}
           excludedMemberIds={roster.map((m) => m.id)}
+          initialOptions={addMemberInitialOptions}
           onAdded={handleMemberAdded}
         />
       ) : null}

@@ -25,15 +25,26 @@ function formatImportErrorMessage(field: string, message: string): string {
   return label ? `${label}: ${message}` : message;
 }
 
+export async function prefetchMemberImportData(): Promise<Congregation[]> {
+  return (await apiService.listCongregations()) || [];
+}
+
 interface MemberImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  /** Prefetched congregations (LOAD-008). */
+  initialCongregations?: Congregation[] | null;
 }
 
 type Step = 'upload' | 'validation' | 'importing' | 'result';
 
-export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportModalProps) {
+export function MemberImportModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialCongregations = null,
+}: MemberImportModalProps) {
   const [step, setStep] = useState<Step>('upload');
   const [communicationConsent, setCommunicationConsent] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -54,12 +65,17 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
     reset,
   } = useMemberImport();
 
-  // Carregar congregações
   useEffect(() => {
-    if (isOpen) {
-      loadCongregations();
+    if (!isOpen) return;
+    if (initialCongregations) {
+      setCongregations(initialCongregations);
+      setSelectedCongregationId((prev) => prev || getPrimaryCongregationId(initialCongregations));
+      setLoadingCongregations(false);
+      return;
     }
-  }, [isOpen]);
+    void loadCongregations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialCongregations]);
 
   const loadCongregations = async () => {
     try {

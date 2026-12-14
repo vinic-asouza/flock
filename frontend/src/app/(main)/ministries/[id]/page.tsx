@@ -9,9 +9,15 @@ import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { GroupForm } from '@/components/groups/GroupForm';
 import { MinistryDetailView } from '@/components/groups/MinistryDetailView';
 import { ExportGroupMembersModal } from '@/components/groups/ExportGroupMembersModal';
+import {
+  prefetchAddMemberOptions,
+  type ChurchMemberOption,
+} from '@/components/groups/AddMemberToMinistryModal';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/context/AuthContext';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import apiService, { formatApiError } from '@/services/api';
 import { GroupPayload, GroupWithMembers } from '@/types';
 import { getCongregationDisplayName } from '@/utils/congregation';
@@ -63,8 +69,15 @@ function MinistryDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const addMemberPrefetch = usePrefetchOpen<ChurchMemberOption[]>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const requestAddMember = useCallback(() => {
+    if (readOnly) return;
+    void addMemberPrefetch.openWith(() =>
+      prefetchAddMemberOptions(group?.congregation_id || undefined),
+    );
+  }, [readOnly, addMemberPrefetch, group?.congregation_id]);
   const [backHref, setBackHref] = useState('/ministries');
 
   useEffect(() => {
@@ -136,7 +149,7 @@ function MinistryDetailContent() {
       }
       setEditOpen(false);
       setDeleteOpen(false);
-      setAddMemberOpen(false);
+      addMemberPrefetch.close();
       return false;
     }
   };
@@ -242,13 +255,16 @@ function MinistryDetailContent() {
             <>
               <Button
                 className="min-h-11"
-                disabled={readOnly}
+                disabled={readOnly || addMemberPrefetch.opening}
+                aria-busy={addMemberPrefetch.opening}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => {
-                  if (!readOnly) setAddMemberOpen(true);
-                }}
+                onClick={requestAddMember}
               >
-                <UserPlus className="mr-2 h-4 w-4" />
+                {addMemberPrefetch.opening ? (
+                  <Spinner size="sm" className="mr-2" aria-hidden />
+                ) : (
+                  <UserPlus className="mr-2 h-4 w-4" />
+                )}
                 Adicionar membro
               </Button>
               <Button
@@ -291,8 +307,13 @@ function MinistryDetailContent() {
           group={group}
           readOnly={readOnly}
           onRosterChange={() => loadGroup({ silent: true })}
-          addMemberOpen={addMemberOpen}
-          onAddMemberOpenChange={setAddMemberOpen}
+          addMemberOpen={addMemberPrefetch.isOpen}
+          onAddMemberOpenChange={(open) => {
+            if (!open) addMemberPrefetch.close();
+          }}
+          addMemberOpening={addMemberPrefetch.opening}
+          onRequestAddMember={requestAddMember}
+          addMemberInitialOptions={addMemberPrefetch.data}
         />
       )}
 

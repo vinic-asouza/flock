@@ -6,11 +6,17 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { apiService } from '@/services/api';
 import { BirthdaysModal, type Birthday } from '@/components/members/BirthdaysModal';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 
 interface MembersBirthdaysBarProps {
   congregationId: string;
   onOpenMember: (id: string, name: string) => void;
 }
+
+type BirthdaysPayload = {
+  birthdays: Birthday[];
+};
 
 function monthLabel(month: number, year: number) {
   const name = format(new Date(year, month - 1, 1), 'MMMM', { locale: ptBR });
@@ -25,10 +31,7 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [birthdays, setBirthdays] = useState<Birthday[]>([]);
-  const [listLoading, setListLoading] = useState(false);
-  const [listError, setListError] = useState(false);
+  const modalPrefetch = usePrefetchOpen<BirthdaysPayload>();
 
   const query = useCallback(() => {
     const params: { month: number; year: number; congregation_id?: string } = { month, year };
@@ -37,7 +40,6 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
   }, [month, year, congregationId]);
 
   const countRequest = useRef(0);
-  const listRequest = useRef(0);
 
   const loadCount = useCallback(async () => {
     const requestId = ++countRequest.current;
@@ -68,23 +70,12 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
     return () => window.removeEventListener('memberUpdated', handleMemberUpdate);
   }, [loadCount]);
 
-  const loadList = useCallback(async () => {
-    const requestId = ++listRequest.current;
-    setModalOpen(true);
-    setListLoading(true);
-    setListError(false);
-    try {
+  const openModal = () => {
+    void modalPrefetch.openWith(async () => {
       const response = await apiService.getBirthdaysList(query());
-      if (requestId !== listRequest.current) return;
-      setBirthdays(response.data || []);
-    } catch {
-      if (requestId !== listRequest.current) return;
-      setBirthdays([]);
-      setListError(true);
-    } finally {
-      if (requestId === listRequest.current) setListLoading(false);
-    }
-  }, [query]);
+      return { birthdays: response.data || [] };
+    });
+  };
 
   const shiftMonth = (delta: number) => {
     const next = new Date(year, month - 1 + delta, 1);
@@ -105,7 +96,9 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             <div className="p-1 rounded-lg bg-accent-100 shrink-0" aria-hidden>
               <Cake size={18} className="text-accent-600" />
             </div>
-            <span className="text-sm font-medium text-primary whitespace-nowrap">Aniversariantes do mês:</span>
+            <span className="text-sm font-medium text-primary whitespace-nowrap">
+              Aniversariantes do mês:
+            </span>
             {loading ? (
               <span className="inline-block h-4 w-6 rounded bg-primary/10 animate-pulse shrink-0" aria-hidden />
             ) : (
@@ -122,12 +115,14 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
             {showVer && (
               <button
                 type="button"
-                onClick={() => void loadList()}
-                className="h-7 px-2.5 text-xs font-medium text-accent-600 bg-accent-100 hover:bg-accent-500/20 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+                onClick={openModal}
+                disabled={modalPrefetch.opening}
+                aria-busy={modalPrefetch.opening}
+                className="h-7 px-2.5 text-xs font-medium text-accent-600 bg-accent-100 hover:bg-accent-500/20 rounded inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-60"
                 aria-label="Ver aniversariantes"
                 title="Ver aniversariantes"
               >
-                <Eye size={12} aria-hidden />
+                {modalPrefetch.opening ? <Spinner size="sm" /> : <Eye size={12} aria-hidden />}
                 Ver
               </button>
             )}
@@ -167,14 +162,13 @@ export function MembersBirthdaysBar({ congregationId, onOpenMember }: MembersBir
       </section>
 
       <BirthdaysModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        birthdays={birthdays}
-        loading={listLoading}
-        error={listError}
-        onRetry={() => void loadList()}
+        isOpen={modalPrefetch.isOpen}
+        onClose={modalPrefetch.close}
+        birthdays={modalPrefetch.data?.birthdays ?? []}
+        loading={false}
+        error={false}
         onOpenMember={(id, name) => {
-          setModalOpen(false);
+          modalPrefetch.close();
           onOpenMember(id, name);
         }}
         month={month}

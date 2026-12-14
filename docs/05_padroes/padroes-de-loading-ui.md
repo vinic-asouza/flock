@@ -2,7 +2,7 @@
 type: padroes
 titulo: Padrões de Loading (UI)
 ultima_atualizacao: 2026-12-14
-versao: "1.2"
+versao: "1.3"
 tags: [padrões, frontend, ui, loading, skeleton]
 ---
 
@@ -38,7 +38,17 @@ tags: [padrões, frontend, ui, loading, skeleton]
 | Primeiro load de lista com chrome conhecido | Skeleton de domínio ou `ListPageSkeleton` |
 | Refetch de lista / detalhe / Suspense de detalhe | `PageLoadingState` `section` |
 | Ação em botão | `Button isLoading` → `Spinner sm` |
+| Abrir modal que carrega conteúdo | `usePrefetchOpen` — Spinner no **gatilho**; modal só abre hidratado (LOAD-008) |
 | Charts / widgets de relatório | Pulse interno OK; bootstrap da página = `ReportsSkeleton` |
+
+## LOAD-008: Modal com conteúdo assíncrono
+
+- **Nível:** 🔴
+- ✅ Prefetch no clique (`usePrefetchOpen`); Spinner `sm` no ícone/botão (`aria-busy`); modal abre **já com dados**
+- ❌ Abrir o shell do modal e mostrar Spinner full-body só para o load inicial
+- Em erro no prefetch: toast; gatilho libera; modal **não** abre
+- Refetch **depois** de aberto (aba, filtro, página): Spinner no body da lista continua OK
+- Hook: `@/hooks/usePrefetchOpen`
 
 ## LOAD-007: Navegação a partir de cards
 
@@ -94,4 +104,5 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 ```

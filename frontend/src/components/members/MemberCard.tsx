@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { CardHeader } from '@/components/ui/CardHeader';
 import { ContactLinks } from '@/components/ui/ContactLinks';
 import { MemberAvatar } from '@/components/members/MemberAvatar';
+import { Spinner } from '@/components/ui/Spinner';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   memberSituationBadgeVariant,
@@ -46,6 +47,8 @@ interface MemberCardProps {
   canEdit?: boolean;
   /** Posição na lista compacta: controla raio e bordas empilhadas. */
   listPosition?: MemberCardListPosition;
+  /** Prefetch do modal de edição em andamento (LOAD-008). */
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onChangeSituation?: () => void;
@@ -55,6 +58,7 @@ export function MemberCard({
   member,
   canEdit = true,
   listPosition = 'single',
+  isEditOpening = false,
   onView,
   onEdit,
   onChangeSituation,
@@ -151,10 +155,11 @@ export function MemberCard({
             type="button"
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}
-            disabled={readOnly}
+            disabled={readOnly || isEditOpening}
+            aria-busy={isEditOpening}
             className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Edit size={18} />
+            {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
           </button>
         )}
         <button

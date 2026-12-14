@@ -40,13 +40,36 @@ interface IntegrationLink {
   is_limit_reached: boolean;
 }
 
+export type IntegrationLinksInitialData = {
+  links: IntegrationLink[];
+  congregations: Congregation[];
+};
+
+export async function prefetchIntegrationLinksData(): Promise<IntegrationLinksInitialData> {
+  const [linksRes, congregations] = await Promise.all([
+    apiService.listIntegrationLinks(),
+    apiService.listCongregations(),
+  ]);
+  return {
+    links: linksRes.data || [],
+    congregations: congregations || [],
+  };
+}
+
 interface IntegrationLinksModalProps {
   isOpen: boolean;
   onClose: () => void;
   canEdit?: boolean;
+  /** Prefetched by trigger (LOAD-008). */
+  initialData?: IntegrationLinksInitialData | null;
 }
 
-export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: IntegrationLinksModalProps) {
+export function IntegrationLinksModal({
+  isOpen,
+  onClose,
+  canEdit = true,
+  initialData = null,
+}: IntegrationLinksModalProps) {
   const readOnly = canEdit === false;
   const [links, setLinks] = useState<IntegrationLink[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,11 +91,19 @@ export function IntegrationLinksModal({ isOpen, onClose, canEdit = true }: Integ
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      loadLinks();
-      loadCongregations();
+    if (!isOpen) return;
+    if (initialData) {
+      setLinks(initialData.links);
+      setCongregations(initialData.congregations);
+      setLoading(false);
+      setLoadingCongregations(false);
+      setError(null);
+      return;
     }
-  }, [isOpen]);
+    loadLinks();
+    loadCongregations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData]);
 
   useEffect(() => {
     if (showCreateForm && !editingLink && !defaultCongregationId && congregations.length > 0) {

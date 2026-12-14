@@ -10,6 +10,7 @@ import {
   resolveMemberSituation,
 } from '@/lib/memberSituation';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Spinner } from '@/components/ui/Spinner';
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -43,6 +44,7 @@ interface MemberCardGridProps {
     cep?: string | null;
   };
   canEdit?: boolean;
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onChangeSituation?: () => void;
@@ -58,7 +60,14 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
-export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChangeSituation }: MemberCardGridProps) {
+export function MemberCardGrid({
+  member,
+  canEdit = true,
+  isEditOpening = false,
+  onView,
+  onEdit,
+  onChangeSituation,
+}: MemberCardGridProps) {
   const idade = calculateAge(member.birth);
   const readOnly = canEdit === false;
   const situation = resolveMemberSituation(member.situation, member.active);
@@ -187,10 +196,11 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
           <button
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}
-            disabled={readOnly}
-            className="p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={readOnly || isEditOpening}
+            aria-busy={isEditOpening}
+            className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Edit size={18} />
+            {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
           </button>
         )}
         <button

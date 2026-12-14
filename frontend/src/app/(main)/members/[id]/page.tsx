@@ -13,9 +13,10 @@ import {
   MemberDetailView,
   type MemberDetail,
 } from '@/components/members/MemberDetailView';
-import { EditMemberModal } from '@/components/members/EditMemberModal';
+import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import { useAuth } from '@/context/AuthContext';
 import {
   memberSituationBadgeVariant,
@@ -49,7 +50,7 @@ function MemberDetailContent() {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditMemberData>();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [situationOpen, setSituationOpen] = useState(false);
   const [backHref, setBackHref] = useState('/members');
@@ -194,11 +195,22 @@ function MemberDetailContent() {
               <Button
                 variant="secondary"
                 className="min-h-11"
-                disabled={readOnly}
+                disabled={readOnly || editPrefetch.opening}
+                aria-busy={editPrefetch.opening}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setEditOpen(true)}
+                onClick={() => {
+                  if (!memberId) return;
+                  void editPrefetch.openWith(
+                    () => apiService.getMember(memberId) as Promise<EditMemberData>,
+                    memberId,
+                  );
+                }}
               >
-                <Pencil className="mr-2 h-4 w-4" />
+                {editPrefetch.opening ? (
+                  <Spinner size="sm" className="mr-2" aria-hidden />
+                ) : (
+                  <Pencil className="mr-2 h-4 w-4" />
+                )}
                 Editar
               </Button>
               <Button
@@ -235,11 +247,11 @@ function MemberDetailContent() {
       {member ? (
         <>
           <EditMemberModal
-            isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            memberId={member.id}
+            isOpen={editPrefetch.isOpen}
+            onClose={editPrefetch.close}
+            member={editPrefetch.data}
             onSuccess={async () => {
-              setEditOpen(false);
+              editPrefetch.close();
               await loadMember();
             }}
           />

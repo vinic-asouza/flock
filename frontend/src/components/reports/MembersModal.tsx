@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Users, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { Modal } from '@/components/ui/Modal';
@@ -10,6 +10,53 @@ import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { formatDateForFilename } from '@/utils';
 import toast from 'react-hot-toast';
+
+export type MembersModalListPayload = {
+  activeTab: string;
+  members: { id: string; [key: string]: unknown }[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  } | null;
+};
+
+export async function prefetchMembersModalFirstTab(args: {
+  tabs: { value: string }[];
+  filterKey: string;
+  viewMode?: 'all' | 'congregation';
+  selectedCongregationId?: string;
+  itemsPerPage?: number;
+  customParamsBuilder?: (
+    tabValue: string,
+  ) => Record<string, string | number | boolean | null | undefined>;
+}): Promise<MembersModalListPayload> {
+  const firstTab = args.tabs[0]?.value;
+  if (!firstTab) {
+    return { activeTab: '', members: [], pagination: null };
+  }
+  const params: Record<string, string | number | boolean | null | undefined> = {
+    page: 1,
+    limit: args.itemsPerPage ?? 10,
+    active: true,
+  };
+  if (args.customParamsBuilder) {
+    Object.assign(params, args.customParamsBuilder(firstTab));
+  } else {
+    params[args.filterKey] = firstTab;
+  }
+  if (args.viewMode === 'congregation' && args.selectedCongregationId) {
+    params.congregation_id = args.selectedCongregationId;
+  }
+  const response = await apiService.listMembers(params);
+  return {
+    activeTab: firstTab,
+    members: response.data || [],
+    pagination: response.pagination || null,
+  };
+}
 
 interface MembersModalProps {
   isOpen: boolean;
@@ -24,6 +71,8 @@ interface MembersModalProps {
   sideLayout?: boolean; // Para modais com muitas tabs (ex: faixa etária)
   // Função opcional para transformar o valor da tab em parâmetros customizados da API
   customParamsBuilder?: (tabValue: string) => Record<string, string | number | boolean | null | undefined>;
+  /** Prefetched first-tab list (LOAD-008). */
+  initialPayload?: MembersModalListPayload | null;
 }
 
 export function MembersModal({
@@ -38,6 +87,7 @@ export function MembersModal({
   itemsPerPage = 10,
   sideLayout = false,
   customParamsBuilder,
+  initialPayload = null,
 }: MembersModalProps) {
   const [activeTab, setActiveTab] = useState<string>('');
   const [members, setMembers] = useState<{ id: string; [key: string]: unknown }[]>([]);
@@ -51,22 +101,41 @@ export function MembersModal({
   } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showExportModal, setShowExportModal] = useState(false);
+  const skipNextFetchRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen && tabs.length > 0 && !activeTab) {
-      setActiveTab(tabs[0].value);
+    if (!isOpen) {
+      setActiveTab('');
+      setMembers([]);
+      setPagination(null);
+      setCurrentPage(1);
+      skipNextFetchRef.current = false;
+      return;
     }
-  }, [isOpen, tabs, activeTab]);
+    if (initialPayload) {
+      setActiveTab(initialPayload.activeTab);
+      setMembers(initialPayload.members);
+      setPagination(initialPayload.pagination);
+      setCurrentPage(1);
+      setLoading(false);
+      skipNextFetchRef.current = true;
+      return;
+    }
+    setActiveTab((prev) => prev || tabs[0]?.value || '');
+  }, [isOpen, initialPayload, tabs]);
 
   useEffect(() => {
-    if (isOpen && activeTab) {
-      fetchMembers();
+    if (!isOpen || !activeTab) return;
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
     }
+    fetchMembers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, activeTab, currentPage, viewMode, selectedCongregationId]);
 
   useEffect(() => {
-    if (activeTab) {
+    if (activeTab && !skipNextFetchRef.current) {
       setCurrentPage(1);
     }
   }, [activeTab]);

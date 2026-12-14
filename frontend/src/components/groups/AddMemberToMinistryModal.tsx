@@ -13,12 +13,41 @@ import { Member } from '@/types/reports';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-type ChurchMemberOption = {
+export type ChurchMemberOption = {
   id: string;
   name: string;
   situation?: string | null;
   congregationName?: string | null;
 };
+
+export async function prefetchAddMemberOptions(
+  congregationId?: string,
+): Promise<ChurchMemberOption[]> {
+  let allMembers: Member[] = [];
+  let currentPage = 1;
+  const limit = 100;
+  let hasMore = true;
+
+  while (hasMore) {
+    const response = await apiService.listMembers({
+      page: currentPage,
+      limit,
+      congregation_id: congregationId,
+      active: true,
+    });
+    const members = response.data || [];
+    allMembers = [...allMembers, ...members];
+    hasMore = members.length === limit && Boolean(response.pagination?.hasNextPage);
+    currentPage++;
+  }
+
+  return allMembers.map((m) => ({
+    id: m.id,
+    name: m.name,
+    situation: m.situation ?? null,
+    congregationName: m.congregation?.name || null,
+  }));
+}
 
 interface AddMemberToMinistryModalProps {
   isOpen: boolean;
@@ -27,6 +56,8 @@ interface AddMemberToMinistryModalProps {
   congregationId?: string;
   /** IDs já no roster — filtrados da lista elegível */
   excludedMemberIds: string[];
+  /** Prefetched by trigger (LOAD-008). */
+  initialOptions?: ChurchMemberOption[] | null;
   onAdded: (member: ChurchMemberOption) => void;
 }
 
@@ -36,6 +67,7 @@ export function AddMemberToMinistryModal({
   groupId,
   congregationId,
   excludedMemberIds,
+  initialOptions = null,
   onAdded,
 }: AddMemberToMinistryModalProps) {
   const [options, setOptions] = useState<ChurchMemberOption[]>([]);
@@ -50,33 +82,8 @@ export function AddMemberToMinistryModal({
     try {
       setLoading(true);
       setError(null);
-
-      let allMembers: Member[] = [];
-      let currentPage = 1;
-      const limit = 100;
-      let hasMore = true;
-
-      while (hasMore) {
-        const response = await apiService.listMembers({
-          page: currentPage,
-          limit,
-          congregation_id: congregationId,
-          active: true,
-        });
-        const members = response.data || [];
-        allMembers = [...allMembers, ...members];
-        hasMore = members.length === limit && Boolean(response.pagination?.hasNextPage);
-        currentPage++;
-      }
-
-      setOptions(
-        allMembers.map((m) => ({
-          id: m.id,
-          name: m.name,
-          situation: m.situation ?? null,
-          congregationName: m.congregation?.name || null,
-        }))
-      );
+      const next = await prefetchAddMemberOptions(congregationId);
+      setOptions(next);
     } catch (err) {
       setError(formatApiError(err));
       setOptions([]);
@@ -93,8 +100,14 @@ export function AddMemberToMinistryModal({
       setError(null);
       return;
     }
-    loadOptions();
-  }, [isOpen, loadOptions]);
+    if (initialOptions) {
+      setOptions(initialOptions);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    void loadOptions();
+  }, [isOpen, initialOptions, loadOptions]);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchDebounced(search.trim()), SEARCH_DEBOUNCE_MS);

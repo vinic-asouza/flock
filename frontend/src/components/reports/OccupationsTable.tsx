@@ -1,11 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import toast from 'react-hot-toast';
+import { useState } from 'react';
 import { Briefcase, Users, Eye } from 'lucide-react';
 import { TopOccupation, Member } from '@/types';
-import { MemberModalWithSelect } from './MemberModalWithSelect';
-import { apiService, formatApiError } from '@/services/api';
+import {
+  MemberModalWithSelect,
+  prefetchMemberModalWithSelect,
+  type MemberModalWithSelectPayload,
+} from './MemberModalWithSelect';
+import { apiService } from '@/services/api';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 
 interface OccupationsTableProps {
   data: TopOccupation[];
@@ -14,96 +19,78 @@ interface OccupationsTableProps {
   selectedCongregationId?: string;
 }
 
-export function OccupationsTable({ data, loading = false, viewMode = 'all', selectedCongregationId }: OccupationsTableProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedOccupation, setSelectedOccupation] = useState('');
-  const [allOccupations, setAllOccupations] = useState<TopOccupation[]>([]);
-  const [loadingOccupations, setLoadingOccupations] = useState(false);
+type OccupationsModalPayload = {
+  occupations: TopOccupation[];
+  list: MemberModalWithSelectPayload;
+};
 
-  const fetchAllOccupations = useCallback(async () => {
-    setLoadingOccupations(true);
-    try {
-      // Preparar filtros baseados no viewMode
-      interface MemberListFilters {
-        active: boolean;
-        limit: number;
-        page: number;
-        congregation_id?: string;
-      }
-      
-      const filters: MemberListFilters = {
-        active: true,
-        limit: 100, // Limite máximo permitido pela API
-        page: 1
-      };
+async function fetchAllOccupations(
+  viewMode: 'all' | 'congregation',
+  selectedCongregationId: string | undefined,
+  fallback: TopOccupation[],
+): Promise<TopOccupation[]> {
+  const filters: {
+    active: boolean;
+    limit: number;
+    page: number;
+    congregation_id?: string;
+  } = {
+    active: true,
+    limit: 100,
+    page: 1,
+  };
 
-      if (viewMode === 'congregation' && selectedCongregationId) {
-        filters.congregation_id = selectedCongregationId;
-      }
+  if (viewMode === 'congregation' && selectedCongregationId) {
+    filters.congregation_id = selectedCongregationId;
+  }
 
-      // Buscar primeira página para obter informações de paginação
-      const firstPageResponse = await apiService.listMembers(filters);
-      
-      if (!firstPageResponse.data || !Array.isArray(firstPageResponse.data)) {
-        // Se não houver dados, usar as top 10 que já temos
-        setAllOccupations(data);
-        return;
-      }
+  const firstPageResponse = await apiService.listMembers(filters);
 
-      // Extrair todas as ocupações únicas e contar
-      const occupationMap = new Map<string, number>();
-      
-      // Processar primeira página
-      firstPageResponse.data.forEach((member: Member) => {
-        const occupation = member.occupation || 'Não informado';
-        occupationMap.set(occupation, (occupationMap.get(occupation) || 0) + 1);
-      });
+  if (!firstPageResponse.data || !Array.isArray(firstPageResponse.data)) {
+    return fallback;
+  }
 
-      // Se houver mais páginas, buscar todas
-      const totalPages = firstPageResponse.pagination?.totalPages || 1;
-      if (totalPages > 1) {
-        const allPagesPromises = [];
-        for (let page = 2; page <= totalPages; page++) {
-          allPagesPromises.push(
-            apiService.listMembers({ ...filters, page })
-          );
-        }
-        
-        const allPagesResults = await Promise.all(allPagesPromises);
-        allPagesResults.forEach((pageResponse) => {
-          if (pageResponse.data && Array.isArray(pageResponse.data)) {
-            pageResponse.data.forEach((member: Member) => {
-              const occupation = member.occupation || 'Não informado';
-              occupationMap.set(occupation, (occupationMap.get(occupation) || 0) + 1);
-            });
-          }
+  const occupationMap = new Map<string, number>();
+
+  firstPageResponse.data.forEach((member: Member) => {
+    const occupation = member.occupation || 'Não informado';
+    occupationMap.set(occupation, (occupationMap.get(occupation) || 0) + 1);
+  });
+
+  const totalPages = firstPageResponse.pagination?.totalPages || 1;
+  if (totalPages > 1) {
+    const allPagesPromises = [];
+    for (let page = 2; page <= totalPages; page++) {
+      allPagesPromises.push(apiService.listMembers({ ...filters, page }));
+    }
+
+    const allPagesResults = await Promise.all(allPagesPromises);
+    allPagesResults.forEach((pageResponse) => {
+      if (pageResponse.data && Array.isArray(pageResponse.data)) {
+        pageResponse.data.forEach((member: Member) => {
+          const occupation = member.occupation || 'Não informado';
+          occupationMap.set(occupation, (occupationMap.get(occupation) || 0) + 1);
         });
       }
+    });
+  }
 
-      // Converter para array e ordenar por contagem
-      const occupationsArray: TopOccupation[] = Array.from(occupationMap.entries())
-        .map(([occupation, count]) => ({ occupation, count }))
-        .sort((a, b) => b.count - a.count);
+  return Array.from(occupationMap.entries())
+    .map(([occupation, count]) => ({ occupation, count }))
+    .sort((a, b) => b.count - a.count);
+}
 
-      setAllOccupations(occupationsArray);
-    } catch (error) {
-      toast.error(formatApiError(error));
-      // Em caso de erro, usar as top 10 que já temos
-      setAllOccupations(data);
-    } finally {
-      setLoadingOccupations(false);
-    }
-  }, [viewMode, selectedCongregationId, data]);
-
-  // Buscar todas as ocupações quando o modal for aberto
-  useEffect(() => {
-    if (isModalOpen && allOccupations.length === 0) {
-      fetchAllOccupations();
-    }
-  }, [isModalOpen, allOccupations.length, fetchAllOccupations]);
+export function OccupationsTable({
+  data,
+  loading = false,
+  viewMode = 'all',
+  selectedCongregationId,
+}: OccupationsTableProps) {
+  const [selectedOccupation, setSelectedOccupation] = useState('');
+  const modalPrefetch = usePrefetchOpen<OccupationsModalPayload>();
 
   const selectedValues = {
-    occupation: selectedOccupation
+    occupation: selectedOccupation,
   };
 
   const handleFilterChange = (key: string, value: string) => {
@@ -112,18 +99,19 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
     }
   };
 
-  // Usar todas as ocupações no modal, ou as top 10 como fallback
-  const occupationOptions = allOccupations.length > 0 
-    ? allOccupations.map(occupation => ({
-        value: occupation.occupation,
-        label: occupation.occupation,
-        count: occupation.count
-      }))
-    : data.map(occupation => ({
-        value: occupation.occupation,
-        label: occupation.occupation,
-        count: occupation.count
-      }));
+  const allOccupations = modalPrefetch.data?.occupations ?? [];
+  const occupationOptions =
+    allOccupations.length > 0
+      ? allOccupations.map((occupation) => ({
+          value: occupation.occupation,
+          label: occupation.occupation,
+          count: occupation.count,
+        }))
+      : data.map((occupation) => ({
+          value: occupation.occupation,
+          label: occupation.occupation,
+          count: occupation.count,
+        }));
 
   const filters = [
     {
@@ -131,10 +119,25 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
       label: 'Ocupação',
       placeholder: 'Digite para buscar uma ocupação...',
       options: occupationOptions,
-      disabled: loadingOccupations,
-      useSearch: true // Usar campo de busca ao invés de select
-    }
+      disabled: false,
+      useSearch: true,
+    },
   ];
+
+  const openModal = () => {
+    void modalPrefetch.openWith(async () => {
+      const occupations = await fetchAllOccupations(viewMode, selectedCongregationId, data);
+      const list = await prefetchMemberModalWithSelect({
+        selectedValues: { occupation: '' },
+        filterKeys: ['occupation'],
+        viewMode,
+        selectedCongregationId,
+        skipList: true,
+      });
+      return { occupations, list };
+    });
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -142,7 +145,10 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
         <div className="bg-white rounded-lg border border-primary/10 p-4 animate-pulse">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="px-4 py-3 border-b border-gray-100 last:border-b-0 md:odd:border-r md:odd:border-gray-100">
+              <div
+                key={index}
+                className="px-4 py-3 border-b border-gray-100 last:border-b-0 md:odd:border-r md:odd:border-gray-100"
+              >
                 <div className="flex justify-between items-center">
                   <div className="h-3 bg-gray-200 rounded w-28"></div>
                   <div className="h-3 bg-gray-200 rounded w-12"></div>
@@ -165,9 +171,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
           Ocupações
         </h2>
         <div className="bg-white rounded-lg border border-primary/10 p-4">
-          <div className="text-center text-gray-500 py-6">
-            Nenhuma ocupação registrada
-          </div>
+          <div className="text-center text-gray-500 py-6">Nenhuma ocupação registrada</div>
         </div>
       </div>
     );
@@ -190,19 +194,20 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
               <Users size={14} className="text-gray-500" />
               Distribuição por Profissão
             </h3>
-            {/* Botão para visualizar membros */}
             <button
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+              type="button"
+              onClick={openModal}
+              disabled={modalPrefetch.opening}
+              aria-busy={modalPrefetch.opening}
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors disabled:opacity-60"
             >
-              <Eye size={14} />
+              {modalPrefetch.opening ? <Spinner size="sm" /> : <Eye size={14} />}
               Visualizar
             </button>
           </div>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-          {/* Primeira coluna: posições 1-5 */}
           <div className="space-y-0">
             {data.slice(0, 5).map((occupation, index) => (
               <div
@@ -220,11 +225,9 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
                       </h4>
                     </div>
                   </div>
-                  
+
                   <div className="text-right">
-                    <div className="text-base font-semibold text-primary">
-                      {occupation.count}
-                    </div>
+                    <div className="text-base font-semibold text-primary">{occupation.count}</div>
                     <div className="text-xs text-gray-500">
                       {occupation.count === 1 ? 'membro' : 'membros'}
                     </div>
@@ -234,7 +237,6 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
             ))}
           </div>
 
-          {/* Segunda coluna: posições 6-10 */}
           <div className="space-y-0">
             {data.slice(5, 10).map((occupation, index) => (
               <div
@@ -252,11 +254,9 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
                       </h4>
                     </div>
                   </div>
-                  
+
                   <div className="text-right">
-                    <div className="text-base font-semibold text-primary">
-                      {occupation.count}
-                    </div>
+                    <div className="text-base font-semibold text-primary">{occupation.count}</div>
                     <div className="text-xs text-gray-500">
                       {occupation.count === 1 ? 'membro' : 'membros'}
                     </div>
@@ -266,7 +266,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
             ))}
           </div>
         </div>
-        
+
         {data.length > 10 && (
           <div className="px-4 py-2 bg-gray-50 text-center text-xs text-gray-500">
             Mostrando as 10 ocupações mais comuns
@@ -274,10 +274,12 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
         )}
       </div>
 
-      {/* Modal de Membros por Ocupação */}
       <MemberModalWithSelect
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={modalPrefetch.isOpen}
+        onClose={() => {
+          modalPrefetch.close();
+          setSelectedOccupation('');
+        }}
         title="Membros por Ocupação"
         icon={<Briefcase size={20} className="text-primary" />}
         filters={filters}
@@ -285,6 +287,7 @@ export function OccupationsTable({ data, loading = false, viewMode = 'all', sele
         onFilterChange={handleFilterChange}
         viewMode={viewMode}
         selectedCongregationId={selectedCongregationId}
+        initialPayload={modalPrefetch.data?.list ?? null}
       />
     </div>
   );

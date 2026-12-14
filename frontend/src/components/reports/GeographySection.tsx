@@ -1,13 +1,19 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { MapPin, Eye } from 'lucide-react';
 import { BarChart } from '@/components/reports/charts/BarChart';
 import { PieChart } from '@/components/reports/charts/PieChart';
-import { MemberModalWithSelect } from './MemberModalWithSelect';
+import {
+  MemberModalWithSelect,
+  prefetchMemberModalWithSelect,
+  type MemberModalWithSelectPayload,
+} from './MemberModalWithSelect';
 import { useGeographyData } from '@/hooks/useGeographyData';
 import { getStateName } from '@/utils';
 import { chartCategoryAt } from '@/utils/chartPalette';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 
 interface GeographySectionProps {
   cities: Record<string, number>;
@@ -19,14 +25,14 @@ interface GeographySectionProps {
 
 const CITY_DONUT_TOP_N = 7;
 
-export function GeographySection({ 
-  cities, 
-  states, 
-  loading = false, 
-  viewMode = 'all', 
-  selectedCongregationId 
+export function GeographySection({
+  cities,
+  states,
+  loading = false,
+  viewMode = 'all',
+  selectedCongregationId,
 }: GeographySectionProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const modalPrefetch = usePrefetchOpen<MemberModalWithSelectPayload>();
 
   const {
     states: statesOptions,
@@ -34,12 +40,12 @@ export function GeographySection({
     selectedState,
     selectedCity,
     setSelectedState,
-    setSelectedCity
+    setSelectedCity,
   } = useGeographyData(cities, states);
 
   const selectedValues = {
     state: selectedState,
-    city: selectedCity
+    city: selectedCity,
   };
 
   const handleFilterChange = (key: string, value: string) => {
@@ -55,24 +61,24 @@ export function GeographySection({
       key: 'state',
       label: 'Estado',
       placeholder: 'Selecione um estado',
-      options: statesOptions.map(state => ({
+      options: statesOptions.map((state) => ({
         value: state.code,
         label: state.name,
-        count: state.count
+        count: state.count,
       })),
-      disabled: false
+      disabled: false,
     },
     {
       key: 'city',
       label: `Cidade ${selectedState ? `(${getStateName(selectedState)})` : ''}`,
-      placeholder: selectedState ? "Selecione uma cidade" : "Primeiro selecione um estado",
-      options: citiesOptions.map(city => ({
+      placeholder: selectedState ? 'Selecione uma cidade' : 'Primeiro selecione um estado',
+      options: citiesOptions.map((city) => ({
         value: city.name,
         label: city.name,
-        count: city.count
+        count: city.count,
       })),
-      disabled: !selectedState
-    }
+      disabled: !selectedState,
+    },
   ];
 
   const citiesData = useMemo(() => {
@@ -123,6 +129,17 @@ export function GeographySection({
     ];
   }, [cities]);
 
+  const openModal = () => {
+    void modalPrefetch.openWith(() =>
+      prefetchMemberModalWithSelect({
+        selectedValues: { state: selectedState, city: selectedCity },
+        filterKeys: ['state', 'city'],
+        viewMode,
+        selectedCongregationId,
+      }),
+    );
+  };
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -148,7 +165,7 @@ export function GeographySection({
         </div>
         Distribuição Geográfica
       </h2>
-      
+
       <div className="rounded-lg border border-gray-200 bg-white p-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(220px,30%)]">
           <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
@@ -163,10 +180,13 @@ export function GeographySection({
               <div className="mb-4 flex min-h-11 items-center justify-between gap-2">
                 <h3 className="text-base font-medium text-gray-900">Estados</h3>
                 <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-gray-200"
+                  type="button"
+                  onClick={openModal}
+                  disabled={modalPrefetch.opening}
+                  aria-busy={modalPrefetch.opening}
+                  className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-gray-200 disabled:opacity-60"
                 >
-                  <Eye size={14} />
+                  {modalPrefetch.opening ? <Spinner size="sm" /> : <Eye size={14} />}
                   Visualizar
                 </button>
               </div>
@@ -184,8 +204,8 @@ export function GeographySection({
       </div>
 
       <MemberModalWithSelect
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={modalPrefetch.isOpen}
+        onClose={modalPrefetch.close}
         title="Membros por Localização"
         icon={<MapPin size={20} className="text-primary" />}
         filters={filters}
@@ -193,6 +213,7 @@ export function GeographySection({
         onFilterChange={handleFilterChange}
         viewMode={viewMode}
         selectedCongregationId={selectedCongregationId}
+        initialPayload={modalPrefetch.data}
       />
     </div>
   );

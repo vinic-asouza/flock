@@ -20,9 +20,15 @@ import { IntegrationFiltersBar } from '@/components/integration/IntegrationFilte
 import { IntegrationActiveFiltersChips } from '@/components/integration/IntegrationActiveFiltersChips';
 import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
-import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
+import {
+  IntegrationLinksModal,
+  prefetchIntegrationLinksData,
+  type IntegrationLinksInitialData,
+} from '@/components/integration/IntegrationLinksModal';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import apiService, { formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { saveViewingCongregationId } from '@/utils/viewingScope';
@@ -65,7 +71,7 @@ function IntegrationPageContent() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportingList, setExportingList] = useState(false);
   const [preRegistrationLoading, setPreRegistrationLoading] = useState(false);
-  const [integrationLinksModalOpen, setIntegrationLinksModalOpen] = useState(false);
+  const integrationLinksPrefetch = usePrefetchOpen<IntegrationLinksInitialData>();
 
   useEffect(() => {
     const initialize = async () => {
@@ -266,12 +272,20 @@ function IntegrationPageContent() {
               <span className="sm:hidden">Ficha</span>
             </Button>
             <Button
-              onClick={() => setIntegrationLinksModalOpen(true)}
+              onClick={() => {
+                void integrationLinksPrefetch.openWith(prefetchIntegrationLinksData);
+              }}
               variant="secondary"
               className="inline-flex items-center justify-center gap-2 min-h-11"
+              disabled={integrationLinksPrefetch.opening}
+              aria-busy={integrationLinksPrefetch.opening}
               title={canEdit === false ? 'Visualizar e copiar links de autocadastro' : undefined}
             >
-              <LinkIcon size={18} className="shrink-0" />
+              {integrationLinksPrefetch.opening ? (
+                <Spinner size="sm" className="shrink-0" />
+              ) : (
+                <LinkIcon size={18} className="shrink-0" />
+              )}
               <span className="hidden sm:inline">Links de Autocadastro</span>
               <span className="sm:hidden">Links</span>
             </Button>
@@ -415,8 +429,9 @@ function IntegrationPageContent() {
       />
 
       <IntegrationLinksModal
-        isOpen={integrationLinksModalOpen}
-        onClose={() => setIntegrationLinksModalOpen(false)}
+        isOpen={integrationLinksPrefetch.isOpen}
+        onClose={integrationLinksPrefetch.close}
+        initialData={integrationLinksPrefetch.data}
         canEdit={canEdit}
       />
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Users, ChevronLeft, ChevronRight, Download, XCircle, Search } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { Modal } from '@/components/ui/Modal';
@@ -28,6 +28,48 @@ interface SelectFilter {
   useSearch?: boolean;
 }
 
+export type MemberModalWithSelectPayload = {
+  members: { id: string; [key: string]: unknown }[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  } | null;
+};
+
+export async function prefetchMemberModalWithSelect(args: {
+  selectedValues: Record<string, string>;
+  filterKeys: string[];
+  viewMode?: 'all' | 'congregation';
+  selectedCongregationId?: string;
+  itemsPerPage?: number;
+  /** When true, skip list fetch (e.g. occupations search-only until user types). */
+  skipList?: boolean;
+}): Promise<MemberModalWithSelectPayload> {
+  if (args.skipList) {
+    return { members: [], pagination: null };
+  }
+  const params: Record<string, string | number | boolean | null | undefined> = {
+    page: 1,
+    limit: args.itemsPerPage ?? 10,
+    active: true,
+  };
+  for (const key of args.filterKeys) {
+    const value = args.selectedValues[key];
+    if (value) params[key] = value;
+  }
+  if (args.viewMode === 'congregation' && args.selectedCongregationId) {
+    params.congregation_id = args.selectedCongregationId;
+  }
+  const response = await apiService.listMembers(params);
+  return {
+    members: response.data || [],
+    pagination: response.pagination || null,
+  };
+}
+
 interface MemberModalWithSelectProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,6 +81,8 @@ interface MemberModalWithSelectProps {
   viewMode?: 'all' | 'congregation';
   selectedCongregationId?: string;
   itemsPerPage?: number;
+  /** Prefetched first paint (LOAD-008). */
+  initialPayload?: MemberModalWithSelectPayload | null;
 }
 
 export function MemberModalWithSelect({
@@ -52,6 +96,7 @@ export function MemberModalWithSelect({
   viewMode = 'all',
   selectedCongregationId,
   itemsPerPage = 10,
+  initialPayload = null,
 }: MemberModalWithSelectProps) {
   const [members, setMembers] = useState<{ id: string; [key: string]: unknown }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,36 +109,63 @@ export function MemberModalWithSelect({
   } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showExportModal, setShowExportModal] = useState(false);
+  const skipNextFetchRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
-      const searchFilters = filters.filter((f) => f.useSearch);
-      const hasSearchValue = searchFilters.some(
-        (f) => selectedValues[f.key] && selectedValues[f.key].trim() !== '',
-      );
-
-      const normalFilters = filters.filter((f) => !f.useSearch);
-      const hasNormalFilterValue = normalFilters.some((f) => selectedValues[f.key]);
-
-      if (hasSearchValue) {
-        const timeoutId = setTimeout(() => {
-          fetchMembers();
-        }, 500);
-        return () => clearTimeout(timeoutId);
-      } else if (hasNormalFilterValue) {
-        fetchMembers();
-      } else if (!hasSearchValue && searchFilters.length > 0 && normalFilters.length === 0) {
-        setMembers([]);
-        setPagination(null);
-      } else {
-        fetchMembers();
-      }
+    if (!isOpen) {
+      setMembers([]);
+      setPagination(null);
+      setCurrentPage(1);
+      skipNextFetchRef.current = false;
+      return;
     }
+    if (initialPayload) {
+      setMembers(initialPayload.members);
+      setPagination(initialPayload.pagination);
+      setCurrentPage(1);
+      setLoading(false);
+      skipNextFetchRef.current = true;
+    }
+  }, [isOpen, initialPayload]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
+    }
+
+    const searchFilters = filters.filter((f) => f.useSearch);
+    const hasSearchValue = searchFilters.some(
+      (f) => selectedValues[f.key] && selectedValues[f.key].trim() !== '',
+    );
+
+    const normalFilters = filters.filter((f) => !f.useSearch);
+    const hasNormalFilterValue = normalFilters.some((f) => selectedValues[f.key]);
+
+    if (hasSearchValue) {
+      const timeoutId = setTimeout(() => {
+        void fetchMembers();
+      }, 500);
+      return () => clearTimeout(timeoutId);
+    }
+    if (hasNormalFilterValue) {
+      void fetchMembers();
+      return;
+    }
+    if (!hasSearchValue && searchFilters.length > 0 && normalFilters.length === 0) {
+      setMembers([]);
+      setPagination(null);
+      return;
+    }
+    void fetchMembers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, selectedValues, currentPage, viewMode, selectedCongregationId]);
 
   useEffect(() => {
-    setCurrentPage(1);
+    if (!skipNextFetchRef.current) {
+      setCurrentPage(1);
+    }
   }, [selectedValues]);
 
   const fetchMembers = async () => {

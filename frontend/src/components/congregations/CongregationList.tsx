@@ -17,6 +17,7 @@ interface CongregationListProps {
   canEdit?: boolean;
   onView?: (id: string) => void;
   onEdit: (id: string) => void;
+  editOpeningId?: string | null;
   onDelete: (id: string, name: string, activeMembersCount?: number, isPrimary?: boolean) => void;
   onExport?: () => void;
   exporting?: boolean;
@@ -30,6 +31,7 @@ export function CongregationList({
   canEdit = true,
   onView,
   onEdit,
+  editOpeningId = null,
   onDelete,
   onExport,
   exporting = false,
@@ -149,6 +151,7 @@ export function CongregationList({
                 congregation={congregation}
                 canEdit={canEdit}
                 listPosition={getStackedListPosition(index, congregations.length)}
+                isEditOpening={editOpeningId === congregation.id}
                 onView={onView ? () => onView(congregation.id) : undefined}
                 onEdit={() => handleEdit(congregation.id)}
                 onDelete={() =>
@@ -169,6 +172,7 @@ export function CongregationList({
                 key={congregation.id}
                 congregation={congregation}
                 canEdit={canEdit}
+                isEditOpening={editOpeningId === congregation.id}
                 onView={onView ? () => onView(congregation.id) : undefined}
                 onEdit={() => handleEdit(congregation.id)}
                 onDelete={() =>

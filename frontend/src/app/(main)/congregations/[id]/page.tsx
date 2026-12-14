@@ -7,12 +7,17 @@ import { Download, Pencil, Trash2 } from 'lucide-react';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { CongregationDetailView } from '@/components/congregations/CongregationDetailView';
-import { EditCongregationModal } from '@/components/congregations/EditCongregationModal';
+import {
+  EditCongregationModal,
+  type EditCongregationData,
+} from '@/components/congregations/EditCongregationModal';
 import { DeleteCongregationModal } from '@/components/congregations/DeleteCongregationModal';
 import { ExportCongregationMembersModal } from '@/components/congregations/ExportCongregationMembersModal';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import apiService, { formatApiError } from '@/services/api';
 import { Congregation } from '@/types/congregation';
 import { getCongregationDisplayName } from '@/utils/congregation';
@@ -36,7 +41,7 @@ function CongregationDetailContent() {
   const [loading, setLoading] = useState(true);
   const [congregation, setCongregation] = useState<Congregation | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditCongregationData>();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [membersRefreshKey, setMembersRefreshKey] = useState(0);
@@ -128,11 +133,23 @@ function CongregationDetailContent() {
               <Button
                 variant="secondary"
                 className="min-h-11"
-                disabled={readOnly}
+                disabled={readOnly || editPrefetch.opening}
+                aria-busy={editPrefetch.opening}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setEditOpen(true)}
+                onClick={() => {
+                  if (!congregationId) return;
+                  void editPrefetch.openWith(
+                    () =>
+                      apiService.getCongregation(congregationId) as Promise<EditCongregationData>,
+                    congregationId,
+                  );
+                }}
               >
-                <Pencil className="mr-2 h-4 w-4" />
+                {editPrefetch.opening ? (
+                  <Spinner size="sm" className="mr-2" aria-hidden />
+                ) : (
+                  <Pencil className="mr-2 h-4 w-4" />
+                )}
                 Editar
               </Button>
               <Button
@@ -176,11 +193,11 @@ function CongregationDetailContent() {
       {congregation ? (
         <>
           <EditCongregationModal
-            isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            congregationId={congregation.id}
+            isOpen={editPrefetch.isOpen}
+            onClose={editPrefetch.close}
+            congregation={editPrefetch.data}
             onSuccess={async () => {
-              setEditOpen(false);
+              editPrefetch.close();
               await loadCongregation();
             }}
           />

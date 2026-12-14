@@ -5,6 +5,7 @@ import { Edit, MapPin, Trash2 } from 'lucide-react';
 import { Congregation } from '@/types/congregation';
 import { MemberAvatarFacepile } from '@/components/members/MemberAvatarFacepile';
 import { CardHeader } from '@/components/ui/CardHeader';
+import { Spinner } from '@/components/ui/Spinner';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   STACKED_LIST_POSITION_CLASSES,
@@ -17,6 +18,7 @@ interface CongregationCardCompactProps {
   congregation: Congregation;
   canEdit?: boolean;
   listPosition?: StackedListPosition;
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -26,6 +28,7 @@ export function CongregationCardCompact({
   congregation,
   canEdit = true,
   listPosition = 'single',
+  isEditOpening = false,
   onView,
   onEdit,
   onDelete,
@@ -113,10 +116,11 @@ export function CongregationCardCompact({
           type="button"
           title={readOnly ? READER_TOOLTIP : 'Editar'}
           onClick={onEdit}
-          disabled={readOnly}
+          disabled={readOnly || isEditOpening}
+          aria-busy={isEditOpening}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Edit size={18} />
+          {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
         </button>
         <button
           type="button"

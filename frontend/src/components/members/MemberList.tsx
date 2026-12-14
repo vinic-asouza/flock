@@ -22,6 +22,7 @@ export function MemberList({
   canEdit,
   onView,
   onEdit,
+  editOpeningId,
   onChangeSituation,
   viewModeSelector,
   viewMode,
@@ -37,6 +38,8 @@ export function MemberList({
   onPageChange?: (page: number) => void;
   onView?: (id: string, name: string) => void;
   onEdit?: (id: string) => void;
+  /** Member id whose edit modal is prefetching (LOAD-008). */
+  editOpeningId?: string | null;
   onChangeSituation?: (id: string, name: string, situation?: string, active?: boolean) => void;
   viewModeSelector?: React.ReactNode;
   viewMode: ViewMode;
@@ -237,6 +240,7 @@ export function MemberList({
                 member={member}
                 canEdit={canEdit}
                 listPosition={getStackedListPosition(index, members.length)}
+                isEditOpening={editOpeningId === member.id}
                 onView={() => handleView(member.id, member.name)}
                 onEdit={() => handleEdit(member.id)}
                 onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
@@ -250,6 +254,7 @@ export function MemberList({
                 key={member.id}
                 member={member}
                 canEdit={canEdit}
+                isEditOpening={editOpeningId === member.id}
                 onView={() => handleView(member.id, member.name)}
                 onEdit={() => handleEdit(member.id)}
                 onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
