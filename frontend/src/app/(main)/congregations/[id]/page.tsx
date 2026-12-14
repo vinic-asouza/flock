@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Download, Pencil, Trash2 } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { CongregationDetailView } from '@/components/congregations/CongregationDetailView';
 import { EditCongregationModal } from '@/components/congregations/EditCongregationModal';
@@ -160,10 +161,7 @@ function CongregationDetailContent() {
       />
 
       {loading || !congregation ? (
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <CongregationDetailView
           congregation={congregation}
@@ -227,14 +225,7 @@ function CongregationDetailContent() {
 
 export default function CongregationDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <CongregationDetailContent />
     </Suspense>
   );

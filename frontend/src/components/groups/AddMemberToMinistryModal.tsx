@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, UserPlus } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import toast from 'react-hot-toast';
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { Button } from '@/components/ui/Button';
@@ -192,7 +193,7 @@ export function AddMemberToMinistryModal({
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-            <Loader2 size={18} className="animate-spin" />
+            <Spinner size={18} />
             Carregando membros...
           </div>
         ) : !error ? (

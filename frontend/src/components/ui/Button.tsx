@@ -45,7 +45,7 @@ export function Button({
       {...props}
     >
       {isLoading && (
-        <Spinner size={16} className="mr-2" />
+        <Spinner size="sm" className="mr-2" />
       )}
       {children}
     </button>

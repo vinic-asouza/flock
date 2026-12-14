@@ -8,7 +8,7 @@ import { Pagination } from '../common/Pagination';
 import { MemberFilters } from '@/app/(main)/members/page';
 import { useMembers } from '@/context/MembersContext';
 import { Download, RefreshCcw, FileSpreadsheet } from 'lucide-react';
-import { Spinner } from '@/components/ui/Spinner';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -136,13 +136,7 @@ export function MemberList({
   };
 
   if (loading || !isViewModeLoaded) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <Spinner className="mx-auto mb-4" />
-        <p className="text-lg font-medium text-foreground mb-2">Carregando membros...</p>
-        <p className="text-sm text-muted">Buscando informações</p>
-      </div>
-    );
+    return <PageLoadingState label="Carregando membros…" />;
   }
   
   if (error) {

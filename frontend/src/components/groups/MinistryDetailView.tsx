@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -22,6 +21,7 @@ import { RemoveMemberFromMinistryModal } from '@/components/groups/RemoveMemberF
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
@@ -257,7 +257,7 @@ export function MinistryDetailView({
         >
           {loadingRoster ? (
             <Card className="flex items-center justify-center py-10 text-muted">
-              <Loader2 size={20} className="mr-2 animate-spin" />
+              <Spinner size={20} className="mr-2" />
               Carregando membros...
             </Card>
           ) : paginatedMembers.length > 0 ? (

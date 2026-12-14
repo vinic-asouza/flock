@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Loader, CreditCard, CheckCircle2, Check } from 'lucide-react';
+import { CreditCard, CheckCircle2, Check } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import apiService, { formatApiError } from '@/services/api';
 
 interface PlanOption {
@@ -132,7 +133,7 @@ export default function CheckoutPage() {
     return (
       <div className="flex items-center justify-center w-full">
         <div className="text-center">
-          <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
+          <Spinner size="page" className="mx-auto mb-4" />
           <p className="text-sm text-muted">
             {plansLoadError ? 'Não foi possível carregar os planos.' : 'Carregando planos...'}
           </p>
@@ -277,7 +278,7 @@ export default function CheckoutPage() {
         >
           {isLoading ? (
             <>
-              <Loader className="w-5 h-5 animate-spin mr-2" />
+              <Spinner size={20} className="mr-2" />
               Processando...
             </>
           ) : selectedPlan === '100' ? (

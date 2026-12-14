@@ -3,7 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Pencil } from 'lucide-react';
+import { Download, Pencil } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
 import { IntegrationDetailView } from '@/components/integration/IntegrationDetailView';
@@ -163,7 +165,7 @@ function IntegrationDetailContent() {
                 disabled={exporting}
               >
                 {exporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
@@ -187,10 +189,7 @@ function IntegrationDetailContent() {
       />
 
       {loading || !member ? (
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <IntegrationDetailView
           member={member}
@@ -282,14 +281,7 @@ function IntegrationDetailContent() {
 
 export default function IntegrationDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <IntegrationDetailContent />
     </Suspense>
   );

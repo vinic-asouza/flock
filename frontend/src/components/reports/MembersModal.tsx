@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Users, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { X, Users, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
@@ -201,7 +202,7 @@ export function MembersModal({
     loading ? (
       <div className="flex items-center justify-center flex-1">
         <div className="flex items-center gap-2 text-gray-500">
-          <Loader2 size={20} className="animate-spin" />
+          <Spinner size={20} />
           Carregando membros...
         </div>
       </div>

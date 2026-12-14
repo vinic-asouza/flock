@@ -18,7 +18,7 @@ import { IntegrationFilters, IntegrationMember } from '@/types';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { IntegrationFiltersBar } from '@/components/integration/IntegrationFiltersBar';
 import { IntegrationActiveFiltersChips } from '@/components/integration/IntegrationActiveFiltersChips';
-import { MembersSkeleton } from '@/components/members/MembersSkeleton';
+import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
 import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
@@ -235,7 +235,7 @@ function IntegrationPageContent() {
 
   const isPageReady = !isInitializing;
   if (!isPageReady) {
-    return <MembersSkeleton />;
+    return <ListPageSkeleton />;
   }
 
   const scopeViewMode: ScopeViewMode = filters.expectedCongregationId ? 'congregation' : 'all';

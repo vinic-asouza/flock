@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { Search, Loader } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface MemberSearchInputProps {
   id?: string;
@@ -45,7 +46,7 @@ export function MemberSearchInput({ id, value, onChange, isLoading = false, plac
     <div className="relative w-full h-11">
       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-500 pointer-events-none">
         {isSearching || isLoading ? (
-          <Loader className="animate-spin" size={18} />
+          <Spinner size="sm" />
         ) : (
           <Search size={18} />
         )}

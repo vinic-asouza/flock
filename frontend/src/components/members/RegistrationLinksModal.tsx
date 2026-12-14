@@ -5,8 +5,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
 import { 
-  Loader, 
   Plus, 
   Copy, 
   Trash2, 
@@ -272,7 +272,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
 
             {loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader className="animate-spin text-primary" size={32} />
+                <Spinner size="lg" />
               </div>
             ) : links.length === 0 ? (
               <div className="text-center py-12">

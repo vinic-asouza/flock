@@ -16,6 +16,7 @@ import { useViewMode } from '@/hooks/useViewMode';
 import { apiService } from '@/services/api';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
+import { CongregationsSkeleton } from '@/components/congregations/CongregationsSkeleton';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 const CREATE_DISABLED_TOOLTIP =
@@ -202,7 +203,7 @@ function CongregationsPageContent() {
 
 export default function CongregationsPage() {
   return (
-    <Suspense fallback={<div className="py-8 text-sm text-muted">Carregando…</div>}>
+    <Suspense fallback={<CongregationsSkeleton />}>
       <CongregationsPageContent />
     </Suspense>
   );

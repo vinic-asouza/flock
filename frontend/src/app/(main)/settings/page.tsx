@@ -12,6 +12,7 @@ import AuditLogs from '@/components/settings/AuditLogs';
 import { PaymentManagement } from '@/components/settings/PaymentManagement';
 import { ChurchUsersManagement } from '@/components/settings/ChurchUsersManagement';
 import { useAuth } from '@/context/AuthContext';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 
 const DEFAULT_TAB = 'church';
 
@@ -121,14 +122,7 @@ function SettingsPageContent() {
 
 export default function SettingsPage() {
     return (
-        <Suspense fallback={
-            <div className="space-y-6">
-                <PageHeader
-                    title="Configurações"
-                    subtitle="Carregando..."
-                />
-            </div>
-        }>
+        <Suspense fallback={<PageLoadingState label="Carregando…" />}>
             <SettingsPageContent />
         </Suspense>
     );

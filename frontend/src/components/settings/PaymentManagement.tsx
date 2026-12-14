@@ -6,12 +6,12 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Modal } from '@/components/ui/Modal';
+import { Spinner } from '@/components/ui/Spinner';
 import { 
   CreditCard, 
   CheckCircle2, 
   XCircle, 
   AlertCircle, 
-  Loader,
   ExternalLink,
   Calendar,
   Package,
@@ -509,7 +509,7 @@ export function PaymentManagement() {
   if (!user) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader className="w-8 h-8 animate-spin text-primary" />
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -809,7 +809,7 @@ export function PaymentManagement() {
               >
                 {isLoadingPortal ? (
                   <>
-                    <Loader className="w-5 h-5 animate-spin mr-2" />
+                    <Spinner size={20} className="mr-2" />
                     Carregando...
                   </>
                 ) : (
@@ -843,7 +843,7 @@ export function PaymentManagement() {
               >
                 {isSyncing ? (
                   <>
-                    <Loader className="w-5 h-5 animate-spin mr-2" />
+                    <Spinner size={20} className="mr-2" />
                     Sincronizando...
                   </>
                 ) : (
@@ -899,7 +899,7 @@ export function PaymentManagement() {
                 >
                   {isSyncing ? (
                     <>
-                      <Loader className="w-5 h-5 animate-spin mr-2" />
+                      <Spinner size={20} className="mr-2" />
                       Sincronizando...
                     </>
                   ) : (
@@ -934,7 +934,7 @@ export function PaymentManagement() {
 
           {isLoadingEvents ? (
             <div className="flex items-center justify-center py-6">
-              <Loader className="w-5 h-5 animate-spin text-primary" />
+              <Spinner size={20} />
             </div>
           ) : eventsError ? (
             <p className="text-sm text-amber-700">{eventsError}</p>
@@ -1011,7 +1011,7 @@ export function PaymentManagement() {
             >
               {isLoadingPortal ? (
                 <>
-                  <Loader className="w-5 h-5 animate-spin mr-2" />
+                  <Spinner size={20} className="mr-2" />
                   Carregando...
                 </>
               ) : (
@@ -1134,7 +1134,7 @@ export function PaymentManagement() {
             >
               {isChangingPlan ? (
                 <>
-                  <Loader className="w-5 h-5 animate-spin mr-2" />
+                  <Spinner size={20} className="mr-2" />
                   Alterando...
                 </>
               ) : (

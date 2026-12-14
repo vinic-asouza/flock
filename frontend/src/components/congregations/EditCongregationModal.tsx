@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { CongregationForm } from './CongregationForm';
-import { LoaderCircle } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import apiService, { formatApiError } from '@/services/api';
 
 const FORM_ID = 'edit-congregation-form';
@@ -125,7 +125,7 @@ export function EditCongregationModal({ isOpen, onClose, congregationId, onSucce
     >
       {isLoadingCongregation && (
         <div className="flex items-center justify-center py-12">
-          <LoaderCircle className="animate-spin text-primary" size={32} />
+          <Spinner size="lg" />
         </div>
       )}
 

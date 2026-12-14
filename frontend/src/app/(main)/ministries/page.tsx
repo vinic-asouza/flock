@@ -15,7 +15,8 @@ import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { Group, GroupPayload, GroupFilters, GroupSorting } from '@/types';
 import apiService, { formatApiError } from '@/services/api';
 import { useViewMode } from '@/hooks/useViewMode';
-import { Plus, Loader2, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
+import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
@@ -391,9 +392,7 @@ function MinistriesPageContent() {
       />
 
       {loading || !isViewModeLoaded || !filtersHydrated ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <ListPageSkeleton />
       ) : error ? (
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
           <p className="text-red-600 mb-4">{error}</p>
@@ -543,13 +542,7 @@ function MinistriesPageContent() {
 
 export default function MinistriesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton />}>
       <MinistriesPageContent />
     </Suspense>
   );

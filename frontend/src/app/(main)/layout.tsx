@@ -9,7 +9,7 @@ import { Footer } from '@/components/main/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { ChurchSelectionGate } from '@/components/auth/ChurchSelectionGate';
 import { SessionInitError } from '@/components/auth/SessionInitError';
-import { Spinner } from '@/components/ui/Spinner';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -39,14 +39,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
   }
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-app">
-        <div className="text-center">
-          <Spinner className="mx-auto mb-4" />
-          <p className="text-sm text-gray-500">Carregando...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingState variant="fullScreen" />;
   }
 
   if (!isAuthenticated && !churchSelectionRequired) {

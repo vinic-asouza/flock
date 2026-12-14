@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Upload, FileText, AlertCircle, CheckCircle, X, Loader2, List, XCircle, Users, CheckCircle2, SkipForward } from 'lucide-react';
+import { Upload, FileText, AlertCircle, CheckCircle, X, List, XCircle, Users, CheckCircle2, SkipForward } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -294,7 +295,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               >
                 {validating ? (
                   <>
-                    <Loader2 className="animate-spin mr-2" size={16} />
+                    <Spinner size="sm" className="mr-2" />
                     Validando...
                   </>
                 ) : (
@@ -530,7 +531,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                     <Button onClick={handleImport} disabled={importing} className="min-h-11 w-full sm:w-auto">
                       {importing ? (
                         <>
-                          <Loader2 className="animate-spin mr-2" size={16} />
+                          <Spinner size="sm" className="mr-2" />
                           Importando...
                         </>
                       ) : (
@@ -549,7 +550,7 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
         {/* Step 3: Importing */}
         {step === 'importing' && (
           <div className="text-center py-8">
-            <Loader2 className="animate-spin mx-auto text-primary mb-4" size={48} />
+            <Spinner size="page" className="mx-auto mb-4" />
             <p className="text-lg font-medium text-foreground">Importando membros...</p>
             <p className="text-sm text-muted mt-2">Por favor, aguarde.</p>
           </div>

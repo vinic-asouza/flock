@@ -12,7 +12,9 @@ import type { ChurchUserListItem, ChurchUserRole } from '@/types';
 import type { Congregation } from '@/types/congregation';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import toast from 'react-hot-toast';
-import { UserPlus, Shield, Loader2, Trash2 } from 'lucide-react';
+import { UserPlus, Shield, Trash2 } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 
 const ROLE_OPTIONS: { value: ChurchUserRole; label: string }[] = [
   { value: 'reader', label: 'Leitor' },
@@ -212,7 +214,7 @@ function CongregationScopePicker({
         <div className="space-y-2">
           {loading ? (
             <div className="flex items-center gap-2 py-2 text-sm text-muted">
-              <Loader2 size={16} className="animate-spin" />
+              <Spinner size="sm" aria-hidden />
               Carregando congregações...
             </div>
           ) : congregations.length === 0 ? (
@@ -540,9 +542,7 @@ export function ChurchUsersManagement() {
           Usuários da igreja
         </h3>
         {loading ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 size={32} className="animate-spin text-primary" />
-          </div>
+          <PageLoadingState label="Carregando usuários…" className="py-10" />
         ) : sortedList.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted">
             Nenhum usuário extra configurado ainda. Use o formulário acima para convidar alguém.
@@ -653,7 +653,7 @@ export function ChurchUsersManagement() {
               disabled={adding}
               className="min-h-11 w-full sm:w-auto"
             >
-              {adding ? <Loader2 size={18} className="animate-spin" /> : 'Adicionar usuário'}
+              {adding ? <Spinner size="sm" aria-hidden /> : 'Adicionar usuário'}
             </Button>
           </div>
         }
@@ -739,7 +739,7 @@ export function ChurchUsersManagement() {
               onClick={handleUpdate}
               className="min-h-11 w-full sm:w-auto"
             >
-              {savingEdit ? <Loader2 size={16} className="mr-1 animate-spin" /> : null}
+              {savingEdit ? <Spinner size="sm" className="mr-1" aria-hidden /> : null}
               {savingEdit ? 'Salvando...' : 'Salvar alterações'}
             </Button>
           </div>
@@ -846,7 +846,7 @@ export function ChurchUsersManagement() {
               onClick={handleRemove}
               className="min-h-11 w-full sm:w-auto"
             >
-              {removing ? <Loader2 size={16} className="mr-1 animate-spin" /> : null}
+              {removing ? <Spinner size="sm" className="mr-1" aria-hidden /> : null}
               {removing ? 'Removendo...' : 'Remover usuário'}
             </Button>
           </div>

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { MemberForm } from './MemberForm';
-import { LoaderCircle } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import apiService, { formatApiError } from '@/services/api';
 
 interface Member {
@@ -141,7 +141,7 @@ export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMe
       <div className="flex flex-col min-h-0">
         {isLoadingMember && (
           <div className="flex items-center justify-center py-12">
-            <LoaderCircle className="animate-spin text-primary" size={32} />
+            <Spinner size="lg" />
           </div>
         )}
 

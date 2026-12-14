@@ -19,12 +19,13 @@ import {
   Filter,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   ChevronDown,
   ChevronUp,
   AlertCircle,
   User,
 } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface AuditActor {
   id: string;
@@ -785,10 +786,10 @@ export default function AuditLogs() {
       </div>
 
       {loading ? (
-        <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 border-t border-gray-100 py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <span className="text-sm text-muted">Carregando atividades...</span>
-        </div>
+        <PageLoadingState
+          label="Carregando atividades…"
+          className="min-h-[220px] border-t border-gray-100 py-10"
+        />
       ) : error ? (
         <div className="flex flex-col items-center gap-3 border-t border-gray-100 py-8 text-center">
           <AlertCircle className="h-10 w-10 text-red-500" />
@@ -889,7 +890,7 @@ export default function AuditLogs() {
               Anterior
             </Button>
             <span className="inline-flex shrink-0 items-center gap-1 px-1 text-xs text-muted">
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {loading && <Spinner size="sm" aria-hidden />}
               {pagination.page}/{pagination.totalPages}
             </span>
             <Button

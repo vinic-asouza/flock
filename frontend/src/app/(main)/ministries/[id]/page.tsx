@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Download, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { GroupForm } from '@/components/groups/GroupForm';
 import { MinistryDetailView } from '@/components/groups/MinistryDetailView';
@@ -190,12 +191,7 @@ function MinistryDetailContent() {
   };
 
   if (groupId === 'new' && canEdit !== false) {
-    return (
-      <div className="flex items-center justify-center py-16 text-muted">
-        <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-        Abrindo formulário…
-      </div>
-    );
+    return <PageLoadingState label="Abrindo formulário…" />;
   }
 
   if (!loading && (notFound || forbidden || !group)) {
@@ -289,10 +285,7 @@ function MinistryDetailContent() {
       />
 
       {loading || !group ? (
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <MinistryDetailView
           group={group}
@@ -411,14 +404,7 @@ function MinistryDetailContent() {
 
 export default function MinistryDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-muted">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <MinistryDetailContent />
     </Suspense>
   );

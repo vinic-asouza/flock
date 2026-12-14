@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { UserPlus, Loader } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface ConfirmReactivateModalProps {
   isOpen: boolean;
@@ -82,7 +83,7 @@ export function ConfirmReactivateModal({
             >
               {(isReactivating || isLoading) ? (
                 <>
-                  <Loader size={16} className="mr-2 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                   Reativando...
                 </>
               ) : (

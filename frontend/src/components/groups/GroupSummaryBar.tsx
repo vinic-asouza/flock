@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { Group } from '@/types';
-import { Download, Loader2, RefreshCcw } from 'lucide-react';
+import { Download, RefreshCcw } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface GroupSummaryBarProps {
   congregationId: string;
@@ -69,7 +70,7 @@ export function GroupSummaryBar({
             title={exportDisabled ? 'Não há ministérios para exportar' : undefined}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            {exporting ? <Spinner size={14} /> : <Download size={14} />}
             <span className="sm:hidden">PDF</span>
             <span className="hidden sm:inline">Exportar PDF</span>
           </button>

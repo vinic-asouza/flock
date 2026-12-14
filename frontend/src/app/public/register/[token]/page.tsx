@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { PublicMemberForm } from '@/components/public/PublicMemberForm';
-import { Loader, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
 import { FlockLogo } from '@/components/ui/FlockLogo';
 import apiService, { formatApiError } from '@/services/api';
@@ -125,7 +126,7 @@ export default function PublicRegisterPage() {
         <PublicRegisterHeader churchName={linkInfo?.church_name} />
         <div className="flex items-center justify-center p-4 min-h-[calc(100dvh-5rem)] pb-[env(safe-area-inset-bottom)]">
           <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
-            <Loader className="animate-spin text-primary mx-auto mb-4" size={48} />
+            <Spinner size="page" className="mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-foreground mb-2">Validando link...</h2>
             <p className="text-muted">Por favor, aguarde enquanto verificamos o link de registro.</p>
           </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Clipboard, Info, Loader2, Trash2, User, UserPlus, XCircle } from 'lucide-react';
+import { Clipboard, Info, Trash2, User, UserPlus, XCircle } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
 import { ContactRowsList } from '@/components/ui/ContactRow';
 import { Button } from '@/components/ui/Button';
@@ -175,7 +176,7 @@ export function IntegrationDetailView({
                     >
                       {discarding ? (
                         <>
-                          <Loader2 size={16} className="mr-2 shrink-0 animate-spin" />
+                          <Spinner size="sm" className="mr-2 shrink-0" />
                           Descartando...
                         </>
                       ) : (
