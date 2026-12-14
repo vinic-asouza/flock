@@ -106,6 +106,7 @@ export function MemberCardCompact({
         <div
           className="flex flex-wrap items-center gap-3 text-xs text-muted"
           onClick={stopCardNavigation}
+          onAuxClick={stopCardNavigation}
           onKeyDown={stopCardNavigation}
         >
           {idade !== null && <span>{idade} Anos</span>}
