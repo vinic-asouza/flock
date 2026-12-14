@@ -1,7 +1,7 @@
 'use client';
 
 import React, { type ComponentType } from 'react';
-import { Modal } from './Modal';
+import { Modal, MODAL_FOOTER_CLASS } from './Modal';
 import { Button } from './Button';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -64,50 +64,49 @@ export function ConfirmDeleteModal({
       size={size}
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={onConfirm}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {showConfirmTrashIcon ? <Trash2 size={16} className="mr-2 shrink-0" /> : null}
+            {confirmLabel}
+          </Button>
+        </div>
+      }
     >
-      <div className="flex flex-col">
-        <div className="p-6">
-          {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
-              <p className="text-sm font-medium text-red-600">{error}</p>
+      <div className="p-6">
+        {error && (
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
+            <p className="text-sm font-medium text-red-600">{error}</p>
+          </div>
+        )}
+
+        <div className="text-center">
+          {showIcon && (
+            <div className={clsx('mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4', iconBg)}>
+              <Icon className={clsx('h-6 w-6', iconColor)} />
             </div>
           )}
 
-          <div className="text-center">
-            {showIcon && (
-              <div className={clsx('mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4', iconBg)}>
-                <Icon className={clsx('h-6 w-6', iconColor)} />
-              </div>
-            )}
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            {itemName ? `Excluir ${itemName}` : title}
+          </h3>
 
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              {itemName ? `Excluir ${itemName}` : title}
-            </h3>
-
-            <p className="text-sm text-gray-500 mb-6">
-              {message}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex-shrink-0 border-t border-primary/10 bg-canvas p-6">
-          <div className="flex justify-end space-x-3">
-            <Button
-              variant="secondary"
-              onClick={handleClose}
-              disabled={isLoading}
-            >
-              {cancelLabel}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={onConfirm}
-              isLoading={isLoading}
-            >
-              {showConfirmTrashIcon ? <Trash2 size={16} className="mr-2 shrink-0" /> : null}
-              {confirmLabel}
-            </Button>
-          </div>
+          <p className="text-sm text-gray-500 mb-6">
+            {message}
+          </p>
         </div>
       </div>
     </Modal>

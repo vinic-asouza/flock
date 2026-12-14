@@ -2,9 +2,12 @@
 
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from './MemberForm';
 import apiService from '@/services/api';
+
+const FORM_ID = 'create-member-form';
 
 interface CreateMemberModalProps {
   isOpen: boolean;
@@ -64,19 +67,38 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
       size="xl"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
-    >
-      <div className="flex flex-col min-h-0">
-        <div className="flex-1 min-h-0">
-          <MemberForm
-            mode="create"
-            onSubmit={handleSubmit}
-            onCancel={requestClose}
-            onDirtyChange={setIsDirty}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={requestClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
             isLoading={isLoading}
-            error={error}
-          />
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Criar Membro
+          </Button>
         </div>
-      </div>
+      }
+    >
+      <MemberForm
+        formId={FORM_ID}
+        showActions={false}
+        mode="create"
+        onSubmit={handleSubmit}
+        onCancel={requestClose}
+        onDirtyChange={setIsDirty}
+        isLoading={isLoading}
+        error={error}
+      />
     </Modal>
   );
 }

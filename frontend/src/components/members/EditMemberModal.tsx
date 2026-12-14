@@ -2,9 +2,12 @@
 
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from './MemberForm';
 import apiService, { formatApiError } from '@/services/api';
+
+const FORM_ID = 'edit-member-form';
 
 export interface EditMemberData {
   id: string;
@@ -108,20 +111,39 @@ export function EditMemberModal({ isOpen, onClose, member, onSuccess }: EditMemb
       size="xl"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Salvar Alterações
+          </Button>
+        </div>
+      }
     >
       {member ? (
-        <div className="flex flex-col min-h-0">
-          <div className="flex-1">
-            <MemberForm
-              member={member}
-              mode="edit"
-              onSubmit={handleSubmit}
-              onCancel={handleClose}
-              isLoading={isLoading}
-              error={error}
-            />
-          </div>
-        </div>
+        <MemberForm
+          formId={FORM_ID}
+          showActions={false}
+          member={member}
+          mode="edit"
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+          isLoading={isLoading}
+          error={error}
+        />
       ) : null}
     </Modal>
   );

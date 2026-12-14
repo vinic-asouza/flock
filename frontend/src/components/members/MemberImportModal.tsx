@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { Upload, FileText, AlertCircle, CheckCircle, X, List, XCircle, Users, CheckCircle2, SkipForward } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useMemberImport } from '@/hooks/useMemberImport';
@@ -158,6 +158,63 @@ export function MemberImportModal({
 
   const congregationOptions = congregations.map((c) => ({ value: c.id, label: getCongregationDisplayName(c) }));
 
+  let importFooter: ReactNode;
+  if (step === 'upload') {
+    importFooter = (
+      <div className={MODAL_FOOTER_CLASS}>
+        <Button variant="secondary" onClick={handleClose} disabled={validating} className="min-h-11 w-full sm:w-auto">
+          Cancelar
+        </Button>
+        <Button
+          onClick={handleValidate}
+          disabled={!selectedCongregationId || validating || loadingCongregations}
+          className="min-h-11 w-full sm:w-auto"
+        >
+          {validating ? (
+            <>
+              <Spinner size="sm" className="mr-2" />
+              Validando...
+            </>
+          ) : (
+            'Validar Arquivo'
+          )}
+        </Button>
+      </div>
+    );
+  } else if (step === 'validation' && validationResult) {
+    importFooter = (
+      <div className={MODAL_FOOTER_CLASS}>
+        <Button variant="secondary" onClick={() => setStep('upload')} disabled={importing} className="min-h-11 w-full sm:w-auto">
+          Voltar
+        </Button>
+        {validationResult.validRows > 0 && !error && (
+          <Button onClick={handleImport} disabled={importing} className="min-h-11 w-full sm:w-auto">
+            {importing ? (
+              <>
+                <Spinner size="sm" className="mr-2" />
+                Importando...
+              </>
+            ) : (
+              validationResult.validRows === 1
+                ? 'Importar 1 membro'
+                : `Importar ${validationResult.validRows} membros`
+            )}
+          </Button>
+        )}
+      </div>
+    );
+  } else if (step === 'result' && importResult) {
+    importFooter = (
+      <div className={MODAL_FOOTER_CLASS}>
+        <Button onClick={handleSuccess} className="min-h-11 w-full sm:w-auto">
+          Concluir
+        </Button>
+      </div>
+    );
+  } else {
+    importFooter = undefined;
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -166,6 +223,7 @@ export function MemberImportModal({
       size="xl"
       closeOnOverlayClick={!validating && !importing}
       closeOnEscape={!validating && !importing}
+      footer={importFooter}
     >
       <div className="p-4 sm:p-6 space-y-6">
         {/* Step 1: Upload */}
@@ -299,26 +357,6 @@ export function MemberImportModal({
                 </div>
               </div>
             )}
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-              <Button variant="secondary" onClick={handleClose} disabled={validating} className="min-h-11 w-full sm:w-auto">
-                Cancelar
-              </Button>
-              <Button
-                onClick={handleValidate}
-                disabled={!selectedCongregationId || validating || loadingCongregations}
-                className="min-h-11 w-full sm:w-auto"
-              >
-                {validating ? (
-                  <>
-                    <Spinner size="sm" className="mr-2" />
-                    Validando...
-                  </>
-                ) : (
-                  'Validar Arquivo'
-                )}
-              </Button>
-            </div>
           </div>
         )}
 
@@ -538,26 +576,6 @@ export function MemberImportModal({
                     Esta importação tem consentimento de contato. O aceite vale para todos os membros importados com sucesso.
                   </span>
                 </label>
-
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                  <Button variant="secondary" onClick={() => setStep('upload')} disabled={importing} className="min-h-11 w-full sm:w-auto">
-                    Voltar
-                  </Button>
-                  {validationResult.validRows > 0 && !error && (
-                    <Button onClick={handleImport} disabled={importing} className="min-h-11 w-full sm:w-auto">
-                      {importing ? (
-                        <>
-                          <Spinner size="sm" className="mr-2" />
-                          Importando...
-                        </>
-                      ) : (
-                        validationResult.validRows === 1
-                          ? 'Importar 1 membro'
-                          : `Importar ${validationResult.validRows} membros`
-                      )}
-                    </Button>
-                  )}
-                </div>
               </>
             )}
           </div>
@@ -708,11 +726,6 @@ export function MemberImportModal({
               </div>
             )}
 
-            <div className="flex justify-end">
-              <Button onClick={handleSuccess} className="min-h-11 w-full sm:w-auto">
-                Concluir
-              </Button>
-            </div>
           </div>
         )}
       </div>

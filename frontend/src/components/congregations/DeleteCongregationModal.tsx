@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Users } from 'lucide-react';
 import { apiService } from '@/services/api';
@@ -55,6 +55,59 @@ export function DeleteCongregationModal({ isOpen, onClose, congregationId, congr
     onClose();
   };
 
+  const footer = (
+    <div className={MODAL_FOOTER_CLASS}>
+      {isPrimary ? (
+        <Button
+          variant="secondary"
+          onClick={handleClose}
+          disabled={isLoading}
+          className="min-h-11 w-full sm:w-auto"
+        >
+          Entendi
+        </Button>
+      ) : activeMembersCount > 0 ? (
+        <>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Entendi
+          </Button>
+          <Button
+            onClick={handleGoToMembers}
+            disabled={isLoading}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
+          >
+            <Users size={16} className="shrink-0" />
+            Ir para Membros
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="danger"
+            onClick={handleDelete}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Excluir
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -63,6 +116,7 @@ export function DeleteCongregationModal({ isOpen, onClose, congregationId, congr
       size="sm"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={footer}
     >
       <div className="p-4 sm:p-6">
         {error && (
@@ -121,57 +175,6 @@ export function DeleteCongregationModal({ isOpen, onClose, congregationId, congr
               </p>
             </div>
           )}
-
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-            {isPrimary ? (
-              <Button
-                variant="secondary"
-                onClick={handleClose}
-                disabled={isLoading}
-                className="min-h-11 w-full sm:w-auto"
-              >
-                Entendi
-              </Button>
-            ) : activeMembersCount > 0 ? (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={handleClose}
-                  disabled={isLoading}
-                  className="min-h-11 w-full sm:w-auto"
-                >
-                  Entendi
-                </Button>
-                <Button
-                  onClick={handleGoToMembers}
-                  disabled={isLoading}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
-                >
-                  <Users size={16} className="shrink-0" />
-                  Ir para Membros
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={handleClose}
-                  disabled={isLoading}
-                  className="min-h-11 w-full sm:w-auto"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={handleDelete}
-                  isLoading={isLoading}
-                  className="min-h-11 w-full sm:w-auto"
-                >
-                  Excluir
-                </Button>
-              </>
-            )}
-          </div>
         </div>
       </div>
     </Modal>

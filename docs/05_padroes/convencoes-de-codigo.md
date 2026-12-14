@@ -250,6 +250,12 @@ tags: [padrões, código, convenções]
 - ✅ `formatDate` / `formatDateSafe` para só-data; `formatDateTime` / `formatGeneratedAt` com TZ
 - ❌ `toISOString().slice(0, 16)` no valor de `datetime-local`; `toLocaleDateString('pt-BR')` sem TZ em data civil
 
+### CONV-036: Modal — footer fixo, scroll só no body
+> Ações Cancelar/Confirmar/Salvar do modal ficam no slot `footer` do `Modal` (`frontend/src/components/ui/Modal.tsx`). Header e footer são `shrink-0`; só o body rola (`overflow-y-auto`). Forms longos: `formId` + `showActions={false}` + botões no footer com `form={FORM_ID}` (padrão congregação/membro). Classes: `MODAL_FOOTER_CLASS`.
+- **Nível:** 🔴 em novos modais com barra de ação · **Enforcement:** 👁️
+- ✅ `footer={<div className={MODAL_FOOTER_CLASS}>…</div>}`
+- ❌ Barra de ações dentro de `children` (rola e some); `sticky bottom-0` no body como padrão
+
 ---
 
 ## 6. 🔧 Configurações de Tooling
