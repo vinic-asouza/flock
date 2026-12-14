@@ -2,7 +2,7 @@
 type: padroes
 titulo: Padrões de Loading (UI)
 ultima_atualizacao: 2026-12-14
-versao: "1.1"
+versao: "1.2"
 tags: [padrões, frontend, ui, loading, skeleton]
 ---
 
@@ -63,6 +63,26 @@ Compor com `Skeleton` base:
 
 - `MembersSkeleton`, `CongregationsSkeleton`, `ReportsSkeleton`
 - Integração: `ListPageSkeleton` (não reutilizar `MembersSkeleton`)
+
+## Motion (UI)
+
+### MOTION-001: Tom misto
+
+- App (Modal, Select, cards, view mode): ~200ms
+- Painel (KPIs, charts): ~420ms
+- Sem Framer Motion; Headless UI Transition + CSS/hooks
+
+### MOTION-002: Reduced motion
+
+- Respeitar `prefers-reduced-motion: reduce`
+
+### MOTION-003: Painel reanima com dados
+
+- Count-up e charts reiniciam quando o dataset muda
+
+### MOTION-004: Navegação de cards
+
+- Continua via `useNavigationFeedback().navigate` (LOAD-007)
 
 ## Referência rápida de imports
 
