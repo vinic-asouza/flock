@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { easeOutCubic } from '@/hooks/easeOutCubic';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { BarChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
 import { formatPercentPtBr } from '@/utils';
@@ -13,6 +16,12 @@ interface BarChartProps {
   scaleBy?: 'max' | 'total';
 }
 
+function animatedBarPct(percentage: number, index: number, progress: number): number {
+  const start = (Math.min(index, 7) / 7) * 0.35;
+  const localT = progress <= start ? 0 : Math.min(1, (progress - start) / (1 - start));
+  return percentage * easeOutCubic(localT);
+}
+
 export function BarChart({
   data,
   orientation = 'vertical',
@@ -20,6 +29,28 @@ export function BarChart({
   showPercentage = false,
   scaleBy = 'max',
 }: BarChartProps) {
+  const [progress, setProgress] = useState(1);
+  const reduced = usePrefersReducedMotion();
+  const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
+
+  useEffect(() => {
+    if (reduced) {
+      setProgress(1);
+      return;
+    }
+    setProgress(0);
+    let raf = 0;
+    const animStart = performance.now();
+    const duration = 420;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - animStart) / duration);
+      setProgress(easeOutCubic(t));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [dataKey, reduced]);
+
   if (!data || data.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center text-gray-500">
@@ -41,6 +72,7 @@ export function BarChart({
       <div className="space-y-3.5">
         {sortedData.map((item, index) => {
           const percentage = (item.value / scaleDenominator) * 100;
+          const animatedPct = animatedBarPct(percentage, index, progress);
           const color = item.color || CHART_STROKE;
 
           return (
@@ -65,11 +97,11 @@ export function BarChart({
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent-50">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-full"
                   style={{
-                    width: `${percentage}%`,
+                    width: `${animatedPct}%`,
                     backgroundColor: color,
-                    minWidth: item.value > 0 ? '6px' : '0px',
+                    minWidth: item.value > 0 && animatedPct > 0 ? '6px' : '0px',
                   }}
                 />
               </div>
@@ -84,7 +116,8 @@ export function BarChart({
     <div className="flex h-64 items-end justify-between gap-2">
       {sortedData.map((item, index) => {
         const percentage = (item.value / scaleDenominator) * 100;
-        const barHeight = (percentage / 100) * 200;
+        const animatedPct = animatedBarPct(percentage, index, progress);
+        const barHeight = (animatedPct / 100) * 200;
         const color = item.color || CHART_STROKE;
 
         return (
@@ -93,11 +126,11 @@ export function BarChart({
               {item.value.toLocaleString('pt-BR')}
             </div>
             <div
-              className="w-full rounded-t-md transition-all duration-300 hover:opacity-90"
+              className="w-full rounded-t-md hover:opacity-90"
               style={{
                 height: `${barHeight}px`,
                 backgroundColor: color,
-                minHeight: item.value > 0 ? '4px' : '0px',
+                minHeight: item.value > 0 && animatedPct > 0 ? '4px' : '0px',
               }}
             />
             <div className="mt-2 origin-left -rotate-45 text-center text-xs text-gray-600">
