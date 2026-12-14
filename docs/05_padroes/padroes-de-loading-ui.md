@@ -71,6 +71,7 @@ Compor com `Skeleton` base:
 - App (Modal, Select, cards, view mode): ~200ms
 - Painel (KPIs count-up): ~1000ms (`--motion-panel` / `MOTION_PANEL_MS`)
 - Charts Line/Pie/Bar: **sem** enter animation (estáticos)
+- Modais do painel (`MembersModal`, `MemberModalWithSelect`): usam `Modal` do kit (enter/exit)
 - Sem Framer Motion; Headless UI Transition + CSS/hooks
 
 ### MOTION-002: Reduced motion

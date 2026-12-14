@@ -10,6 +10,10 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   description?: React.ReactNode;
+  /** Ícone ou bloco à esquerda do título (ex.: modais do painel). */
+  leading?: React.ReactNode;
+  /** Ações no header antes do botão fechar (ex.: Exportar). */
+  headerActions?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
@@ -19,6 +23,8 @@ interface ModalProps {
   /** Quando false, o body não rola — o filho controla o scroll (ex.: layout 2 colunas). */
   scrollBody?: boolean;
   contentClassName?: string;
+  /** Classes extras no painel (altura fixa, etc.). */
+  panelClassName?: string;
 }
 
 export function Modal({
@@ -26,6 +32,8 @@ export function Modal({
   onClose,
   title,
   description,
+  leading,
+  headerActions,
   children,
   footer,
   size = 'md',
@@ -34,6 +42,7 @@ export function Modal({
   closeOnEscape = true,
   scrollBody = true,
   contentClassName,
+  panelClassName,
 }: ModalProps) {
   // Callback refs: Transition unmounts children when closed, so effects must
   // re-run when the DOM nodes actually mount (plain refs stay null on open).
@@ -179,28 +188,35 @@ export function Modal({
               'max-h-full sm:max-h-[min(90dvh,90%)]',
               'rounded-t-xl sm:rounded-xl',
               'mx-0 sm:mx-auto',
-              sizeClasses[size]
+              sizeClasses[size],
+              panelClassName
             )}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 shrink-0 px-4 py-4 sm:p-6 border-b border-primary/10">
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
-                {description ? (
-                  <div className="text-sm text-muted mt-1">{description}</div>
-                ) : null}
+              <div className="flex items-start gap-3 min-w-0 flex-1">
+                {leading ? <div className="shrink-0">{leading}</div> : null}
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
+                  {description ? (
+                    <div className="text-sm text-muted mt-1">{description}</div>
+                  ) : null}
+                </div>
               </div>
-              {showCloseButton && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-brand-500 hover:text-primary hover:bg-accent-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
-                  aria-label="Fechar modal"
-                >
-                  <X size={20} />
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {headerActions}
+                {showCloseButton && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-brand-500 hover:text-primary hover:bg-accent-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                    aria-label="Fechar modal"
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Content */}

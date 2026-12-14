@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Users, ChevronLeft, ChevronRight, Download, XCircle, Search } from 'lucide-react';
+import { Users, ChevronLeft, ChevronRight, Download, XCircle, Search } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { Modal } from '@/components/ui/Modal';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { formatDateForFilename } from '@/utils';
@@ -24,7 +25,7 @@ interface SelectFilter {
   placeholder: string;
   options: SelectOption[];
   disabled?: boolean;
-  useSearch?: boolean; // Nova prop para usar busca ao invés de select
+  useSearch?: boolean;
 }
 
 interface MemberModalWithSelectProps {
@@ -40,79 +41,60 @@ interface MemberModalWithSelectProps {
   itemsPerPage?: number;
 }
 
-export function MemberModalWithSelect({ 
-  isOpen, 
-  onClose, 
+export function MemberModalWithSelect({
+  isOpen,
+  onClose,
   title,
   icon,
   filters,
   selectedValues,
   onFilterChange,
-  viewMode = 'all', 
+  viewMode = 'all',
   selectedCongregationId,
-  itemsPerPage = 10
+  itemsPerPage = 10,
 }: MemberModalWithSelectProps) {
   const [members, setMembers] = useState<{ id: string; [key: string]: unknown }[]>([]);
   const [loading, setLoading] = useState(false);
-  const [pagination, setPagination] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean } | null>(null);
+  const [pagination, setPagination] = useState<{
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showExportModal, setShowExportModal] = useState(false);
 
-  // Buscar membros quando mudar filtros
   useEffect(() => {
     if (isOpen) {
-      // Verificar se há filtros de busca
-      const searchFilters = filters.filter(f => f.useSearch);
-      const hasSearchValue = searchFilters.some(f => selectedValues[f.key] && selectedValues[f.key].trim() !== '');
-      
-      // Verificar se há filtros normais (não busca) com valores
-      const normalFilters = filters.filter(f => !f.useSearch);
-      const hasNormalFilterValue = normalFilters.some(f => selectedValues[f.key]);
-      
+      const searchFilters = filters.filter((f) => f.useSearch);
+      const hasSearchValue = searchFilters.some(
+        (f) => selectedValues[f.key] && selectedValues[f.key].trim() !== '',
+      );
+
+      const normalFilters = filters.filter((f) => !f.useSearch);
+      const hasNormalFilterValue = normalFilters.some((f) => selectedValues[f.key]);
+
       if (hasSearchValue) {
-        // Se houver busca com valor, aguardar 500ms antes de buscar (debounce)
         const timeoutId = setTimeout(() => {
           fetchMembers();
         }, 500);
         return () => clearTimeout(timeoutId);
       } else if (hasNormalFilterValue) {
-        // Se houver filtro normal com valor, buscar imediatamente
         fetchMembers();
       } else if (!hasSearchValue && searchFilters.length > 0 && normalFilters.length === 0) {
-        // Se houver apenas filtros de busca mas sem valor, não buscar ainda
         setMembers([]);
         setPagination(null);
       } else {
-        // Caso padrão: buscar imediatamente
         fetchMembers();
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, selectedValues, currentPage, viewMode, selectedCongregationId]);
 
-  // Resetar página quando mudar filtros
   useEffect(() => {
     setCurrentPage(1);
   }, [selectedValues]);
-
-  // Fechar modal com Escape
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen, onClose]);
 
   const fetchMembers = async () => {
     setLoading(true);
@@ -120,23 +102,16 @@ export function MemberModalWithSelect({
       const params: Record<string, string | number | boolean | null | undefined> = {
         page: currentPage,
         limit: itemsPerPage,
-        active: true // Filtrar apenas membros ativos
+        active: true,
       };
 
-      // Aplicar filtros selecionados
-      filters.forEach(filter => {
+      filters.forEach((filter) => {
         const value = selectedValues[filter.key];
         if (value) {
-          // Se for um filtro de busca, usar ilike para busca parcial
-          if (filter.useSearch) {
-            params[filter.key] = value;
-          } else {
-            params[filter.key] = value;
-          }
+          params[filter.key] = value;
         }
       });
 
-      // Aplicar filtro baseado no ViewSelector da página principal
       if (viewMode === 'congregation' && selectedCongregationId) {
         params.congregation_id = selectedCongregationId;
       }
@@ -154,62 +129,56 @@ export function MemberModalWithSelect({
   };
 
   const clearAllFilters = () => {
-    filters.forEach(filter => {
+    filters.forEach((filter) => {
       onFilterChange(filter.key, '');
     });
   };
 
-  const hasActiveFilters = Object.values(selectedValues).some(value => value !== '');
+  const hasActiveFilters = Object.values(selectedValues).some((value) => value !== '');
 
   const handleExport = async (selectedFields: string[]) => {
     try {
-      // Construir filtros baseados nos valores selecionados
       const exportFilters: Record<string, string | number | boolean | null | undefined> = {
-        status: 'active' // Apenas membros ativos
+        status: 'active',
       };
 
-      // Aplicar filtros selecionados
-      filters.forEach(filter => {
+      filters.forEach((filter) => {
         const value = selectedValues[filter.key];
         if (value) {
           exportFilters[filter.key] = value;
         }
       });
 
-      // Aplicar filtro baseado no ViewSelector
       if (viewMode === 'congregation' && selectedCongregationId) {
         exportFilters.congregation_id = selectedCongregationId;
       }
 
-      // Chamar API para exportar
       const blob = await apiService.exportMembersList(exportFilters, selectedFields);
-      
-      // Criar URL para download
+
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      
-      // Criar nome do arquivo baseado nos filtros ativos
+
       const activeFilterLabels = filters
-        .map(filter => {
+        .map((filter) => {
           const value = selectedValues[filter.key];
           if (!value) return null;
-          const option = filter.options.find(opt => opt.value === value);
+          const option = filter.options.find((opt) => opt.value === value);
           return option?.label || value;
         })
         .filter(Boolean)
         .join('-');
-      
+
       const fileName = activeFilterLabels
         ? `membros-${activeFilterLabels.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`
         : `membros-${formatDateForFilename()}.pdf`;
-      
+
       link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success('PDF exportado com sucesso!');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro ao exportar PDF';
@@ -217,42 +186,29 @@ export function MemberModalWithSelect({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-
-      <div
-        className="relative bg-white rounded-t-xl sm:rounded-lg shadow-xl w-full max-h-[90dvh] h-[90dvh] sm:h-[90vh] flex flex-col mx-0 sm:mx-auto max-w-6xl"
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={title}
+        size="2xl"
+        scrollBody={false}
+        panelClassName="h-[90dvh] sm:h-[90vh] sm:max-h-[90vh]"
+        leading={
+          <div className="p-2 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">{icon}</div>
+        }
+        headerActions={
+          <button
+            type="button"
+            onClick={() => setShowExportModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md text-sm font-medium touch-manipulation transition-colors bg-primary text-white hover:bg-primary/90"
+          >
+            <Download size={14} />
+            Exportar
+          </button>
+        }
       >
-        <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100 flex-shrink-0">{icon}</div>
-            <h2 className="text-base sm:text-xl font-semibold text-gray-900 truncate">{title}</h2>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => setShowExportModal(true)}
-              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md text-sm font-medium touch-manipulation transition-colors bg-primary text-white hover:bg-primary/90"
-            >
-              <Download size={14} />
-              Exportar
-            </button>
-            <button
-              onClick={onClose}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 hover:bg-gray-100 rounded-lg touch-manipulation transition-colors"
-              aria-label="Fechar"
-            >
-              <X size={20} className="text-gray-500" />
-            </button>
-          </div>
-        </div>
-
         <div className="p-4 sm:p-6 border-b border-gray-200 bg-gray-50 flex-shrink-0 max-h-[45%] overflow-y-auto overscroll-contain">
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -281,7 +237,7 @@ export function MemberModalWithSelect({
                     showCount={true}
                     searchable={true}
                   />
-                )
+                ),
               )}
             </div>
 
@@ -349,7 +305,7 @@ export function MemberModalWithSelect({
                           const searchFilters = filters.filter((f) => f.useSearch);
                           const hasOnlySearch = searchFilters.length === filters.length;
                           const searchHasValue = searchFilters.some(
-                            (f) => selectedValues[f.key] && selectedValues[f.key].trim() !== ''
+                            (f) => selectedValues[f.key] && selectedValues[f.key].trim() !== '',
                           );
 
                           if (hasOnlySearch && !searchHasValue) {
@@ -369,7 +325,7 @@ export function MemberModalWithSelect({
                 <div className="mt-4 pt-4 border-t border-gray-200 flex-shrink-0">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-xs sm:text-sm text-gray-600">
-                      Mostrando {((currentPage - 1) * itemsPerPage) + 1} a{' '}
+                      Mostrando {(currentPage - 1) * itemsPerPage + 1} a{' '}
                       {Math.min(currentPage * itemsPerPage, pagination.total)} de {pagination.total}{' '}
                       membro(s)
                     </div>
@@ -404,14 +360,13 @@ export function MemberModalWithSelect({
             </div>
           )}
         </div>
-      </div>
+      </Modal>
 
-      {/* Modal de Exportação */}
       <ExportMembersModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         onExport={handleExport}
       />
-    </div>
+    </>
   );
 }
