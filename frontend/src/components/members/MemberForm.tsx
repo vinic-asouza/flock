@@ -78,6 +78,10 @@ interface MemberFormProps {
   isLoading?: boolean;
   mode: 'create' | 'edit';
   error?: string | null;
+  /** Id do <form> para submit externo via botão no footer do Modal. */
+  formId?: string;
+  /** Quando false, omite Cancelar/Salvar (use no footer do Modal). Default true. */
+  showActions?: boolean;
 }
 
 
@@ -166,7 +170,17 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
   );
 }
 
-export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoading = false, mode, error }: MemberFormProps) {
+export function MemberForm({
+  member,
+  onSubmit,
+  onCancel,
+  onDirtyChange,
+  isLoading = false,
+  mode,
+  error,
+  formId,
+  showActions = true,
+}: MemberFormProps) {
   const { congregations, loading: filtersLoading, error: filtersError, reload: reloadFilters } = useFiltersData();
   const { states, cities, loadingCities, fetchCities } = useIbgeData();
   const { professions, loading: professionsLoading } = useProfessions();
@@ -657,7 +671,12 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)}
+      className="space-y-6 p-4 sm:p-6"
+    >
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">
@@ -1248,13 +1267,14 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
         </div>
       )}
 
-      {/* Botões */}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-primary/10">
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
-        <Button type="submit" isLoading={isLoading} className="min-h-11 w-full sm:w-auto">
-          {mode === 'create' ? 'Criar Membro' : 'Salvar Alterações'}
-        </Button>
-      </div>
+      {showActions && (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-primary/10">
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
+          <Button type="submit" isLoading={isLoading} className="min-h-11 w-full sm:w-auto">
+            {mode === 'create' ? 'Criar Membro' : 'Salvar Alterações'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

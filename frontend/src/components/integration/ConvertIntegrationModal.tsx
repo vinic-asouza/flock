@@ -1,10 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from '@/components/members/MemberForm';
 import apiService, { formatApiError } from '@/services/api';
 import { IntegrationMember } from '@/types';
+
+const FORM_ID = 'convert-integration-member-form';
 
 interface ConvertIntegrationModalProps {
   isOpen: boolean;
@@ -143,6 +146,27 @@ export function ConvertIntegrationModal({
       size="xl"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Criar Membro
+          </Button>
+        </div>
+      }
     >
       <div className="flex flex-col min-h-0">
         {integrationMember && (
@@ -153,17 +177,17 @@ export function ConvertIntegrationModal({
           </div>
         )}
 
-        <div className="flex-1 min-h-0 p-4 sm:p-6">
-          <MemberForm
-            key={integrationMember?.id || 'new'}
-            mode="create"
-            member={initialMemberData}
-            onSubmit={handleSubmit}
-            onCancel={handleClose}
-            isLoading={isLoading}
-            error={error}
-          />
-        </div>
+        <MemberForm
+          key={integrationMember?.id || 'new'}
+          formId={FORM_ID}
+          showActions={false}
+          mode="create"
+          member={initialMemberData}
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+          isLoading={isLoading}
+          error={error}
+        />
       </div>
     </Modal>
   );

@@ -5,6 +5,10 @@ import { Transition, TransitionChild } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 
+/** Classes padrão da área de ações do footer do Modal (padding + stack mobile). */
+export const MODAL_FOOTER_CLASS =
+  'flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6';
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -15,6 +19,10 @@ interface ModalProps {
   /** Ações no header antes do botão fechar (ex.: Exportar). */
   headerActions?: React.ReactNode;
   children: React.ReactNode;
+  /**
+   * Slot fixo abaixo do body (não rola). Use para Cancelar/Confirmar —
+   * não coloque barra de ações dentro de `children`.
+   */
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
   showCloseButton?: boolean;

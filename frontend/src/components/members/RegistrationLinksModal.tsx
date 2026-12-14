@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+
+const LINK_FORM_ID = 'registration-link-form';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
@@ -277,6 +279,33 @@ export function RegistrationLinksModal({
       size="xl"
       closeOnOverlayClick={!isSubmitting}
       closeOnEscape={!isSubmitting}
+      footer={
+        showCreateForm ? (
+          <div className={MODAL_FOOTER_CLASS}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setShowCreateForm(false);
+                setEditingLink(null);
+                resetForm();
+              }}
+              disabled={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={LINK_FORM_ID}
+              isLoading={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {editingLink ? 'Salvar Alterações' : 'Criar Link'}
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
       <div className="flex flex-col min-h-0 p-4 sm:p-6">
         {error && (
@@ -461,7 +490,7 @@ export function RegistrationLinksModal({
             )}
           </>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form id={LINK_FORM_ID} onSubmit={handleSubmit} className="space-y-6">
             <h3 className="text-lg font-medium text-foreground">
               {editingLink ? 'Editar Link' : 'Criar Novo Link'}
             </h3>
@@ -511,24 +540,6 @@ export function RegistrationLinksModal({
                 rows={3}
               />
             </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setShowCreateForm(false);
-                  setEditingLink(null);
-                  resetForm();
-                }}
-                disabled={isSubmitting}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" isLoading={isSubmitting}>
-                {editingLink ? 'Salvar Alterações' : 'Criar Link'}
-              </Button>
-            </div>
           </form>
         )}
       </div>
@@ -541,48 +552,47 @@ export function RegistrationLinksModal({
         size="sm"
         closeOnOverlayClick={!isDeleting}
         closeOnEscape={!isDeleting}
-      >
-        <div className="flex flex-col">
-          <div className="p-6">
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
-                <p className="text-sm font-medium text-red-600">{error}</p>
-              </div>
-            )}
-
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
-              </div>
-              
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                Excluir Link Permanentemente
-              </h3>
-              
-              <p className="text-sm text-muted mb-6">
-                Tem certeza que deseja excluir permanentemente este link? 
-                Esta ação não pode ser desfeita.
-              </p>
-            </div>
+        footer={
+          <div className={MODAL_FOOTER_CLASS}>
+            <Button
+              variant="secondary"
+              onClick={handleDeleteCancel}
+              disabled={isDeleting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleDeleteConfirm}
+              isLoading={isDeleting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Excluir
+            </Button>
           </div>
-
-          <div className="flex-shrink-0 border-t border-primary/10 bg-canvas p-6">
-            <div className="flex justify-end space-x-3">
-              <Button
-                variant="secondary"
-                onClick={handleDeleteCancel}
-                disabled={isDeleting}
-              >
-                Cancelar
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleDeleteConfirm}
-                isLoading={isDeleting}
-              >
-                Excluir
-              </Button>
+        }
+      >
+        <div className="p-6">
+          {error && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
+              <p className="text-sm font-medium text-red-600">{error}</p>
             </div>
+          )}
+
+          <div className="text-center">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+              <AlertTriangle className="h-6 w-6 text-red-600" />
+            </div>
+            
+            <h3 className="text-lg font-medium text-foreground mb-2">
+              Excluir Link Permanentemente
+            </h3>
+            
+            <p className="text-sm text-muted mb-6">
+              Tem certeza que deseja excluir permanentemente este link? 
+              Esta ação não pode ser desfeita.
+            </p>
           </div>
         </div>
       </Modal>
