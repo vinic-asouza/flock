@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { FileText, LinkIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { IntegrationList } from '@/components/integration/IntegrationList';
 import { CreateIntegrationModal } from '@/components/integration/CreateIntegrationModal';
 import { EditIntegrationModal } from '@/components/integration/EditIntegrationModal';
@@ -41,7 +41,7 @@ const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igre
 function IntegrationPageContent() {
   const { canEdit, currentRole } = useAuth();
   const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
-  const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const {
     loading,
     loadIntegrationMembers,
@@ -336,7 +336,7 @@ function IntegrationPageContent() {
           setHardDeleteModalOpen(true);
         }}
         onView={(member) => {
-          router.push(`/integration/${member.id}`);
+          navigate(`/integration/${member.id}`);
         }}
         onPageChange={handlePageChange}
         onExport={() => setExportModalOpen(true)}

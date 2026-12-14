@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ChurchSelectionGate } from '@/components/auth/ChurchSelectionGate';
 import { SessionInitError } from '@/components/auth/SessionInitError';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { NavigationFeedbackProvider } from '@/context/NavigationFeedbackContext';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -59,7 +60,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
           <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
             <div className="min-h-full flex flex-col">
               <AppAlertStrip />
-              <div className="flex-1 p-4 sm:p-6 md:p-10">{children}</div>
+              <div className="flex-1 p-4 sm:p-6 md:p-10">
+                <NavigationFeedbackProvider>{children}</NavigationFeedbackProvider>
+              </div>
               <Footer />
             </div>
           </main>

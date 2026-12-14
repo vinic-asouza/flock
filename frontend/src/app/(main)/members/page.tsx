@@ -30,6 +30,7 @@ import { Plus, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 import { RegistrationLinksModal } from '@/components/members/RegistrationLinksModal';
 import { MembersProvider, useMembers } from '@/context/MembersContext';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { useViewMode } from '@/hooks/useViewMode';
 import { apiService } from '@/services/api';
 import { Member } from '@/types';
@@ -108,6 +109,7 @@ function buildMembersListQueryString(
 
 function MembersPageContent() {
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   // const [total, setTotal] = useState<number | null>(null);
   const [filters, setFilters] = useState<MemberFilters>(initialFilters);
@@ -320,8 +322,8 @@ function MembersPageContent() {
         sessionStorage.removeItem(MEMBERS_LIST_QS_KEY);
       }
     }
-    router.push(`/members/${id}`);
-  }, [router, currentPage]);
+    navigate(`/members/${id}`);
+  }, [navigate, currentPage]);
 
   const handleListPageChange = useCallback(
     (newPage: number) => {

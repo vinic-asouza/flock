@@ -2,7 +2,7 @@
 type: padroes
 titulo: Padrões de Loading (UI)
 ultima_atualizacao: 2026-12-14
-versao: "1.0"
+versao: "1.1"
 tags: [padrões, frontend, ui, loading, skeleton]
 ---
 
@@ -34,10 +34,18 @@ tags: [padrões, frontend, ui, loading, skeleton]
 | Situação | Padrão |
 | --- | --- |
 | Shell / sessão / gate (`isLoading`) | `PageLoadingState` `fullScreen` (nunca `null`) |
+| Clique em card → detalhe (qualquer módulo) | `useNavigationFeedback().navigate(href)` — feedback imediato na área de conteúdo |
 | Primeiro load de lista com chrome conhecido | Skeleton de domínio ou `ListPageSkeleton` |
 | Refetch de lista / detalhe / Suspense de detalhe | `PageLoadingState` `section` |
 | Ação em botão | `Button isLoading` → `Spinner sm` |
 | Charts / widgets de relatório | Pulse interno OK; bootstrap da página = `ReportsSkeleton` |
+
+## LOAD-007: Navegação a partir de cards
+
+- **Nível:** 🔴
+- ✅ `navigate()` de `@/context/NavigationFeedbackContext` (provider no layout `(main)`)
+- ❌ `router.push` / `<Link>` sem feedback ao abrir detalhe a partir de card
+- O provider troca o conteúdo da main por `PageLoadingState` no clique; limpa ao mudar a rota.
 
 ## LOAD-004: Copy
 

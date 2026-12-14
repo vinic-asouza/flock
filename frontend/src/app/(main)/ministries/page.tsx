@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { GroupForm } from '@/components/groups/GroupForm';
 import { GroupList } from '@/components/groups/GroupList';
 import { GroupFiltersBar } from '@/components/groups/GroupFiltersBar';
@@ -78,6 +79,7 @@ function buildMinistriesListQueryString(
 function MinistriesPageContent() {
   const { canEdit } = useAuth();
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   const searchParamsRef = useRef(searchParams);
   searchParamsRef.current = searchParams;
@@ -242,8 +244,8 @@ function MinistriesPageContent() {
     } catch {
       // ignore
     }
-    router.push(`/ministries/${id}`);
-  }, [filters, sorting, router]);
+    navigate(`/ministries/${id}`);
+  }, [filters, sorting, navigate]);
 
   const handleEditGroupOpen = useCallback((id: string) => {
     const group = groups.find((item) => item.id === id) ?? null;

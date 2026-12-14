@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
@@ -11,6 +9,7 @@ import {
   STACKED_LIST_POSITION_CLASSES,
   type StackedListPosition,
 } from '@/lib/stackedListPosition';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 
 interface MemberCardCompactProps {
   href?: string;
@@ -44,7 +43,7 @@ export function MemberCardCompact({
   listPosition = 'single',
   showCongregation = true,
 }: MemberCardCompactProps) {
-  const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const idade = member.birth ? calculateAge(member.birth) : null;
   const nameClassName = 'font-medium text-foreground text-sm truncate max-w-xs uppercase';
   const isClickable = Boolean(href);
@@ -54,7 +53,7 @@ export function MemberCardCompact({
   };
 
   const openDetail = () => {
-    if (href) router.push(href);
+    if (href) navigate(href);
   };
 
   return (
@@ -79,20 +78,9 @@ export function MemberCardCompact({
       {leading}
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          {href ? (
-            <Link
-              href={href}
-              onClick={stopCardNavigation}
-              className={`${nameClassName} hover:text-primary hover:underline`}
-              title={member.name}
-            >
-              {formatMemberName(member.name)}
-            </Link>
-          ) : (
-            <span className={nameClassName} title={member.name}>
-              {formatMemberName(member.name)}
-            </span>
-          )}
+          <span className={nameClassName} title={member.name}>
+            {formatMemberName(member.name)}
+          </span>
           {showCongregation ? (
             <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700">
               {getCongregationDisplayName(member.congregation) || '—'}

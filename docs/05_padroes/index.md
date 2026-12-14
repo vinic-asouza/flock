@@ -18,6 +18,6 @@ Arquitetura descritiva: [[03_arquitetura/visao-geral]].
 | [[05_padroes/padroes-de-banco-de-dados]] | Schema, migrations Supabase, índices, acesso | DB-001…038 |
 | [[05_padroes/padroes-de-testes]] | Estratégia Jest (adoção), anti-patterns | TEST-001…022 |
 | [[05_padroes/padroes-de-git]] | Branches, Conventional Commits, PRs | GIT-001…025 |
-| [[05_padroes/padroes-de-loading-ui]] | Spinner, skeleton, PageLoadingState (frontend) | LOAD-001…006 |
+| [[05_padroes/padroes-de-loading-ui]] | Spinner, skeleton, PageLoadingState (frontend) | LOAD-001…007 |
 
 > Path da KB: `docs/05_padroes/`. Workflow: [[00_meta/linear-cursor-workflow]].

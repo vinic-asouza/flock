@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { CongregationList } from '@/components/congregations/CongregationList';
 import { CreateCongregationModal } from '@/components/congregations/CreateCongregationModal';
 import { EditCongregationModal } from '@/components/congregations/EditCongregationModal';
@@ -25,6 +26,7 @@ const CREATE_DISABLED_TOOLTIP =
 function CongregationsPageContent() {
   const { canEdit, canCreateCongregations } = useAuth();
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
@@ -73,7 +75,7 @@ function CongregationsPageContent() {
         sessionStorage.removeItem('flock_congregation_search');
       }
     }
-    router.push(`/congregations/${id}`);
+    navigate(`/congregations/${id}`);
   };
 
   const handleCreateSuccess = () => {
