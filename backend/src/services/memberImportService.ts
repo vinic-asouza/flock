@@ -5,6 +5,7 @@ import {
   normalizeRow,
   normalizeDate,
   collectInvalidChildBirthDates,
+  listSkippedImportHeaders,
   CSVRow,
 } from '../utils/csvParser';
 import { validateMember } from '../validators/memberValidator';
@@ -77,6 +78,8 @@ export interface ValidationResult {
     messages: string[];
   }>;
   preview: Partial<Member>[];
+  /** Colunas do CSV ignoradas (ex.: Idade, Status, Congregação) — aviso, não erro */
+  ignoredColumns?: string[];
 }
 
 export interface ImportResult {
@@ -216,9 +219,12 @@ export async function validateCSV(
           }]
         }],
         warnings: [],
-        preview: []
+        preview: [],
+        ignoredColumns: [],
       };
     }
+
+    const ignoredColumns = listSkippedImportHeaders(Object.keys(csvRows[0]));
     
     // Mapeia colunas
     const mappedRows = mapColumns(csvRows);
@@ -274,6 +280,7 @@ export async function validateCSV(
       errors,
       warnings,
       preview: validRows,
+      ignoredColumns,
     };
     
   } catch (error) {
@@ -294,7 +301,8 @@ export async function validateCSV(
         }]
       }],
       warnings: [],
-      preview: []
+      preview: [],
+      ignoredColumns: [],
     };
   }
 }

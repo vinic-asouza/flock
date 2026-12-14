@@ -90,13 +90,13 @@ export const membrosGuides: TutorialGuide[] = [
     tags: ['importar', 'csv', 'membro'],
     steps: [
       'Clique no botão de importar (ícone de upload).',
-      'No modal, selecione a Congregação * (obrigatório).',
-      'Selecione um arquivo .csv (máx. 10 MB).',
+      'No modal, selecione a Congregação * (obrigatório). Se você só acessa uma, ela já vem fixa.',
+      'Selecione um arquivo .csv daquela congregação (máx. 10 MB) — um arquivo por congregação.',
       'Clique em Validar Arquivo.',
-      'Revise o resultado (preview/erros) e, se houver linhas válidas, conclua a importação.',
+      'Revise o resultado (preview/erros/avisos de colunas ignoradas) e, se houver linhas válidas, conclua a importação.',
     ],
     details: [
-      'Use o modelo de colunas esperado pelo sistema. Importação respeita limite do plano.',
+      'Use o modelo CSV do sistema. A congregação não vem do arquivo: prepare um CSV por congregação. Colunas Idade/Status/Congregação de export antigo são ignoradas com aviso. Importação respeita o limite do plano.',
     ],
     related: ['membros-cadastrar', 'membros-exportar'],
   },

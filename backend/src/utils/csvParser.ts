@@ -250,6 +250,21 @@ export function isImportSkippedHeader(header: string): boolean {
   return IMPORT_SKIP_HEADERS.has(raw) || IMPORT_SKIP_HEADERS.has(stripped);
 }
 
+/** Cabeçalhos presentes no CSV que são ignorados no import (aviso ao usuário). */
+export function listSkippedImportHeaders(headers: string[]): string[] {
+  const seen = new Set<string>();
+  const skipped: string[] = [];
+  for (const header of headers) {
+    const trimmed = header.trim();
+    if (!trimmed || !isImportSkippedHeader(trimmed)) continue;
+    const key = normalizeHeaderKey(trimmed);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    skipped.push(trimmed);
+  }
+  return skipped;
+}
+
 /**
  * Detecta o encoding do arquivo (UTF-8 ou ISO-8859-1)
  */

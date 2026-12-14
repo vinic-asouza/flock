@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { Loader, RefreshCw } from 'lucide-react';
 import {
   MEMBER_SITUATIONS,
@@ -86,21 +87,16 @@ export function ConfirmSituationChangeModal({
             </p>
           </div>
 
-          <label className="block text-sm font-medium text-brand-700">
-            Nova situação
-            <select
-              className="mt-1 h-11 w-full rounded-lg border border-primary/10 bg-white px-3 text-sm text-foreground"
-              value={nextSituation}
-              onChange={(e) => setNextSituation(e.target.value as MemberSituation)}
-              disabled={busy}
-            >
-              {MEMBER_SITUATIONS.map((value) => (
-                <option key={value} value={value}>
-                  {MEMBER_SITUATION_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Nova situação"
+            value={nextSituation}
+            onChange={(value) => setNextSituation(value as MemberSituation)}
+            disabled={busy}
+            options={MEMBER_SITUATIONS.map((value) => ({
+              value,
+              label: MEMBER_SITUATION_LABELS[value],
+            }))}
+          />
 
           {leavingActive && (
             <p className="text-sm text-orange-700 bg-orange-50 rounded-lg px-3 py-2">

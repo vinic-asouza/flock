@@ -8,6 +8,7 @@ import {
   CsvDelimiterAmbiguousError,
   detectDelimiter,
   isImportSkippedHeader,
+  listSkippedImportHeaders,
   mapColumns,
   normalizeDate,
   parseCSV,
@@ -59,6 +60,15 @@ describe('csvParser mapColumns', () => {
     expect(mapped.age).toBeUndefined();
     expect(mapped.active).toBeUndefined();
     expect(mapped.congregation).toBeUndefined();
+  });
+
+  it('should list skipped import headers for user warnings', () => {
+    expect(listSkippedImportHeaders(['Nome', 'Idade', 'Congregação', 'Status', 'Email'])).toEqual([
+      'Idade',
+      'Congregação',
+      'Status',
+    ]);
+    expect(listSkippedImportHeaders(['Nome', 'Email'])).toEqual([]);
   });
 
   it('should still accept legacy nationality, document and baptism columns', () => {

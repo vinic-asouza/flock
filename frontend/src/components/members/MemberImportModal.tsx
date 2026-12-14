@@ -160,6 +160,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
               </h3>
               <p className="text-sm text-muted mb-4">
                 Faça upload de um arquivo CSV com os dados dos membros que deseja importar.
+                Use <strong>um CSV por congregação</strong> — a congregação não vem do arquivo;
+                todas as linhas entram na congregação selecionada abaixo.
               </p>
             </div>
 
@@ -195,7 +197,8 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                       <li className="break-words">Colunas opcionais novas: <strong>Natural de</strong>, <strong>Data do Casamento</strong>, <strong>Número</strong> (do endereço), <strong>Cônjuge é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">não</code>), <strong>Pai é membro</strong> e <strong>Mãe é membro</strong> (<code className="bg-accent-100 px-1 rounded text-xs break-all">sim</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">nao</code>/<code className="bg-accent-100 px-1 rounded text-xs break-all">falecido</code>)</li>
                       <li className="break-words">Para <strong>Filhos</strong>, use o formato: <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|dd/mm/aaaa|Sim</code> ou <code className="bg-accent-100 px-1 rounded text-xs break-all">Nome|dd/mm/aaaa|Não</code> (o último valor indica se reside com você). Para múltiplos filhos, separe por ponto e vírgula: <code className="bg-accent-100 px-1 rounded text-xs break-all">Filho1|01/01/2010|Sim;Filho2|15/03/2012|Não</code></li>
                       <li className="break-words">Datas no formato brasileiro <strong>D/M/AAAA</strong> ou <strong>DD/MM/AAAA</strong> (ex.: <code className="bg-accent-100 px-1 rounded text-xs">5/3/1990</code> ou <code className="bg-accent-100 px-1 rounded text-xs">05/03/1990</code>). Datas impossíveis são rejeitadas.</li>
-                      <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro. Idade não faz mais parte do CSV; Status e Congregação de export antigo são ignorados (a congregação é a selecionada acima).</li>
+                      <li>Nacionalidade (legado), CPF/Documento (legado) e Data de Batismo são opcionais e só para migração de sistemas antigos — não fazem mais parte do formulário de cadastro.</li>
+                      <li>Prepare <strong>um arquivo por congregação</strong>. Colunas Idade, Status e Congregação de export antigo são ignoradas (com aviso na validação); a congregação usada é a selecionada neste modal.</li>
                       <li>Salve/exporte como CSV (valores separados por vírgula) e faça upload neste modal</li>
                     </ol>
                     <div className="mt-3 p-3 bg-accent-100 rounded-lg">
@@ -216,8 +219,12 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                 value={selectedCongregationId}
                 onChange={setSelectedCongregationId}
                 placeholder={loadingCongregations ? 'Carregando...' : 'Selecione uma congregação'}
-                disabled={loadingCongregations}
-                helperText="Todos os membros importados serão associados a esta congregação"
+                disabled={loadingCongregations || congregations.length === 1}
+                helperText={
+                  congregations.length === 1
+                    ? 'Congregação definida pelo seu acesso — todas as linhas entram nela'
+                    : 'Todos os membros deste arquivo serão associados a esta congregação (um CSV por congregação)'
+                }
               />
             </div>
 
@@ -343,6 +350,22 @@ export function MemberImportModal({ isOpen, onClose, onSuccess }: MemberImportMo
                         typeof validationResult.limit === 'number' && (
                           <> ({validationResult.currentCount}/{validationResult.limit})</>
                         )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {validationResult?.ignoredColumns && validationResult.ignoredColumns.length > 0 && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="text-amber-700 flex-shrink-0 mt-0.5" size={20} />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-amber-900">Colunas ignoradas</p>
+                    <p className="text-sm text-amber-800 mt-1">
+                      O arquivo contém colunas que não entram no cadastro:{' '}
+                      <strong>{validationResult.ignoredColumns.join(', ')}</strong>.
+                      Elas foram ignoradas; a congregação usada é a selecionada no passo anterior.
                     </p>
                   </div>
                 </div>
