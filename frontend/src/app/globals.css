@@ -13,7 +13,7 @@
 
 :root {
   --motion-fast: 200ms;
-  --motion-panel: 420ms;
+  --motion-panel: 1000ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

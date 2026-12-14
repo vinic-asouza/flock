@@ -13,7 +13,8 @@ interface LineChartProps {
 
 export function LineChart({ data, height = 300 }: LineChartProps) {
   const reduced = usePrefersReducedMotion();
-  const { ref: inViewRef, inView } = useInView();
+  const { ref: inViewRef, inView } = useInView({ once: true });
+  const playedRef = useRef(false);
   const [hoveredPoint, setHoveredPoint] = useState<{ index: number; x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState(640);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -43,12 +44,13 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
-  // pathLength=1 keeps dash units stable across container width changes
+  // pathLength=1 keeps dash units stable; play once per page load when in view
   useEffect(() => {
     const path = pathRef.current;
     const area = areaRef.current;
     if (!path) return;
-    if (reduced) {
+
+    const showFinal = () => {
       path.style.strokeDasharray = '';
       path.style.strokeDashoffset = '';
       path.style.transition = '';
@@ -56,9 +58,18 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
         area.style.opacity = '1';
         area.style.transition = '';
       }
+    };
+
+    if (reduced) {
+      playedRef.current = true;
+      showFinal();
       return;
     }
-    if (!inView) {
+    if (playedRef.current) {
+      showFinal();
+      return;
+    }
+    if (!inView || !dataKey) {
       path.style.transition = 'none';
       path.style.strokeDasharray = '1';
       path.style.strokeDashoffset = '1';
@@ -69,6 +80,7 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
       return;
     }
 
+    playedRef.current = true;
     path.style.transition = 'none';
     path.style.strokeDasharray = '1';
     path.style.strokeDashoffset = '1';

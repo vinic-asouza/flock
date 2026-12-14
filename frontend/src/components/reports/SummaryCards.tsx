@@ -6,7 +6,7 @@ import { useCountUp } from '@/hooks/useCountUp';
 import { useInView } from '@/hooks/useInView';
 
 function MetricValue({ value, enabled }: { value: number; enabled: boolean }) {
-  const n = useCountUp(value, { durationMs: 420, enabled });
+  const n = useCountUp(value, { enabled });
   return <span>{n.toLocaleString('pt-BR')}</span>;
 }
 
@@ -25,7 +25,7 @@ export function SummaryCards({
   integrationUnavailable = false,
   integrationErrorMessage,
 }: SummaryCardsProps) {
-  const { ref: inViewRef, inView } = useInView();
+  const { ref: inViewRef, inView } = useInView({ once: true });
   const currentYear = new Date().getFullYear();
 
   const cards = [

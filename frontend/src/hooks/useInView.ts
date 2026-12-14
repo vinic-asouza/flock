@@ -8,11 +8,15 @@ export type UseInViewOptions = {
   /** CSS margin around root. Default bottom inset so play starts slightly before full reveal. */
   rootMargin?: string;
   root?: Element | Document | null;
+  /**
+   * When true, latch `inView` on first intersection and disconnect the observer.
+   * Panel motion uses this so effects run once per page load.
+   */
+  once?: boolean;
 };
 
 /**
  * Observe when an element intersects the viewport.
- * Used by panel motion: play on enter + when data changes while visible.
  */
 export function useInView(options?: UseInViewOptions): {
   ref: RefCallback<Element>;
@@ -21,6 +25,7 @@ export function useInView(options?: UseInViewOptions): {
   const threshold = options?.threshold ?? 0.25;
   const rootMargin = options?.rootMargin ?? '0px 0px -8% 0px';
   const root = options?.root ?? null;
+  const once = options?.once ?? false;
   const [node, setNode] = useState<Element | null>(null);
   const [inView, setInView] = useState(false);
 
@@ -30,7 +35,7 @@ export function useInView(options?: UseInViewOptions): {
 
   useEffect(() => {
     if (!node) {
-      setInView(false);
+      if (!once) setInView(false);
       return;
     }
     if (typeof IntersectionObserver === 'undefined') {
@@ -40,13 +45,18 @@ export function useInView(options?: UseInViewOptions): {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setInView(Boolean(entry?.isIntersecting));
+        if (!entry?.isIntersecting) {
+          if (!once) setInView(false);
+          return;
+        }
+        setInView(true);
+        if (once) observer.disconnect();
       },
       { threshold, rootMargin, root },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [node, threshold, rootMargin, root]);
+  }, [node, threshold, rootMargin, root, once]);
 
   return { ref, inView };
 }

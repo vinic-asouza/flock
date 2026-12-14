@@ -18,7 +18,7 @@ Após a padronização de loadings (DEV-274), o produto ainda abre superfícies 
 | --- | --- |
 | Entrega | Mesmo PR / mesma Issue DEV-274 |
 | Tom | **Misto** — sutil no app; mais presente no painel |
-| Replay no painel | **Viewport + dados** — anima ao entrar na tela e quando o dataset muda |
+| Replay no painel | **Uma vez por carga** — ao entrar no viewport; sem replay em filtro/scroll |
 | Stack | **C** — Headless UI `Transition` + CSS/hooks; sem Framer Motion |
 
 ## Objetivos

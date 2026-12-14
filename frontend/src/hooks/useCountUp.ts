@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { MOTION_PANEL_MS } from '@/lib/motion';
 import { easeOutCubic } from './easeOutCubic';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
@@ -8,20 +9,31 @@ export function useCountUp(
   target: number,
   options?: { durationMs?: number; enabled?: boolean },
 ): number {
-  const durationMs = options?.durationMs ?? 420;
+  const durationMs = options?.durationMs ?? MOTION_PANEL_MS;
   const enabled = options?.enabled ?? true;
   const reduced = usePrefersReducedMotion();
   const [display, setDisplay] = useState(0);
+  const playedRef = useRef(false);
 
   useEffect(() => {
     if (!enabled) {
-      setDisplay(0);
+      if (!playedRef.current) setDisplay(0);
       return;
     }
-    if (reduced || durationMs <= 0) {
+
+    // After first play on this page load: snap to new targets (no replay).
+    if (playedRef.current) {
       setDisplay(target);
       return;
     }
+
+    if (reduced || durationMs <= 0) {
+      playedRef.current = true;
+      setDisplay(target);
+      return;
+    }
+
+    playedRef.current = true;
     let raf = 0;
     const start = performance.now();
     const from = 0;

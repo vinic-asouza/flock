@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { easeOutCubic } from '@/hooks/easeOutCubic';
 import { useInView } from '@/hooks/useInView';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { MOTION_PANEL_MS } from '@/lib/motion';
 import { PieChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
 import { formatPercentPtBr } from '@/utils';
@@ -17,24 +18,30 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
   const reduced = usePrefersReducedMotion();
-  const { ref: inViewRef, inView } = useInView();
+  const { ref: inViewRef, inView } = useInView({ once: true });
+  const playedRef = useRef(false);
   const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
 
   useEffect(() => {
     if (reduced) {
+      playedRef.current = true;
       setProgress(1);
       return;
     }
-    if (!inView) {
+    if (playedRef.current) {
+      setProgress(1);
+      return;
+    }
+    if (!inView || !dataKey) {
       setProgress(0);
       return;
     }
+    playedRef.current = true;
     setProgress(0);
     let raf = 0;
     const start = performance.now();
-    const duration = 420;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.min(1, (now - start) / MOTION_PANEL_MS);
       setProgress(easeOutCubic(t));
       if (t < 1) raf = requestAnimationFrame(tick);
     };
