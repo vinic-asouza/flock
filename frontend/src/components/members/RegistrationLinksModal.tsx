@@ -5,8 +5,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
 import { 
-  Loader, 
   Plus, 
   Copy, 
   Trash2, 
@@ -40,13 +40,36 @@ interface RegistrationLink {
   is_limit_reached: boolean;
 }
 
+export type RegistrationLinksInitialData = {
+  links: RegistrationLink[];
+  congregations: Congregation[];
+};
+
+export async function prefetchRegistrationLinksData(): Promise<RegistrationLinksInitialData> {
+  const [linksRes, congregations] = await Promise.all([
+    apiService.listRegistrationLinks(),
+    apiService.listCongregations(),
+  ]);
+  return {
+    links: linksRes.data || [],
+    congregations: congregations || [],
+  };
+}
+
 interface RegistrationLinksModalProps {
   isOpen: boolean;
   onClose: () => void;
   canEdit?: boolean;
+  /** Prefetched by trigger (LOAD-008). */
+  initialData?: RegistrationLinksInitialData | null;
 }
 
-export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: RegistrationLinksModalProps) {
+export function RegistrationLinksModal({
+  isOpen,
+  onClose,
+  canEdit = true,
+  initialData = null,
+}: RegistrationLinksModalProps) {
   const readOnly = canEdit === false;
   const [links, setLinks] = useState<RegistrationLink[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,11 +91,19 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      loadLinks();
-      loadCongregations();
+    if (!isOpen) return;
+    if (initialData) {
+      setLinks(initialData.links);
+      setCongregations(initialData.congregations);
+      setLoading(false);
+      setLoadingCongregations(false);
+      setError(null);
+      return;
     }
-  }, [isOpen]);
+    loadLinks();
+    loadCongregations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData]);
 
   useEffect(() => {
     if (showCreateForm && !editingLink && !defaultCongregationId && congregations.length > 0) {
@@ -272,7 +303,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
 
             {loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader className="animate-spin text-primary" size={32} />
+                <Spinner size="lg" />
               </div>
             ) : links.length === 0 ? (
               <div className="text-center py-12">

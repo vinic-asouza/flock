@@ -1,60 +1,56 @@
 'use client';
 
+import { Skeleton } from '@/components/ui/Skeleton';
+
 export function ReportsSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Toolbar skeleton */}
+    <div className="space-y-6" role="status" aria-busy="true" aria-label="Carregando…">
       <div className="bg-white rounded-lg border border-primary/10 px-4 sm:px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
-            <div className="h-11 bg-gray-200 rounded-md w-28 animate-pulse" />
-            <div className="h-11 bg-gray-200 rounded-md w-32 animate-pulse" />
+            <Skeleton className="h-11 w-28 rounded-md" />
+            <Skeleton className="h-11 w-32 rounded-md" />
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <div className="h-11 bg-gray-200 rounded-md flex-1 sm:w-24 animate-pulse" />
-            <div className="h-11 bg-gray-200 rounded-md flex-1 sm:w-28 animate-pulse" />
+            <Skeleton className="h-11 flex-1 sm:w-24 rounded-md" />
+            <Skeleton className="h-11 flex-1 sm:w-28 rounded-md" />
           </div>
         </div>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         {Array.from({ length: 5 }).map((_, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl border border-primary/10 p-4 animate-pulse"
+            className="bg-white rounded-xl border border-primary/10 p-4 space-y-3"
           >
-            <div className="space-y-3">
-              <div className="h-8 w-8 bg-gray-200 rounded-lg" />
-              <div className="h-4 bg-gray-200 rounded w-24" />
-              <div className="h-7 bg-gray-200 rounded w-16" />
-            </div>
+            <Skeleton className="h-8 w-8 rounded-lg" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-7 w-16" />
           </div>
         ))}
       </div>
 
-      {/* Timeline / charts */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {Array.from({ length: 2 }).map((_, index) => (
           <div
             key={index}
-            className="bg-white rounded-lg border border-primary/10 p-4 animate-pulse"
+            className="bg-white rounded-lg border border-primary/10 p-4"
           >
-            <div className="h-4 bg-gray-200 rounded w-40 mb-4" />
-            <div className="h-48 bg-gray-200 rounded" />
+            <Skeleton className="h-4 w-40 mb-4" />
+            <Skeleton className="h-48 w-full" />
           </div>
         ))}
       </div>
 
-      {/* Demographics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="bg-white rounded-lg border border-gray-200 p-4 animate-pulse"
+            className="bg-white rounded-lg border border-gray-200 p-4"
           >
-            <div className="h-4 bg-gray-200 rounded w-32 mb-4" />
-            <div className="h-48 bg-gray-200 rounded" />
+            <Skeleton className="h-4 w-32 mb-4" />
+            <Skeleton className="h-48 w-full" />
           </div>
         ))}
       </div>

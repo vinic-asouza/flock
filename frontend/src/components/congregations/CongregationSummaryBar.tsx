@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { Congregation } from '@/types/congregation';
-import { Download, Loader2, RefreshCcw } from 'lucide-react';
+import { Download, RefreshCcw } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface CongregationSummaryBarProps {
   congregations: Congregation[];
@@ -62,7 +63,7 @@ export function CongregationSummaryBar({
             className="inline-flex min-h-11 items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
           >
             {exporting ? (
-              <Loader2 size={12} className="animate-spin shrink-0" />
+              <Spinner size={12} className="shrink-0" />
             ) : (
               <Download size={12} className="shrink-0" />
             )}

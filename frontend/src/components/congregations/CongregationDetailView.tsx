@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
   MapPin,
   Phone,
   Search,
@@ -18,6 +17,7 @@ import { RemoveMemberFromCongregationModal } from '@/components/congregations/Re
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -231,7 +231,7 @@ export function CongregationDetailView({
 
         {loadingMembers ? (
           <Card className="flex items-center justify-center py-10 text-muted">
-            <Loader2 size={20} className="mr-2 animate-spin" />
+            <Spinner size={20} className="mr-2" />
             Carregando membros...
           </Card>
         ) : errorMembers ? (

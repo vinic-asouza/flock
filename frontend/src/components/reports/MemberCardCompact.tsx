@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
@@ -11,6 +9,7 @@ import {
   STACKED_LIST_POSITION_CLASSES,
   type StackedListPosition,
 } from '@/lib/stackedListPosition';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 
 interface MemberCardCompactProps {
   href?: string;
@@ -44,7 +43,7 @@ export function MemberCardCompact({
   listPosition = 'single',
   showCongregation = true,
 }: MemberCardCompactProps) {
-  const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const idade = member.birth ? calculateAge(member.birth) : null;
   const nameClassName = 'font-medium text-foreground text-sm truncate max-w-xs uppercase';
   const isClickable = Boolean(href);
@@ -53,8 +52,14 @@ export function MemberCardCompact({
     event.stopPropagation();
   };
 
-  const openDetail = () => {
-    if (href) router.push(href);
+  const openDetail = (event: MouseEvent) => {
+    if (!href) return;
+    // Modified / middle-click → new tab (no nested <a>/<Link> around contact links).
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    navigate(href);
   };
 
   return (
@@ -62,12 +67,22 @@ export function MemberCardCompact({
       role={isClickable ? 'link' : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onClick={isClickable ? openDetail : undefined}
+      onAuxClick={
+        isClickable
+          ? (event) => {
+              if (event.button === 1 && href) {
+                event.preventDefault();
+                window.open(href, '_blank', 'noopener,noreferrer');
+              }
+            }
+          : undefined
+      }
       onKeyDown={
         isClickable
           ? (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                openDetail();
+                if (href) navigate(href);
               }
             }
           : undefined
@@ -79,20 +94,9 @@ export function MemberCardCompact({
       {leading}
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          {href ? (
-            <Link
-              href={href}
-              onClick={stopCardNavigation}
-              className={`${nameClassName} hover:text-primary hover:underline`}
-              title={member.name}
-            >
-              {formatMemberName(member.name)}
-            </Link>
-          ) : (
-            <span className={nameClassName} title={member.name}>
-              {formatMemberName(member.name)}
-            </span>
-          )}
+          <span className={nameClassName} title={member.name}>
+            {formatMemberName(member.name)}
+          </span>
           {showCongregation ? (
             <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700">
               {getCongregationDisplayName(member.congregation) || '—'}
@@ -102,6 +106,7 @@ export function MemberCardCompact({
         <div
           className="flex flex-wrap items-center gap-3 text-xs text-muted"
           onClick={stopCardNavigation}
+          onAuxClick={stopCardNavigation}
           onKeyDown={stopCardNavigation}
         >
           {idade !== null && <span>{idade} Anos</span>}

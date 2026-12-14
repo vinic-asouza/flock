@@ -2,13 +2,14 @@
 
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Building2 } from 'lucide-react';
 
 export function ChurchSelectionGate({ children }: { children: React.ReactNode }) {
   const { churchSelectionRequired, memberships, switchChurch, isLoading } = useAuth();
 
   if (isLoading) {
-    return null;
+    return <PageLoadingState variant="fullScreen" />;
   }
 
   if (!churchSelectionRequired) {

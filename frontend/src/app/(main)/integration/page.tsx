@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { FileText, LinkIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { IntegrationList } from '@/components/integration/IntegrationList';
 import { CreateIntegrationModal } from '@/components/integration/CreateIntegrationModal';
 import { EditIntegrationModal } from '@/components/integration/EditIntegrationModal';
@@ -18,11 +18,17 @@ import { IntegrationFilters, IntegrationMember } from '@/types';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { IntegrationFiltersBar } from '@/components/integration/IntegrationFiltersBar';
 import { IntegrationActiveFiltersChips } from '@/components/integration/IntegrationActiveFiltersChips';
-import { MembersSkeleton } from '@/components/members/MembersSkeleton';
+import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
-import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
+import {
+  IntegrationLinksModal,
+  prefetchIntegrationLinksData,
+  type IntegrationLinksInitialData,
+} from '@/components/integration/IntegrationLinksModal';
 import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import apiService, { formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { saveViewingCongregationId } from '@/utils/viewingScope';
@@ -41,7 +47,7 @@ const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igre
 function IntegrationPageContent() {
   const { canEdit, currentRole } = useAuth();
   const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
-  const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const {
     loading,
     loadIntegrationMembers,
@@ -65,7 +71,7 @@ function IntegrationPageContent() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportingList, setExportingList] = useState(false);
   const [preRegistrationLoading, setPreRegistrationLoading] = useState(false);
-  const [integrationLinksModalOpen, setIntegrationLinksModalOpen] = useState(false);
+  const integrationLinksPrefetch = usePrefetchOpen<IntegrationLinksInitialData>();
 
   useEffect(() => {
     const initialize = async () => {
@@ -235,7 +241,7 @@ function IntegrationPageContent() {
 
   const isPageReady = !isInitializing;
   if (!isPageReady) {
-    return <MembersSkeleton />;
+    return <ListPageSkeleton />;
   }
 
   const scopeViewMode: ScopeViewMode = filters.expectedCongregationId ? 'congregation' : 'all';
@@ -266,12 +272,20 @@ function IntegrationPageContent() {
               <span className="sm:hidden">Ficha</span>
             </Button>
             <Button
-              onClick={() => setIntegrationLinksModalOpen(true)}
+              onClick={() => {
+                void integrationLinksPrefetch.openWith(prefetchIntegrationLinksData);
+              }}
               variant="secondary"
               className="inline-flex items-center justify-center gap-2 min-h-11"
+              disabled={integrationLinksPrefetch.opening}
+              aria-busy={integrationLinksPrefetch.opening}
               title={canEdit === false ? 'Visualizar e copiar links de autocadastro' : undefined}
             >
-              <LinkIcon size={18} className="shrink-0" />
+              {integrationLinksPrefetch.opening ? (
+                <Spinner size="sm" className="shrink-0" />
+              ) : (
+                <LinkIcon size={18} className="shrink-0" />
+              )}
               <span className="hidden sm:inline">Links de Autocadastro</span>
               <span className="sm:hidden">Links</span>
             </Button>
@@ -336,7 +350,7 @@ function IntegrationPageContent() {
           setHardDeleteModalOpen(true);
         }}
         onView={(member) => {
-          router.push(`/integration/${member.id}`);
+          navigate(`/integration/${member.id}`);
         }}
         onPageChange={handlePageChange}
         onExport={() => setExportModalOpen(true)}
@@ -415,8 +429,9 @@ function IntegrationPageContent() {
       />
 
       <IntegrationLinksModal
-        isOpen={integrationLinksModalOpen}
-        onClose={() => setIntegrationLinksModalOpen(false)}
+        isOpen={integrationLinksPrefetch.isOpen}
+        onClose={integrationLinksPrefetch.close}
+        initialData={integrationLinksPrefetch.data}
         canEdit={canEdit}
       />
       </div>

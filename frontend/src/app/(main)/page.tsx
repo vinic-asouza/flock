@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiService, formatApiError } from '@/services/api';
 import { MemberReports, ReportFilters } from '@/types';
-import { Loader, RefreshCw, Download } from 'lucide-react';
+import { RefreshCw, Download } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -175,7 +176,7 @@ export default function HomePage() {
             : 'bg-primary text-white hover:bg-brand-900'
         }`}
       >
-        {exporting ? <Loader size={12} className="animate-spin" /> : <Download size={12} />}
+        {exporting ? <Spinner size={12} /> : <Download size={12} />}
         PDF
       </button>
     </div>

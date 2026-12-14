@@ -9,7 +9,8 @@ import { MemberFiltersBar } from '@/components/members/MemberFiltersBar';
 import { MemberFiltersAdvanced } from '@/components/members/MemberFiltersAdvanced';
 import { ActiveFiltersChips } from '@/components/members/ActiveFiltersChips';
 import { CreateMemberModal } from '@/components/members/CreateMemberModal';
-import { EditMemberModal } from '@/components/members/EditMemberModal';
+import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
 import {
@@ -21,15 +22,25 @@ import {
 } from '@/lib/memberSituation';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { ExportMembersCSVModal } from '@/components/members/ExportMembersCSVModal';
-import { MemberImportModal } from '@/components/members/MemberImportModal';
+import {
+  MemberImportModal,
+  prefetchMemberImportData,
+} from '@/components/members/MemberImportModal';
 import { MembersSkeleton } from '@/components/members/MembersSkeleton';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { MembersBirthdaysBar } from '@/components/members/MembersBirthdaysBar';
 import { Plus, Upload, Link as LinkIcon, FileText } from 'lucide-react';
-import { RegistrationLinksModal } from '@/components/members/RegistrationLinksModal';
+import {
+  RegistrationLinksModal,
+  prefetchRegistrationLinksData,
+  type RegistrationLinksInitialData,
+} from '@/components/members/RegistrationLinksModal';
+import type { Congregation } from '@/types/congregation';
 import { MembersProvider, useMembers } from '@/context/MembersContext';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { useViewMode } from '@/hooks/useViewMode';
 import { apiService } from '@/services/api';
 import { Member } from '@/types';
@@ -108,6 +119,7 @@ function buildMembersListQueryString(
 
 function MembersPageContent() {
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   // const [total, setTotal] = useState<number | null>(null);
   const [filters, setFilters] = useState<MemberFilters>(initialFilters);
@@ -118,14 +130,14 @@ function MembersPageContent() {
   
   // Estados dos modais
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditMemberData>();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [situationModalOpen, setSituationModalOpen] = useState(false);
   const [selectedMemberSituation, setSelectedMemberSituation] = useState<MemberSituation>('ativo');
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportCSVModalOpen, setExportCSVModalOpen] = useState(false);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-  const [registrationLinksModalOpen, setRegistrationLinksModalOpen] = useState(false);
+  const importPrefetch = usePrefetchOpen<Congregation[]>();
+  const registrationLinksPrefetch = usePrefetchOpen<RegistrationLinksInitialData>();
   const [registrationFormLoading, setRegistrationFormLoading] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [selectedMemberName, setSelectedMemberName] = useState<string>('');
@@ -320,8 +332,8 @@ function MembersPageContent() {
         sessionStorage.removeItem(MEMBERS_LIST_QS_KEY);
       }
     }
-    router.push(`/members/${id}`);
-  }, [router, currentPage]);
+    navigate(`/members/${id}`);
+  }, [navigate, currentPage]);
 
   const handleListPageChange = useCallback(
     (newPage: number) => {
@@ -331,10 +343,13 @@ function MembersPageContent() {
     [setPage, syncMembersListUrl]
   );
 
-  const handleEditMember = useCallback((id: string) => {
-    setSelectedMemberId(id);
-    setEditModalOpen(true);
-  }, []);
+  const handleEditMember = useCallback(
+    (id: string) => {
+      setSelectedMemberId(id);
+      void editPrefetch.openWith(() => apiService.getMember(id) as Promise<EditMemberData>, id);
+    },
+    [editPrefetch],
+  );
 
   // const handleDeleteMember = useCallback((id: string, name: string) => {
   //   setSelectedMemberId(id);
@@ -388,9 +403,9 @@ function MembersPageContent() {
     // Atualizar otimisticamente
     // A API retorna um Member completo, então fazemos cast através de unknown
     updateMemberOptimistic(memberData.id, memberData as unknown as Partial<Member>);
-    setEditModalOpen(false);
+    editPrefetch.close();
     // Toast + memberUpdated já disparados pelo EditMemberModal
-  }, [updateMemberOptimistic]);
+  }, [updateMemberOptimistic, editPrefetch]);
 
   const handleDeleteSuccess = useCallback((memberId: string) => {
     // Remover otimisticamente
@@ -599,22 +614,37 @@ function MembersPageContent() {
             <>
               <Button
                 variant="secondary"
-                onClick={() => setRegistrationLinksModalOpen(true)}
+                onClick={() => {
+                  void registrationLinksPrefetch.openWith(prefetchRegistrationLinksData);
+                }}
                 className="inline-flex items-center justify-center gap-2 min-h-11"
+                disabled={registrationLinksPrefetch.opening}
+                aria-busy={registrationLinksPrefetch.opening}
                 title={canEdit === false ? 'Visualizar e copiar links de autocadastro' : undefined}
               >
-                <LinkIcon size={18} className="shrink-0" />
+                {registrationLinksPrefetch.opening ? (
+                  <Spinner size="sm" className="shrink-0" />
+                ) : (
+                  <LinkIcon size={18} className="shrink-0" />
+                )}
                 <span className="hidden sm:inline">Links de Autocadastro</span>
                 <span className="sm:hidden">Links</span>
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => setImportModalOpen(true)}
+                onClick={() => {
+                  void importPrefetch.openWith(prefetchMemberImportData);
+                }}
                 className="inline-flex items-center justify-center gap-2 min-h-11"
-                disabled={canEdit === false}
+                disabled={canEdit === false || importPrefetch.opening}
+                aria-busy={importPrefetch.opening}
                 title={canEdit === false ? 'Seu usuário tem permissão apenas de leitura nesta igreja.' : undefined}
               >
-                <Upload size={18} className="shrink-0" />
+                {importPrefetch.opening ? (
+                  <Spinner size="sm" className="shrink-0" />
+                ) : (
+                  <Upload size={18} className="shrink-0" />
+                )}
                 <span className="hidden sm:inline">Importar CSV</span>
                 <span className="sm:hidden">Importar</span>
               </Button>
@@ -697,6 +727,7 @@ function MembersPageContent() {
         onPageChange={handleListPageChange}
         onView={handleViewMember}
         onEdit={handleEditMember}
+        editOpeningId={editPrefetch.openingKey}
         onChangeSituation={handleChangeSituation}
         onExport={handleOpenExport}
         onExportCSV={handleOpenExportCSV}
@@ -713,9 +744,9 @@ function MembersPageContent() {
       />
 
       <EditMemberModal
-        isOpen={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        memberId={selectedMemberId}
+        isOpen={editPrefetch.isOpen}
+        onClose={editPrefetch.close}
+        member={editPrefetch.data}
         onSuccess={handleEditSuccess}
       />
 
@@ -748,8 +779,9 @@ function MembersPageContent() {
       />
 
       <MemberImportModal
-        isOpen={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
+        isOpen={importPrefetch.isOpen}
+        onClose={importPrefetch.close}
+        initialCongregations={importPrefetch.data}
         onSuccess={() => {
           // Recarregar lista de membros após importação
           loadMembers(filters, sorting, 1);
@@ -761,8 +793,9 @@ function MembersPageContent() {
       />
 
       <RegistrationLinksModal
-        isOpen={registrationLinksModalOpen}
-        onClose={() => setRegistrationLinksModalOpen(false)}
+        isOpen={registrationLinksPrefetch.isOpen}
+        onClose={registrationLinksPrefetch.close}
+        initialData={registrationLinksPrefetch.data}
         canEdit={canEdit}
       />
       </div>

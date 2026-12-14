@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import {
@@ -96,7 +97,7 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
           >
             {exporting ? (
               <>
-                <Loader2 size={18} className="animate-spin" />
+                <Spinner size={18} />
                 Exportando...
               </>
             ) : (

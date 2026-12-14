@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { CheckCircle2, Loader, XCircle, ArrowRight, Clock } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, Clock } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 import apiService, { formatApiError } from '@/services/api';
 
 const WAITING_STATUS_MESSAGES = [
@@ -128,9 +130,9 @@ function SubscriptionSuccessContent() {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-canvas overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="text-center min-w-0">
-          <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-base sm:text-lg font-medium text-foreground mb-2">Processando sua assinatura...</p>
-          <p className="text-sm text-muted">Aguarde enquanto confirmamos seu pagamento</p>
+          <Spinner size="page" className="mx-auto mb-4" />
+          <p className="text-base sm:text-lg font-medium text-foreground mb-2">Processando sua assinatura…</p>
+          <p className="text-sm text-muted mb-6">Aguarde enquanto confirmamos seu pagamento</p>
           <div className="mt-6">
             <Button onClick={() => router.push('/')} className="w-full min-h-11">
               Ir para o Sistema
@@ -280,12 +282,10 @@ export default function SubscriptionSuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center bg-canvas overflow-x-hidden px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="text-center">
-            <Loader className="w-12 h-12 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-base sm:text-lg font-medium text-foreground mb-2">Carregando...</p>
-          </div>
-        </div>
+        <PageLoadingState
+          variant="fullScreen"
+          className="min-h-dvh bg-canvas px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        />
       }
     >
       <SubscriptionSuccessContent />

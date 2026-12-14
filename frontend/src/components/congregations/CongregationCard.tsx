@@ -1,6 +1,7 @@
 'use client';
 
 import { Edit, MapPin, Trash2 } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Congregation } from '@/types/congregation';
 import { MemberAvatarFacepile } from '@/components/members/MemberAvatarFacepile';
 import { getCongregationDisplayName } from '@/utils/congregation';
@@ -10,6 +11,7 @@ const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igre
 interface CongregationCardProps {
   congregation: Congregation;
   canEdit?: boolean;
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -18,6 +20,7 @@ interface CongregationCardProps {
 export function CongregationCard({
   congregation,
   canEdit = true,
+  isEditOpening = false,
   onView,
   onEdit,
   onDelete,
@@ -58,10 +61,11 @@ export function CongregationCard({
               e.stopPropagation();
               onEdit?.();
             }}
-            disabled={readOnly}
+            disabled={readOnly || isEditOpening}
+            aria-busy={isEditOpening}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted transition-colors hover:bg-accent-50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Edit size={18} />
+            {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
           </button>
           <button
             type="button"

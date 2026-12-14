@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import { Modal } from '@/components/ui/Modal';
-import { Cake, Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Cake, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatMemberName } from '@/utils/formatMemberName';
@@ -217,7 +218,7 @@ export function BirthdaysModal({
       <div className="p-3 sm:p-4">
         {loading ? (
           <div className="flex justify-center items-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Spinner size="lg" />
           </div>
         ) : error ? (
           <div className="text-center py-12">

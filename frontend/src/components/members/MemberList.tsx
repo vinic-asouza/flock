@@ -8,7 +8,9 @@ import { Pagination } from '../common/Pagination';
 import { MemberFilters } from '@/app/(main)/members/page';
 import { useMembers } from '@/context/MembersContext';
 import { Download, RefreshCcw, FileSpreadsheet } from 'lucide-react';
-import { Spinner } from '@/components/ui/Spinner';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { AnimateList } from '@/components/ui/AnimateList';
+import { ViewModeTransition } from '@/components/ui/ViewModeTransition';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -20,6 +22,7 @@ export function MemberList({
   canEdit,
   onView,
   onEdit,
+  editOpeningId,
   onChangeSituation,
   viewModeSelector,
   viewMode,
@@ -35,6 +38,8 @@ export function MemberList({
   onPageChange?: (page: number) => void;
   onView?: (id: string, name: string) => void;
   onEdit?: (id: string) => void;
+  /** Member id whose edit modal is prefetching (LOAD-008). */
+  editOpeningId?: string | null;
   onChangeSituation?: (id: string, name: string, situation?: string, active?: boolean) => void;
   viewModeSelector?: React.ReactNode;
   viewMode: ViewMode;
@@ -136,13 +141,7 @@ export function MemberList({
   };
 
   if (loading || !isViewModeLoaded) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <Spinner className="mx-auto mb-4" />
-        <p className="text-lg font-medium text-foreground mb-2">Carregando membros...</p>
-        <p className="text-sm text-muted">Buscando informações</p>
-      </div>
-    );
+    return <PageLoadingState label="Carregando membros…" />;
   }
   
   if (error) {
@@ -232,34 +231,38 @@ export function MemberList({
       </div>
 
       {/* Lista de membros */}
-      {viewMode === 'list' ? (
-        <div className="flex flex-col">
-          {members.map((member, index) => (
+      <ViewModeTransition mode={viewMode}>
+        {viewMode === 'list' ? (
+          <AnimateList className="flex flex-col">
+            {members.map((member, index) => (
               <MemberCard
                 key={member.id}
                 member={member}
                 canEdit={canEdit}
                 listPosition={getStackedListPosition(index, members.length)}
+                isEditOpening={editOpeningId === member.id}
                 onView={() => handleView(member.id, member.name)}
                 onEdit={() => handleEdit(member.id)}
                 onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
               />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {members.map((member) => (
-            <MemberCardGrid
-              key={member.id}
-              member={member}
-              canEdit={canEdit}
-              onView={() => handleView(member.id, member.name)}
-              onEdit={() => handleEdit(member.id)}
-              onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
-            />
-          ))}
-        </div>
-      )}
+            ))}
+          </AnimateList>
+        ) : (
+          <AnimateList className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {members.map((member) => (
+              <MemberCardGrid
+                key={member.id}
+                member={member}
+                canEdit={canEdit}
+                isEditOpening={editOpeningId === member.id}
+                onView={() => handleView(member.id, member.name)}
+                onEdit={() => handleEdit(member.id)}
+                onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
+              />
+            ))}
+          </AnimateList>
+        )}
+      </ViewModeTransition>
 
       {/* Paginação */}
       {pagination && (

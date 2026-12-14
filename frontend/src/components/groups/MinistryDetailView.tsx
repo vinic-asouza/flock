@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -22,6 +21,7 @@ import { RemoveMemberFromMinistryModal } from '@/components/groups/RemoveMemberF
 import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
@@ -48,6 +48,10 @@ interface MinistryDetailViewProps {
   /** Modal controlado pelo header da página */
   addMemberOpen?: boolean;
   onAddMemberOpenChange?: (open: boolean) => void;
+  /** Prefetch do modal de adicionar (LOAD-008). */
+  addMemberOpening?: boolean;
+  onRequestAddMember?: () => void;
+  addMemberInitialOptions?: import('@/components/groups/AddMemberToMinistryModal').ChurchMemberOption[] | null;
 }
 
 function AsideField({
@@ -76,6 +80,9 @@ export function MinistryDetailView({
   onRosterChange,
   addMemberOpen,
   onAddMemberOpenChange,
+  addMemberOpening = false,
+  onRequestAddMember,
+  addMemberInitialOptions = null,
 }: MinistryDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(MINISTRY_TABS, 'membros');
 
@@ -257,7 +264,7 @@ export function MinistryDetailView({
         >
           {loadingRoster ? (
             <Card className="flex items-center justify-center py-10 text-muted">
-              <Loader2 size={20} className="mr-2 animate-spin" />
+              <Spinner size={20} className="mr-2" />
               Carregando membros...
             </Card>
           ) : paginatedMembers.length > 0 ? (
@@ -347,10 +354,16 @@ export function MinistryDetailView({
               ) : !readOnly ? (
                 <Button
                   type="button"
-                  onClick={() => setAddModalOpen(true)}
+                  onClick={() => {
+                    if (onRequestAddMember) onRequestAddMember();
+                    else setAddModalOpen(true);
+                  }}
+                  disabled={addMemberOpening}
+                  aria-busy={addMemberOpening}
+                  isLoading={addMemberOpening}
                   className="mt-4 min-h-11"
                 >
-                  <UserPlus size={16} className="mr-2 shrink-0" />
+                  {!addMemberOpening ? <UserPlus size={16} className="mr-2 shrink-0" /> : null}
                   Adicionar membro
                 </Button>
               ) : null}
@@ -366,6 +379,7 @@ export function MinistryDetailView({
           groupId={groupId}
           congregationId={congregationId}
           excludedMemberIds={roster.map((m) => m.id)}
+          initialOptions={addMemberInitialOptions}
           onAdded={handleMemberAdded}
         />
       ) : null}

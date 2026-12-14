@@ -3,13 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import {
-  Download,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react';
+import { Download, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -17,9 +13,10 @@ import {
   MemberDetailView,
   type MemberDetail,
 } from '@/components/members/MemberDetailView';
-import { EditMemberModal } from '@/components/members/EditMemberModal';
+import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import { useAuth } from '@/context/AuthContext';
 import {
   memberSituationBadgeVariant,
@@ -53,7 +50,7 @@ function MemberDetailContent() {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditMemberData>();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [situationOpen, setSituationOpen] = useState(false);
   const [backHref, setBackHref] = useState('/members');
@@ -189,7 +186,7 @@ function MemberDetailContent() {
                 disabled={exporting}
               >
                 {exporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
@@ -198,11 +195,22 @@ function MemberDetailContent() {
               <Button
                 variant="secondary"
                 className="min-h-11"
-                disabled={readOnly}
+                disabled={readOnly || editPrefetch.opening}
+                aria-busy={editPrefetch.opening}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setEditOpen(true)}
+                onClick={() => {
+                  if (!memberId) return;
+                  void editPrefetch.openWith(
+                    () => apiService.getMember(memberId) as Promise<EditMemberData>,
+                    memberId,
+                  );
+                }}
               >
-                <Pencil className="mr-2 h-4 w-4" />
+                {editPrefetch.opening ? (
+                  <Spinner size="sm" className="mr-2" aria-hidden />
+                ) : (
+                  <Pencil className="mr-2 h-4 w-4" />
+                )}
                 Editar
               </Button>
               <Button
@@ -231,10 +239,7 @@ function MemberDetailContent() {
       />
 
       {loading || !member ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <MemberDetailView member={member} />
       )}
@@ -242,11 +247,11 @@ function MemberDetailContent() {
       {member ? (
         <>
           <EditMemberModal
-            isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            memberId={member.id}
+            isOpen={editPrefetch.isOpen}
+            onClose={editPrefetch.close}
+            member={editPrefetch.data}
             onSuccess={async () => {
-              setEditOpen(false);
+              editPrefetch.close();
               await loadMember();
             }}
           />
@@ -275,14 +280,7 @@ function MemberDetailContent() {
 
 export default function MemberDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <MemberDetailContent />
     </Suspense>
   );

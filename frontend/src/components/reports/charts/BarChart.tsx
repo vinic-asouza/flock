@@ -65,7 +65,7 @@ export function BarChart({
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent-50">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-full"
                   style={{
                     width: `${percentage}%`,
                     backgroundColor: color,
@@ -93,7 +93,7 @@ export function BarChart({
               {item.value.toLocaleString('pt-BR')}
             </div>
             <div
-              className="w-full rounded-t-md transition-all duration-300 hover:opacity-90"
+              className="w-full rounded-t-md hover:opacity-90"
               style={{
                 height: `${barHeight}px`,
                 backgroundColor: color,

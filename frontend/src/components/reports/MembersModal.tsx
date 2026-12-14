@@ -1,13 +1,62 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { X, Users, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Users, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
+import { Modal } from '@/components/ui/Modal';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { apiService, formatApiError } from '@/services/api';
 import { formatDateForFilename } from '@/utils';
 import toast from 'react-hot-toast';
+
+export type MembersModalListPayload = {
+  activeTab: string;
+  members: { id: string; [key: string]: unknown }[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  } | null;
+};
+
+export async function prefetchMembersModalFirstTab(args: {
+  tabs: { value: string }[];
+  filterKey: string;
+  viewMode?: 'all' | 'congregation';
+  selectedCongregationId?: string;
+  itemsPerPage?: number;
+  customParamsBuilder?: (
+    tabValue: string,
+  ) => Record<string, string | number | boolean | null | undefined>;
+}): Promise<MembersModalListPayload> {
+  const firstTab = args.tabs[0]?.value;
+  if (!firstTab) {
+    return { activeTab: '', members: [], pagination: null };
+  }
+  const params: Record<string, string | number | boolean | null | undefined> = {
+    page: 1,
+    limit: args.itemsPerPage ?? 10,
+    active: true,
+  };
+  if (args.customParamsBuilder) {
+    Object.assign(params, args.customParamsBuilder(firstTab));
+  } else {
+    params[args.filterKey] = firstTab;
+  }
+  if (args.viewMode === 'congregation' && args.selectedCongregationId) {
+    params.congregation_id = args.selectedCongregationId;
+  }
+  const response = await apiService.listMembers(params);
+  return {
+    activeTab: firstTab,
+    members: response.data || [],
+    pagination: response.pagination || null,
+  };
+}
 
 interface MembersModalProps {
   isOpen: boolean;
@@ -22,68 +71,74 @@ interface MembersModalProps {
   sideLayout?: boolean; // Para modais com muitas tabs (ex: faixa etária)
   // Função opcional para transformar o valor da tab em parâmetros customizados da API
   customParamsBuilder?: (tabValue: string) => Record<string, string | number | boolean | null | undefined>;
+  /** Prefetched first-tab list (LOAD-008). */
+  initialPayload?: MembersModalListPayload | null;
 }
 
-export function MembersModal({ 
-  isOpen, 
-  onClose, 
-  title, 
-  icon, 
-  tabs, 
-  filterKey, 
-  viewMode = 'all', 
+export function MembersModal({
+  isOpen,
+  onClose,
+  title,
+  icon,
+  tabs,
+  filterKey,
+  viewMode = 'all',
   selectedCongregationId,
   itemsPerPage = 10,
   sideLayout = false,
-  customParamsBuilder
+  customParamsBuilder,
+  initialPayload = null,
 }: MembersModalProps) {
   const [activeTab, setActiveTab] = useState<string>('');
   const [members, setMembers] = useState<{ id: string; [key: string]: unknown }[]>([]);
   const [loading, setLoading] = useState(false);
-  const [pagination, setPagination] = useState<{ page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean } | null>(null);
+  const [pagination, setPagination] = useState<{
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [showExportModal, setShowExportModal] = useState(false);
+  const skipNextFetchRef = useRef(false);
 
-  // Definir tab ativa inicial
   useEffect(() => {
-    if (isOpen && tabs.length > 0 && !activeTab) {
-      setActiveTab(tabs[0].value);
+    if (!isOpen) {
+      setActiveTab('');
+      setMembers([]);
+      setPagination(null);
+      setCurrentPage(1);
+      skipNextFetchRef.current = false;
+      return;
     }
-  }, [isOpen, tabs, activeTab]);
+    if (initialPayload) {
+      setActiveTab(initialPayload.activeTab);
+      setMembers(initialPayload.members);
+      setPagination(initialPayload.pagination);
+      setCurrentPage(1);
+      setLoading(false);
+      skipNextFetchRef.current = true;
+      return;
+    }
+    setActiveTab((prev) => prev || tabs[0]?.value || '');
+  }, [isOpen, initialPayload, tabs]);
 
-  // Buscar membros quando mudar a tab, página ou filtros do ViewSelector
   useEffect(() => {
-    if (isOpen && activeTab) {
-      fetchMembers();
+    if (!isOpen || !activeTab) return;
+    if (skipNextFetchRef.current) {
+      skipNextFetchRef.current = false;
+      return;
     }
+    fetchMembers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, activeTab, currentPage, viewMode, selectedCongregationId]);
 
-  // Resetar página quando mudar de tab
   useEffect(() => {
-    if (activeTab) {
+    if (activeTab && !skipNextFetchRef.current) {
       setCurrentPage(1);
     }
   }, [activeTab]);
-
-  // Fechar modal com Escape
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen, onClose]);
 
   const fetchMembers = async () => {
     setLoading(true);
@@ -91,22 +146,18 @@ export function MembersModal({
       const params: Record<string, string | number | boolean | null | undefined> = {
         page: currentPage,
         limit: itemsPerPage,
-        active: true // Filtrar apenas membros ativos
+        active: true,
       };
 
-      // Se houver customParamsBuilder, usar ele, senão usar filterKey padrão
       if (customParamsBuilder) {
-        const customParams = customParamsBuilder(activeTab);
-        Object.assign(params, customParams);
+        Object.assign(params, customParamsBuilder(activeTab));
       } else {
         params[filterKey] = activeTab;
       }
 
-      // Aplicar filtro baseado no ViewSelector da página principal
       if (viewMode === 'congregation' && selectedCongregationId) {
         params.congregation_id = selectedCongregationId;
       }
-      // Se viewMode === 'all', não adiciona filtro de congregação
 
       const response = await apiService.listMembers(params);
       setMembers(response.data || []);
@@ -122,52 +173,44 @@ export function MembersModal({
 
   const handleExport = async (selectedFields: string[]) => {
     try {
-      // Construir filtros baseados no estado atual do modal
       const filters: Record<string, string | number | boolean | null | undefined> = {
-        status: 'active' // Apenas membros ativos
+        status: 'active',
       };
 
-      // Se houver customParamsBuilder, usar ele, senão usar filterKey padrão
       if (customParamsBuilder) {
-        const customParams = customParamsBuilder(activeTab);
-        Object.assign(filters, customParams);
+        Object.assign(filters, customParamsBuilder(activeTab));
       } else {
         filters[filterKey] = activeTab;
       }
 
-      // Aplicar filtro baseado no ViewSelector
       if (viewMode === 'congregation' && selectedCongregationId) {
         filters.congregation_id = selectedCongregationId;
       }
 
-      // Chamar API para exportar
       const blob = await apiService.exportMembersList(filters, selectedFields);
-      
-      // Criar URL para download
+
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      const tabLabel = tabs.find(t => t.value === activeTab)?.label || activeTab;
+      const tabLabel = tabs.find((t) => t.value === activeTab)?.label || activeTab;
       link.download = `membros-${tabLabel.toLowerCase().replace(/\s+/g, '-')}-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       toast.success('PDF exportado com sucesso!');
     } catch (error) {
       toast.error(formatApiError(error));
     }
   };
 
-  if (!isOpen) return null;
-
   const renderPagination = () =>
     pagination && pagination.totalPages > 1 ? (
       <div className="mt-4 pt-4 border-t border-gray-200 flex-shrink-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-xs sm:text-sm text-gray-600">
-            Mostrando {((currentPage - 1) * itemsPerPage) + 1} a{' '}
+            Mostrando {(currentPage - 1) * itemsPerPage + 1} a{' '}
             {Math.min(currentPage * itemsPerPage, pagination.total)} de {pagination.total} membro(s)
           </div>
           <div className="flex items-center gap-1 self-end sm:self-auto">
@@ -201,7 +244,7 @@ export function MembersModal({
     loading ? (
       <div className="flex items-center justify-center flex-1">
         <div className="flex items-center gap-2 text-gray-500">
-          <Loader2 size={20} className="animate-spin" />
+          <Spinner size={20} />
           Carregando membros...
         </div>
       </div>
@@ -235,44 +278,30 @@ export function MembersModal({
     );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-
-      <div
-        className={`relative bg-white rounded-t-xl sm:rounded-lg shadow-xl w-full max-h-[90dvh] h-[90dvh] sm:h-[90vh] flex flex-col mx-0 sm:mx-auto ${
-          sideLayout ? 'max-w-6xl' : 'max-w-4xl'
-        }`}
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={title}
+        size={sideLayout ? '2xl' : 'xl'}
+        scrollBody={false}
+        panelClassName="h-[90dvh] sm:h-[90vh] sm:max-h-[90vh]"
+        leading={
+          <div className="p-2 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">{icon}</div>
+        }
+        headerActions={
+          <button
+            type="button"
+            onClick={() => setShowExportModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md text-sm font-medium touch-manipulation transition-colors bg-primary text-white hover:bg-primary/90"
+          >
+            <Download size={14} />
+            Exportar
+          </button>
+        }
       >
-        <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100 flex-shrink-0">{icon}</div>
-            <h2 className="text-base sm:text-xl font-semibold text-gray-900 truncate">{title}</h2>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => setShowExportModal(true)}
-              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-md text-sm font-medium touch-manipulation transition-colors bg-primary text-white hover:bg-primary/90"
-            >
-              <Download size={14} />
-              Exportar
-            </button>
-            <button
-              onClick={onClose}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 hover:bg-gray-100 rounded-lg touch-manipulation transition-colors"
-              aria-label="Fechar"
-            >
-              <X size={20} className="text-gray-500" />
-            </button>
-          </div>
-        </div>
-
         {sideLayout ? (
           <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-            {/* Mobile: chips horizontais; md+: sidebar vertical */}
             <div className="w-full md:w-80 border-b md:border-b-0 md:border-r border-gray-200 flex flex-col bg-gray-50 flex-shrink-0 md:h-full max-h-36 md:max-h-none">
               <div className="overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:flex-1 p-3 md:p-4 min-h-0 overscroll-contain">
                 <div className="flex md:flex-col gap-2 min-w-max md:min-w-0">
@@ -341,14 +370,13 @@ export function MembersModal({
             </div>
           </>
         )}
-      </div>
+      </Modal>
 
-      {/* Modal de Exportação */}
       <ExportMembersModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         onExport={handleExport}
       />
-    </div>
+    </>
   );
 }

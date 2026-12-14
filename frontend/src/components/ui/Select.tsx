@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { Transition } from '@headlessui/react';
 import { ChevronDown, Check } from 'lucide-react';
 import { removeAccents } from '@/utils';
 
@@ -178,10 +179,18 @@ export function Select({
 
   const selectedOption = options.find(option => option.value === value);
 
-  const dropdown = isOpen && mounted ? createPortal(
-    <div
+  const dropdown = mounted ? createPortal(
+    <Transition
+      show={isOpen}
+      as="div"
       ref={dropdownRef}
       style={dropdownStyle}
+      enter="transition duration-200 ease-out"
+      enterFrom="opacity-0 -translate-y-1"
+      enterTo="opacity-100 translate-y-0"
+      leave="transition duration-150 ease-in"
+      leaveFrom="opacity-100 translate-y-0"
+      leaveTo="opacity-0 -translate-y-1"
       className="bg-white border border-primary/15 rounded-lg shadow-sm max-h-60 overflow-hidden"
     >
       {searchable && (
@@ -245,7 +254,7 @@ export function Select({
           </div>
         )}
       </div>
-    </div>,
+    </Transition>,
     document.body
   ) : null;
 

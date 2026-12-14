@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { UserMinus, Loader } from 'lucide-react';
+import { UserMinus } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface ConfirmDeactivateModalProps {
   isOpen: boolean;
@@ -86,7 +87,7 @@ export function ConfirmDeactivateModal({
             >
               {(isDeactivating || isLoading) ? (
                 <>
-                  <Loader size={16} className="mr-2 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                   Inativando...
                 </>
               ) : (

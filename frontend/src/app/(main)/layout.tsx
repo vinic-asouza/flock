@@ -9,7 +9,8 @@ import { Footer } from '@/components/main/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { ChurchSelectionGate } from '@/components/auth/ChurchSelectionGate';
 import { SessionInitError } from '@/components/auth/SessionInitError';
-import { Spinner } from '@/components/ui/Spinner';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { NavigationFeedbackProvider } from '@/context/NavigationFeedbackContext';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -39,14 +40,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
   }
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-app">
-        <div className="text-center">
-          <Spinner className="mx-auto mb-4" />
-          <p className="text-sm text-gray-500">Carregando...</p>
-        </div>
-      </div>
-    );
+    return <PageLoadingState variant="fullScreen" />;
   }
 
   if (!isAuthenticated && !churchSelectionRequired) {
@@ -66,7 +60,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
           <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
             <div className="min-h-full flex flex-col">
               <AppAlertStrip />
-              <div className="flex-1 p-4 sm:p-6 md:p-10">{children}</div>
+              <div className="flex-1 p-4 sm:p-6 md:p-10">
+                <NavigationFeedbackProvider>{children}</NavigationFeedbackProvider>
+              </div>
               <Footer />
             </div>
           </main>

@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
-import { CheckCircle, XCircle, Loader2, Mail } from 'lucide-react';
+import { CheckCircle, XCircle, Mail } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import toast from 'react-hot-toast';
 
 export default function AuthCallbackPage() {
@@ -120,7 +121,7 @@ export default function AuthCallbackPage() {
 
         {status === 'loading' && (
           <div>
-            <Loader2 className="mx-auto h-12 w-12 text-blue-600 animate-spin mb-4" />
+            <Spinner size="page" className="mx-auto mb-4" />
             <h2 className="text-lg font-semibold text-gray-900 mb-2">
               Confirmando Email
             </h2>

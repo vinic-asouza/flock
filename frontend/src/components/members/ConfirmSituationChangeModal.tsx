@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
-import { Loader, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import {
   MEMBER_SITUATIONS,
   MEMBER_SITUATION_LABELS,
@@ -118,7 +119,7 @@ export function ConfirmSituationChangeModal({
             <Button onClick={handleConfirm} disabled={busy || unchanged}>
               {busy ? (
                 <>
-                  <Loader size={16} className="mr-2 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                   Salvando...
                 </>
               ) : (

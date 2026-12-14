@@ -6,7 +6,8 @@ import { Pagination } from '@/components/common/Pagination';
 import { useIntegration } from '@/context/IntegrationContext';
 import { Download, RefreshCcw } from 'lucide-react';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
-import { Spinner } from '@/components/ui/Spinner';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { AnimateList } from '@/components/ui/AnimateList';
 
 interface IntegrationListProps {
   canEdit?: boolean;
@@ -74,13 +75,7 @@ export function IntegrationList({
       : null;
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <Spinner className="mx-auto mb-4" />
-        <p className="text-lg font-medium text-foreground mb-2">Carregando integrantes...</p>
-        <p className="text-sm text-muted">Buscando informações</p>
-      </div>
-    );
+    return <PageLoadingState label="Carregando integrantes…" />;
   }
 
   if (error) {
@@ -178,7 +173,7 @@ export function IntegrationList({
         </div>
       </div>
 
-      <div className="flex flex-col">
+      <AnimateList className="flex flex-col">
         {integrationMembers.map((member, index) => (
           <IntegrationCard
             key={member.id}
@@ -193,7 +188,7 @@ export function IntegrationList({
             onView={() => onView(member)}
           />
         ))}
-      </div>
+      </AnimateList>
 
       {pagination && (
         <Pagination

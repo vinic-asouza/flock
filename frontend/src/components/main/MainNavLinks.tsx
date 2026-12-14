@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import type { MouseEvent } from 'react';
-import { Loader2, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import {
   NAV_FOOTER_ITEMS,
   NAV_PRIMARY_ITEMS,
@@ -45,7 +46,7 @@ function NavLinkItem({
       aria-disabled={isLoading}
     >
       {isLoading ? (
-        <Loader2 size={18} className="shrink-0 animate-spin text-current" />
+        <Spinner size={18} className="shrink-0 !text-current" />
       ) : (
         <Icon size={18} className="shrink-0 transition-colors text-current" />
       )}

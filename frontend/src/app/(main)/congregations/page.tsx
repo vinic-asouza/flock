@@ -6,16 +6,22 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { CongregationList } from '@/components/congregations/CongregationList';
 import { CreateCongregationModal } from '@/components/congregations/CreateCongregationModal';
-import { EditCongregationModal } from '@/components/congregations/EditCongregationModal';
+import {
+  EditCongregationModal,
+  type EditCongregationData,
+} from '@/components/congregations/EditCongregationModal';
 import { DeleteCongregationModal } from '@/components/congregations/DeleteCongregationModal';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { ViewModeSelector } from '@/components/members/ViewModeSelector';
 import { useViewMode } from '@/hooks/useViewMode';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import { apiService } from '@/services/api';
 import toast from 'react-hot-toast';
 import { formatDateForFilename } from '@/utils';
+import { CongregationsSkeleton } from '@/components/congregations/CongregationsSkeleton';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 const CREATE_DISABLED_TOOLTIP =
@@ -24,6 +30,7 @@ const CREATE_DISABLED_TOOLTIP =
 function CongregationsPageContent() {
   const { canEdit, canCreateCongregations } = useAuth();
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
@@ -34,7 +41,7 @@ function CongregationsPageContent() {
 
   // Estados dos modais
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditCongregationData>();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedCongregationId, setSelectedCongregationId] = useState<string>('');
   const [selectedCongregationName, setSelectedCongregationName] = useState<string>('');
@@ -72,7 +79,7 @@ function CongregationsPageContent() {
         sessionStorage.removeItem('flock_congregation_search');
       }
     }
-    router.push(`/congregations/${id}`);
+    navigate(`/congregations/${id}`);
   };
 
   const handleCreateSuccess = () => {
@@ -82,7 +89,10 @@ function CongregationsPageContent() {
 
   const handleEditCongregation = (id: string) => {
     setSelectedCongregationId(id);
-    setEditModalOpen(true);
+    void editPrefetch.openWith(
+      () => apiService.getCongregation(id) as Promise<EditCongregationData>,
+      id,
+    );
   };
 
   const handleDeleteCongregation = (id: string, name: string, activeMembersCount: number = 0, isPrimary: boolean = false) => {
@@ -95,7 +105,7 @@ function CongregationsPageContent() {
 
   const handleEditSuccess = () => {
     setRefreshTrigger(prev => prev + 1);
-    setEditModalOpen(false);
+    editPrefetch.close();
   };
 
   const handleDeleteSuccess = () => {
@@ -164,6 +174,7 @@ function CongregationsPageContent() {
         canEdit={canEdit}
         onView={handleViewCongregation}
         onEdit={handleEditCongregation}
+        editOpeningId={editPrefetch.openingKey}
         onDelete={handleDeleteCongregation}
         onExport={handleExport}
         exporting={exporting}
@@ -181,9 +192,9 @@ function CongregationsPageContent() {
       )}
 
       <EditCongregationModal
-        isOpen={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        congregationId={selectedCongregationId}
+        isOpen={editPrefetch.isOpen}
+        onClose={editPrefetch.close}
+        congregation={editPrefetch.data}
         onSuccess={handleEditSuccess}
       />
 
@@ -202,7 +213,7 @@ function CongregationsPageContent() {
 
 export default function CongregationsPage() {
   return (
-    <Suspense fallback={<div className="py-8 text-sm text-muted">Carregando…</div>}>
+    <Suspense fallback={<CongregationsSkeleton />}>
       <CongregationsPageContent />
     </Suspense>
   );

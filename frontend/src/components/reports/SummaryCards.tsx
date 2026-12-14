@@ -2,6 +2,13 @@
 
 import { Users, UserCheck, UserX, UserPlus, TrendingUp } from 'lucide-react';
 import { MemberReportsSummary } from '@/types';
+import { useCountUp } from '@/hooks/useCountUp';
+import { useInView } from '@/hooks/useInView';
+
+function MetricValue({ value, enabled }: { value: number; enabled: boolean }) {
+  const n = useCountUp(value, { enabled });
+  return <span>{n.toLocaleString('pt-BR')}</span>;
+}
 
 interface SummaryCardsProps {
   data: MemberReportsSummary;
@@ -18,6 +25,7 @@ export function SummaryCards({
   integrationUnavailable = false,
   integrationErrorMessage,
 }: SummaryCardsProps) {
+  const { ref: inViewRef, inView } = useInView({ once: true });
   const currentYear = new Date().getFullYear();
 
   const cards = [
@@ -87,7 +95,10 @@ export function SummaryCards({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-5">
+    <div
+      ref={inViewRef}
+      className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-5"
+    >
       {cards.map((card, index) => {
         const Icon = card.icon;
         return (
@@ -124,7 +135,7 @@ export function SummaryCards({
                     <span className="text-xl font-semibold leading-none text-amber-700">—</span>
                   ) : (
                     <span className="text-2xl font-bold leading-none tabular-nums text-primary">
-                      {card.value.toLocaleString('pt-BR')}
+                      <MetricValue value={card.value} enabled={inView} />
                     </span>
                   )}
                 </div>
