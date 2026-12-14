@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { LineChartData } from '@/types';
 import { CHART_STROKE, withAlpha } from '@/utils/chartPalette';
 
@@ -10,11 +11,15 @@ interface LineChartProps {
 }
 
 export function LineChart({ data, height = 300 }: LineChartProps) {
+  const reduced = usePrefersReducedMotion();
   const [hoveredPoint, setHoveredPoint] = useState<{ index: number; x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState(640);
   const containerRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
+  const areaRef = useRef<SVGPathElement>(null);
   const gradientId = useId();
   const glowId = useId();
+  const dataKey = data?.map((d) => `${d.label}:${d.total}`).join('|') ?? '';
 
   useEffect(() => {
     const updateWidth = () => {
@@ -27,6 +32,24 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
     window.addEventListener('resize', updateWidth);
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
+
+  useEffect(() => {
+    const path = pathRef.current;
+    if (!path || reduced) return;
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = `${length}`;
+    path.style.strokeDashoffset = `${length}`;
+    path.getBoundingClientRect(); // flush
+    path.style.transition = `stroke-dashoffset var(--motion-panel) var(--motion-ease)`;
+    path.style.strokeDashoffset = '0';
+    if (areaRef.current) {
+      areaRef.current.style.opacity = '0';
+      areaRef.current.style.transition = `opacity var(--motion-panel) var(--motion-ease)`;
+      requestAnimationFrame(() => {
+        if (areaRef.current) areaRef.current.style.opacity = '1';
+      });
+    }
+  }, [dataKey, reduced]);
 
   if (!data || data.length === 0) {
     return (
@@ -101,8 +124,9 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
           strokeWidth="1"
         />
 
-        <path d={areaPath} fill={`url(#${gradientId})`} />
+        <path ref={areaRef} d={areaPath} fill={`url(#${gradientId})`} />
         <path
+          ref={pathRef}
           d={linePath}
           fill="none"
           stroke={stroke}
