@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { easeOutCubic } from '@/hooks/easeOutCubic';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { PieChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
 import { formatPercentPtBr } from '@/utils';
@@ -12,6 +14,27 @@ interface PieChartProps {
 
 export function PieChart({ data, size = 200 }: PieChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [progress, setProgress] = useState(1);
+  const reduced = usePrefersReducedMotion();
+  const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
+
+  useEffect(() => {
+    if (reduced) {
+      setProgress(1);
+      return;
+    }
+    setProgress(0);
+    let raf = 0;
+    const start = performance.now();
+    const duration = 420;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      setProgress(easeOutCubic(t));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [dataKey, reduced]);
 
   if (!data || data.length === 0) {
     return (
@@ -31,8 +54,8 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
     const percentage = total > 0 ? (item.value / total) * 100 : 0;
     const angle = total > 0 ? (item.value / total) * 360 : 0;
     const startAngle = currentAngle;
-    const endAngle = currentAngle + angle;
-    currentAngle += angle;
+    const endAngle = currentAngle + angle * progress;
+    currentAngle += angle * progress;
 
     return {
       ...item,
@@ -89,7 +112,7 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
             if (slice.value <= 0 || slice.endAngle - slice.startAngle < 0.01) return null;
             const isHovered = hoveredIndex === slice.index;
             const dimmed = hoveredIndex !== null && !isHovered;
-            const isSingleFullSlice = slices.length === 1 && total > 0;
+            const isSingleFullSlice = slices.length === 1 && total > 0 && progress >= 1;
             const fill = slice.color || CHART_STROKE;
             return (
               <path
