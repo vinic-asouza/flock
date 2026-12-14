@@ -1,0 +1,66 @@
+---
+type: padroes
+titulo: Padrões de Loading (UI)
+ultima_atualizacao: 2026-12-14
+versao: "1.0"
+tags: [padrões, frontend, ui, loading, skeleton]
+---
+
+# Padrões de Loading — Frontend (`frontend/`)
+
+> Política visual de espera no app da igreja. Kit em `frontend/src/components/ui/`.  
+> Escopo: app `frontend/`. `admin-ops/` tem primitivos próprios (`OpsSkeleton`).
+
+## LOAD-001: Usar o kit oficial
+
+- **Nível:** 🔴
+- ✅ `Spinner`, `Skeleton`, `PageLoadingState`, `ListPageSkeleton`
+- ❌ `Loader` / `Loader2` / `LoaderCircle` ad hoc do Lucide para loading
+- ❌ `text-blue-600` (ou outra cor solta) no spinner — sempre token `primary`
+
+## LOAD-002: Tamanhos do Spinner
+
+| Token | px | Uso típico |
+| --- | --- | --- |
+| `sm` | 16 | Botões (`Button.isLoading`), ações inline |
+| `md` | 24 | Inline / campos |
+| `lg` | 32 | Seção, refetch de lista, modal fetch |
+| `page` | 48 | Shell full-screen, gates, auth bootstrap |
+
+`size` também aceita `number` (legado). Default do componente: `page`.
+
+## LOAD-003: Quando skeleton vs spinner
+
+| Situação | Padrão |
+| --- | --- |
+| Shell / sessão / gate (`isLoading`) | `PageLoadingState` `fullScreen` (nunca `null`) |
+| Primeiro load de lista com chrome conhecido | Skeleton de domínio ou `ListPageSkeleton` |
+| Refetch de lista / detalhe / Suspense de detalhe | `PageLoadingState` `section` |
+| Ação em botão | `Button isLoading` → `Spinner sm` |
+| Charts / widgets de relatório | Pulse interno OK; bootstrap da página = `ReportsSkeleton` |
+
+## LOAD-004: Copy
+
+- Preferir **“Carregando…”** (reticências tipográficas).
+- Texto específico só quando o contexto exige (ex.: “Carregando atividades…”).
+
+## LOAD-005: Acessibilidade
+
+- Região de espera: `role="status"`, `aria-busy="true"` (já em `PageLoadingState`).
+- Ícone do spinner: `aria-hidden` quando há texto visível.
+
+## LOAD-006: Skeletons de domínio
+
+Compor com `Skeleton` base:
+
+- `MembersSkeleton`, `CongregationsSkeleton`, `ReportsSkeleton`
+- Integração: `ListPageSkeleton` (não reutilizar `MembersSkeleton`)
+
+## Referência rápida de imports
+
+```ts
+import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
+```
