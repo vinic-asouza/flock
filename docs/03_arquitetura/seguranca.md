@@ -129,7 +129,7 @@ Configuração em `app.ts`: `helmet()` **sem overrides** + CORS custom.
 
 | Header | Configurado | Valor | Propósito |
 | --- | --- | --- | --- |
-| CORS | ✅ | Allowlist `FRONTEND_URL` + `LANDING_URL` + `ADMIN_OPS_URL` (default `http://localhost:3002`); prod exige `Origin`; `credentials: true`; methods GET/POST/PUT/PATCH/DELETE/OPTIONS; headers `Content-Type`, `Authorization`, `Cookie`, `X-Church-Id`; `exposedHeaders: ['Content-Disposition']` | Controle de origem + filename de download no JS |
+| CORS | ✅ | Allowlist `FRONTEND_URL` + `LANDING_URL` + `ADMIN_OPS_URL` (default `http://localhost:3002`); prod exige `Origin`; recusa → **403** (não 500); isenção só **`POST /api/stripe/webhook`** (`createAppCorsMiddleware`); `credentials: true`; methods GET/POST/PUT/PATCH/DELETE/OPTIONS; headers `Content-Type`, `Authorization`, `Cookie`, `X-Church-Id`; `exposedHeaders: ['Content-Disposition']` | Controle de origem + filename de download no JS |
 | Helmet (suite) | ✅ | Defaults Helmet 7.x | Baseline |
 | Content-Security-Policy | 🟡 | Default Helmet / possivelmente desligado em versões recentes se não setado — **sem CSP custom no código** | XSS |
 | Strict-Transport-Security | 🟡 | Depende do default Helmet + TLS no proxy Railway | Forçar HTTPS |
