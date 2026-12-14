@@ -18,7 +18,7 @@ Após a padronização de loadings (DEV-274), o produto ainda abre superfícies 
 | --- | --- |
 | Entrega | Mesmo PR / mesma Issue DEV-274 |
 | Tom | **Misto** — sutil no app; mais presente no painel |
-| Replay no painel | **Sempre que os dados mudarem** (filtro, escopo, refresh) |
+| Replay no painel | **Viewport + dados** — anima ao entrar na tela e quando o dataset muda |
 | Stack | **C** — Headless UI `Transition` + CSS/hooks; sem Framer Motion |
 
 ## Objetivos
@@ -158,8 +158,8 @@ Hooks leem a mesma preferência e retornam valor final imediatamente.
 - [ ] Modal e Select têm enter/exit perceptíveis (~200ms) e usáveis.
 - [ ] Cards de lista entram com fade/slide sutil; stagger limitado.
 - [ ] Troca compacto/detalhado não é hard cut.
-- [ ] KPIs contam até o valor e reanimam quando dados mudam.
-- [ ] Line / Pie / Bar têm entrada presente e reanimam quando dados mudam.
+- [ ] KPIs contam ao entrar no viewport e reanimam quando dados mudam.
+- [ ] Line / Pie / Bar animam ao entrar no viewport e reanimam quando dados mudam.
 - [ ] Com reduced motion, UI correta sem animações.
 
 ## Implementação (ordem sugerida)

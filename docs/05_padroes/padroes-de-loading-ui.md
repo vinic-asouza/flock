@@ -76,9 +76,10 @@ Compor com `Skeleton` base:
 
 - Respeitar `prefers-reduced-motion: reduce`
 
-### MOTION-003: Painel reanima com dados
+### MOTION-003: Painel na viewport + dados
 
-- Count-up e charts reiniciam quando o dataset muda
+- Count-up e charts disparam ao entrar no viewport (`IntersectionObserver`)
+- Reiniciam quando o dataset muda (ainda visíveis ou na próxima entrada)
 
 ### MOTION-004: Navegação de cards
 

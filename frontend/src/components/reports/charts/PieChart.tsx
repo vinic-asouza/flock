@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { easeOutCubic } from '@/hooks/easeOutCubic';
+import { useInView } from '@/hooks/useInView';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { PieChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
@@ -16,11 +17,16 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
   const reduced = usePrefersReducedMotion();
+  const { ref: inViewRef, inView } = useInView();
   const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
 
   useEffect(() => {
     if (reduced) {
       setProgress(1);
+      return;
+    }
+    if (!inView) {
+      setProgress(0);
       return;
     }
     setProgress(0);
@@ -34,7 +40,7 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [dataKey, reduced]);
+  }, [dataKey, reduced, inView]);
 
   if (!data || data.length === 0) {
     return (
@@ -105,7 +111,7 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
   };
 
   return (
-    <div className="relative flex flex-col items-center">
+    <div ref={inViewRef} className="relative flex flex-col items-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="overflow-visible">
           {slices.map((slice) => {

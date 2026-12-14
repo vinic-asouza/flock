@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useInView } from '@/hooks/useInView';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { LineChartData } from '@/types';
 import { CHART_STROKE, withAlpha } from '@/utils/chartPalette';
@@ -12,14 +13,23 @@ interface LineChartProps {
 
 export function LineChart({ data, height = 300 }: LineChartProps) {
   const reduced = usePrefersReducedMotion();
+  const { ref: inViewRef, inView } = useInView();
   const [hoveredPoint, setHoveredPoint] = useState<{ index: number; x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState(640);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const areaRef = useRef<SVGPathElement>(null);
   const gradientId = useId();
   const glowId = useId();
   const dataKey = data?.map((d) => `${d.label}:${d.total}`).join('|') ?? '';
+
+  const setContainerNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      containerRef.current = node;
+      inViewRef(node);
+    },
+    [inViewRef],
+  );
 
   useEffect(() => {
     const updateWidth = () => {
@@ -45,6 +55,16 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
       if (area) {
         area.style.opacity = '1';
         area.style.transition = '';
+      }
+      return;
+    }
+    if (!inView) {
+      path.style.transition = 'none';
+      path.style.strokeDasharray = '1';
+      path.style.strokeDashoffset = '1';
+      if (area) {
+        area.style.transition = 'none';
+        area.style.opacity = '0';
       }
       return;
     }
@@ -74,7 +94,7 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
     };
     path.addEventListener('transitionend', clearDash);
     return () => path.removeEventListener('transitionend', clearDash);
-  }, [dataKey, reduced]);
+  }, [dataKey, reduced, inView]);
 
   if (!data || data.length === 0) {
     return (
@@ -118,7 +138,7 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
   const stroke = CHART_STROKE;
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <div ref={setContainerNode} className="relative w-full">
       <svg
         width="100%"
         height={height}

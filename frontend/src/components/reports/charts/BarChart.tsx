@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { easeOutCubic } from '@/hooks/easeOutCubic';
+import { useInView } from '@/hooks/useInView';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { BarChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
@@ -31,11 +32,16 @@ export function BarChart({
 }: BarChartProps) {
   const [progress, setProgress] = useState(0);
   const reduced = usePrefersReducedMotion();
+  const { ref: inViewRef, inView } = useInView();
   const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
 
   useEffect(() => {
     if (reduced) {
       setProgress(1);
+      return;
+    }
+    if (!inView) {
+      setProgress(0);
       return;
     }
     setProgress(0);
@@ -49,7 +55,7 @@ export function BarChart({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [dataKey, reduced]);
+  }, [dataKey, reduced, inView]);
 
   if (!data || data.length === 0) {
     return (
@@ -69,7 +75,7 @@ export function BarChart({
 
   if (orientation === 'horizontal') {
     return (
-      <div className="space-y-3.5">
+      <div ref={inViewRef} className="space-y-3.5">
         {sortedData.map((item, index) => {
           const percentage = (item.value / scaleDenominator) * 100;
           const animatedPct = animatedBarPct(percentage, index, progress);
@@ -113,7 +119,7 @@ export function BarChart({
   }
 
   return (
-    <div className="flex h-64 items-end justify-between gap-2">
+    <div ref={inViewRef} className="flex h-64 items-end justify-between gap-2">
       {sortedData.map((item, index) => {
         const percentage = (item.value / scaleDenominator) * 100;
         const animatedPct = animatedBarPct(percentage, index, progress);
