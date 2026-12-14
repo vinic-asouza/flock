@@ -14,7 +14,7 @@ interface PieChartProps {
 
 export function PieChart({ data, size = 200 }: PieChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [progress, setProgress] = useState(1);
+  const [progress, setProgress] = useState(0);
   const reduced = usePrefersReducedMotion();
   const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
 

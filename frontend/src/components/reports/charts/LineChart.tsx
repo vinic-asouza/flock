@@ -33,22 +33,47 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
+  // pathLength=1 keeps dash units stable across container width changes
   useEffect(() => {
     const path = pathRef.current;
-    if (!path || reduced) return;
-    const length = path.getTotalLength();
-    path.style.strokeDasharray = `${length}`;
-    path.style.strokeDashoffset = `${length}`;
+    const area = areaRef.current;
+    if (!path) return;
+    if (reduced) {
+      path.style.strokeDasharray = '';
+      path.style.strokeDashoffset = '';
+      path.style.transition = '';
+      if (area) {
+        area.style.opacity = '1';
+        area.style.transition = '';
+      }
+      return;
+    }
+
+    path.style.transition = 'none';
+    path.style.strokeDasharray = '1';
+    path.style.strokeDashoffset = '1';
+    if (area) {
+      area.style.transition = 'none';
+      area.style.opacity = '0';
+    }
     path.getBoundingClientRect(); // flush
     path.style.transition = `stroke-dashoffset var(--motion-panel) var(--motion-ease)`;
     path.style.strokeDashoffset = '0';
-    if (areaRef.current) {
-      areaRef.current.style.opacity = '0';
-      areaRef.current.style.transition = `opacity var(--motion-panel) var(--motion-ease)`;
+    if (area) {
+      area.style.transition = `opacity var(--motion-panel) var(--motion-ease)`;
       requestAnimationFrame(() => {
         if (areaRef.current) areaRef.current.style.opacity = '1';
       });
     }
+
+    const clearDash = (event: TransitionEvent) => {
+      if (event.propertyName !== 'stroke-dashoffset') return;
+      path.style.strokeDasharray = '';
+      path.style.strokeDashoffset = '';
+      path.style.transition = '';
+    };
+    path.addEventListener('transitionend', clearDash);
+    return () => path.removeEventListener('transitionend', clearDash);
   }, [dataKey, reduced]);
 
   if (!data || data.length === 0) {
@@ -124,7 +149,12 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
           strokeWidth="1"
         />
 
-        <path ref={areaRef} d={areaPath} fill={`url(#${gradientId})`} />
+        <path
+          ref={areaRef}
+          d={areaPath}
+          fill={`url(#${gradientId})`}
+          style={reduced ? undefined : { opacity: 0 }}
+        />
         <path
           ref={pathRef}
           d={linePath}
@@ -133,6 +163,12 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
+          pathLength={1}
+          style={
+            reduced
+              ? undefined
+              : { strokeDasharray: 1, strokeDashoffset: 1 }
+          }
           filter={hoveredPoint ? `url(#${glowId})` : undefined}
         />
 

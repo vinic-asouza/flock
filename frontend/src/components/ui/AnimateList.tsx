@@ -10,7 +10,6 @@ export function AnimateList({
 }: {
   children: ReactNode;
   className?: string;
-  staggerCap?: number;
 }) {
   const reduced = usePrefersReducedMotion();
   return (

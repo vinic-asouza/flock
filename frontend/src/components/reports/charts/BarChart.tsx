@@ -29,7 +29,7 @@ export function BarChart({
   showPercentage = false,
   scaleBy = 'max',
 }: BarChartProps) {
-  const [progress, setProgress] = useState(1);
+  const [progress, setProgress] = useState(0);
   const reduced = usePrefersReducedMotion();
   const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
 

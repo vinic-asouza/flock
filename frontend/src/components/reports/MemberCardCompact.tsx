@@ -52,8 +52,14 @@ export function MemberCardCompact({
     event.stopPropagation();
   };
 
-  const openDetail = () => {
-    if (href) navigate(href);
+  const openDetail = (event: MouseEvent) => {
+    if (!href) return;
+    // Modified / middle-click → new tab (no nested <a>/<Link> around contact links).
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    navigate(href);
   };
 
   return (
@@ -61,12 +67,22 @@ export function MemberCardCompact({
       role={isClickable ? 'link' : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onClick={isClickable ? openDetail : undefined}
+      onAuxClick={
+        isClickable
+          ? (event) => {
+              if (event.button === 1 && href) {
+                event.preventDefault();
+                window.open(href, '_blank', 'noopener,noreferrer');
+              }
+            }
+          : undefined
+      }
       onKeyDown={
         isClickable
           ? (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                openDetail();
+                if (href) navigate(href);
               }
             }
           : undefined

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Fragment, useEffect, useRef } from 'react';
+import React, { Fragment, useCallback, useEffect, useState } from 'react';
 import { Transition, TransitionChild } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -35,20 +35,27 @@ export function Modal({
   scrollBody = true,
   contentClassName,
 }: ModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
+  // Callback refs: Transition unmounts children when closed, so effects must
+  // re-run when the DOM nodes actually mount (plain refs stay null on open).
+  const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null);
+  const [modalEl, setModalEl] = useState<HTMLDivElement | null>(null);
+  const overlayRef = useCallback((node: HTMLDivElement | null) => {
+    setOverlayEl(node);
+  }, []);
+  const modalRef = useCallback((node: HTMLDivElement | null) => {
+    setModalEl(node);
+  }, []);
 
   // Encolher o overlay à visual viewport (teclado iOS)
   useEffect(() => {
-    if (!isOpen) return;
-    const overlay = overlayRef.current;
+    if (!isOpen || !overlayEl) return;
     const vv = window.visualViewport;
-    if (!overlay || !vv) return;
+    if (!vv) return;
 
     const sync = () => {
-      overlay.style.top = `${vv.offsetTop}px`;
-      overlay.style.height = `${vv.height}px`;
-      overlay.style.bottom = 'auto';
+      overlayEl.style.top = `${vv.offsetTop}px`;
+      overlayEl.style.height = `${vv.height}px`;
+      overlayEl.style.bottom = 'auto';
     };
 
     sync();
@@ -57,13 +64,13 @@ export function Modal({
     return () => {
       vv.removeEventListener('resize', sync);
       vv.removeEventListener('scroll', sync);
-      overlay.style.height = '';
-      overlay.style.top = '';
-      overlay.style.bottom = '';
+      overlayEl.style.height = '';
+      overlayEl.style.top = '';
+      overlayEl.style.bottom = '';
     };
-  }, [isOpen]);
+  }, [isOpen, overlayEl]);
 
-  // Fechar modal com Escape
+  // Fechar modal com Escape + scroll lock (unlock after leave via afterLeave)
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && closeOnEscape) {
@@ -73,53 +80,58 @@ export function Modal({
 
     if (isOpen) {
       document.addEventListener('keydown', handleEscape);
-      // Prevenir scroll do body
       document.body.style.overflow = 'hidden';
     }
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
     };
   }, [isOpen, onClose, closeOnEscape]);
 
+  const unlockBodyScroll = useCallback(() => {
+    document.body.style.overflow = 'unset';
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, []);
+
   // Focus trap — preferir primeiro campo de formulário (não o botão fechar)
   useEffect(() => {
-    if (isOpen && modalRef.current) {
-      const focusableElements = modalRef.current.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      const firstElement = focusableElements[0] as HTMLElement;
-      const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
-      const firstField = modalRef.current.querySelector(
-        'input, select, textarea'
-      ) as HTMLElement | null;
-      const initialFocus = firstField ?? firstElement;
+    if (!isOpen || !modalEl) return;
 
-      const handleTabKey = (event: KeyboardEvent) => {
-        if (event.key === 'Tab') {
-          if (event.shiftKey) {
-            if (document.activeElement === firstElement) {
-              event.preventDefault();
-              lastElement.focus();
-            }
-          } else {
-            if (document.activeElement === lastElement) {
-              event.preventDefault();
-              firstElement.focus();
-            }
-          }
+    const focusableElements = modalEl.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstElement = focusableElements[0] as HTMLElement | undefined;
+    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement | undefined;
+    const firstField = modalEl.querySelector(
+      'input, select, textarea'
+    ) as HTMLElement | null;
+    const initialFocus = firstField ?? firstElement;
+
+    const handleTabKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !firstElement || !lastElement) return;
+      if (event.shiftKey) {
+        if (document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
         }
-      };
+      } else if (document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
 
-      document.addEventListener('keydown', handleTabKey);
-      initialFocus?.focus();
+    document.addEventListener('keydown', handleTabKey);
+    initialFocus?.focus();
 
-      return () => {
-        document.removeEventListener('keydown', handleTabKey);
-      };
-    }
-  }, [isOpen]);
+    return () => {
+      document.removeEventListener('keydown', handleTabKey);
+    };
+  }, [isOpen, modalEl]);
 
   const sizeClasses = {
     sm: 'max-w-md',
@@ -131,7 +143,7 @@ export function Modal({
   };
 
   return (
-    <Transition show={isOpen} as={Fragment}>
+    <Transition show={isOpen} as={Fragment} afterLeave={unlockBodyScroll}>
       <div
         ref={overlayRef}
         className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
