@@ -2,6 +2,12 @@
 
 import { Users, UserCheck, UserX, UserPlus, TrendingUp } from 'lucide-react';
 import { MemberReportsSummary } from '@/types';
+import { useCountUp } from '@/hooks/useCountUp';
+
+function MetricValue({ value }: { value: number }) {
+  const n = useCountUp(value, { durationMs: 420 });
+  return <span>{n.toLocaleString('pt-BR')}</span>;
+}
 
 interface SummaryCardsProps {
   data: MemberReportsSummary;
@@ -124,7 +130,7 @@ export function SummaryCards({
                     <span className="text-xl font-semibold leading-none text-amber-700">—</span>
                   ) : (
                     <span className="text-2xl font-bold leading-none tabular-nums text-primary">
-                      {card.value.toLocaleString('pt-BR')}
+                      <MetricValue value={card.value} />
                     </span>
                   )}
                 </div>

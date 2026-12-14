@@ -7,7 +7,7 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 export function useCountUp(target: number, options?: { durationMs?: number }): number {
   const durationMs = options?.durationMs ?? 420;
   const reduced = usePrefersReducedMotion();
-  const [display, setDisplay] = useState(target);
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
     if (reduced || durationMs <= 0) {
