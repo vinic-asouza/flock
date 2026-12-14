@@ -3,6 +3,7 @@ import type { Server } from 'http';
 import {
   STRIPE_WEBHOOK_PATH,
   createAppCorsMiddleware,
+  isCorsExempt,
   isCorsExemptPath,
 } from '../appCors';
 
@@ -24,6 +25,10 @@ function appWithCors() {
       return res.status(400).send('Invalid signature');
     }
     return res.status(200).json({ received: true });
+  });
+
+  app.get(STRIPE_WEBHOOK_PATH, (_req, res) => {
+    res.status(401).json({ error: 'Unauthorized' });
   });
 
   app.get('/health', (_req, res) => {
@@ -59,8 +64,19 @@ async function withServer(
   }
 }
 
+describe('isCorsExempt', () => {
+  it('should exempt only POST on the Stripe webhook path', () => {
+    expect(isCorsExempt(STRIPE_WEBHOOK_PATH, 'POST')).toBe(true);
+    expect(isCorsExempt(STRIPE_WEBHOOK_PATH, 'post')).toBe(true);
+    expect(isCorsExempt(STRIPE_WEBHOOK_PATH, 'GET')).toBe(false);
+    expect(isCorsExempt(STRIPE_WEBHOOK_PATH, 'OPTIONS')).toBe(false);
+    expect(isCorsExempt('/api/stripe/create-checkout-session', 'POST')).toBe(false);
+    expect(isCorsExempt('/health', 'GET')).toBe(false);
+  });
+});
+
 describe('isCorsExemptPath', () => {
-  it('should exempt only the Stripe webhook path', () => {
+  it('should match only the Stripe webhook path', () => {
     expect(isCorsExemptPath(STRIPE_WEBHOOK_PATH)).toBe(true);
     expect(isCorsExemptPath('/api/stripe/create-checkout-session')).toBe(false);
     expect(isCorsExemptPath('/health')).toBe(false);
@@ -68,7 +84,7 @@ describe('isCorsExemptPath', () => {
 });
 
 describe('createAppCorsMiddleware (production)', () => {
-  it('should return 400 for webhook without Origin and without signature, never 500', async () => {
+  it('should return 400 for webhook POST without Origin and without signature, never 500', async () => {
     await withServer(appWithCors(), async (baseUrl) => {
       const response = await fetch(`${baseUrl}${STRIPE_WEBHOOK_PATH}`, {
         method: 'POST',
@@ -82,22 +98,39 @@ describe('createAppCorsMiddleware (production)', () => {
     });
   });
 
-  it('should reject other routes without Origin in production', async () => {
+  it('should reject webhook GET without Origin with 403, not 500', async () => {
     await withServer(appWithCors(), async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/health`);
-      expect(response.status).toBe(500);
-      const body = (await response.json()) as { details?: string };
+      const response = await fetch(`${baseUrl}${STRIPE_WEBHOOK_PATH}`, {
+        method: 'GET',
+      });
+      expect(response.status).toBe(403);
+      expect(response.status).not.toBe(500);
+      const body = (await response.json()) as { error?: string; details?: string };
+      expect(body.error).toBe('Forbidden');
       expect(body.details).toBe('Origin required');
     });
   });
 
-  it('should reject other routes with a disallowed Origin', async () => {
+  it('should reject other routes without Origin in production with 403', async () => {
+    await withServer(appWithCors(), async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/health`);
+      expect(response.status).toBe(403);
+      expect(response.status).not.toBe(500);
+      const body = (await response.json()) as { error?: string; details?: string };
+      expect(body.error).toBe('Forbidden');
+      expect(body.details).toBe('Origin required');
+    });
+  });
+
+  it('should reject other routes with a disallowed Origin with 403', async () => {
     await withServer(appWithCors(), async (baseUrl) => {
       const response = await fetch(`${baseUrl}/health`, {
         headers: { Origin: 'https://evil.example.com' },
       });
-      expect(response.status).toBe(500);
-      const body = (await response.json()) as { details?: string };
+      expect(response.status).toBe(403);
+      expect(response.status).not.toBe(500);
+      const body = (await response.json()) as { error?: string; details?: string };
+      expect(body.error).toBe('Forbidden');
       expect(body.details).toBe('Not allowed by CORS');
     });
   });

@@ -58,7 +58,7 @@ app.use(requestIdMiddleware);
 // Latência HTTP → Prometheus `/metrics` + JSON `/api/internal/http-latency`
 app.use(httpLatencyMiddleware);
 
-// CORS — Painel, landing e Admin OPS; webhook Stripe isento (sem Origin)
+// CORS — Painel, landing e Admin OPS; POST webhook Stripe isento (sem Origin)
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:3001',
   process.env.LANDING_URL || 'http://localhost:3000',
