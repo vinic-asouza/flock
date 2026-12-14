@@ -115,7 +115,6 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
     'Tipo de recebimento',
     [
       'Batismo',
-      'Batismo infantil',
       'Transferência',
       'Reconciliação',
       'Profissão de fé',

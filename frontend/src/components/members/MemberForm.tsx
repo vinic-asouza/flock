@@ -1094,7 +1094,6 @@ export function MemberForm({ member, onSubmit, onCancel, onDirtyChange, isLoadin
               const base = [
                 { value: '', label: 'Selecione o tipo de recebimento' },
                 { value: 'Batismo', label: 'Batismo' },
-                { value: 'Batismo Infantil', label: 'Batismo Infantil' },
                 { value: 'Transferencia', label: 'Transferência' },
                 { value: 'Reconciliação', label: 'Reconciliação' },
                 { value: 'Profissão de fé', label: 'Profissão de fé' },
