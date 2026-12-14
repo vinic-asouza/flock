@@ -5,6 +5,8 @@ import type { ViewMode } from '@/components/members/ViewModeSelector';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { GroupCard } from './GroupCard';
 import { GroupCardCompact } from './GroupCardCompact';
+import { AnimateList } from '@/components/ui/AnimateList';
+import { ViewModeTransition } from '@/components/ui/ViewModeTransition';
 
 interface GroupListProps {
   groups: Group[];
@@ -58,36 +60,36 @@ export function GroupList({
     );
   }
 
-  if (viewMode === 'list') {
-    return (
-      <div className="flex flex-col">
-        {groups.map((group, index) => (
-          <GroupCardCompact
-            key={group.id}
-            group={group}
-            canEdit={canEdit}
-            listPosition={getStackedListPosition(index, groups.length)}
-            onClick={() => onGroupClick(group.id)}
-            onEdit={onEdit ? () => onEdit(group.id) : undefined}
-            onDelete={onDelete ? () => onDelete(group) : undefined}
-          />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
-      {groups.map((group) => (
-        <GroupCard
-          key={group.id}
-          group={group}
-          canEdit={canEdit}
-          onClick={() => onGroupClick(group.id)}
-          onEdit={onEdit ? () => onEdit(group.id) : undefined}
-          onDelete={onDelete ? () => onDelete(group) : undefined}
-        />
-      ))}
-    </div>
+    <ViewModeTransition mode={viewMode}>
+      {viewMode === 'list' ? (
+        <AnimateList className="flex flex-col">
+          {groups.map((group, index) => (
+            <GroupCardCompact
+              key={group.id}
+              group={group}
+              canEdit={canEdit}
+              listPosition={getStackedListPosition(index, groups.length)}
+              onClick={() => onGroupClick(group.id)}
+              onEdit={onEdit ? () => onEdit(group.id) : undefined}
+              onDelete={onDelete ? () => onDelete(group) : undefined}
+            />
+          ))}
+        </AnimateList>
+      ) : (
+        <AnimateList className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
+          {groups.map((group) => (
+            <GroupCard
+              key={group.id}
+              group={group}
+              canEdit={canEdit}
+              onClick={() => onGroupClick(group.id)}
+              onEdit={onEdit ? () => onEdit(group.id) : undefined}
+              onDelete={onDelete ? () => onDelete(group) : undefined}
+            />
+          ))}
+        </AnimateList>
+      )}
+    </ViewModeTransition>
   );
 }

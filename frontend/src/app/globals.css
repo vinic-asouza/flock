@@ -29,6 +29,24 @@
   }
 }
 
+@keyframes motion-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.motion-list-item {
+  animation: motion-fade-up var(--motion-fast) var(--motion-ease) both;
+}
+
+@keyframes motion-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.motion-view-enter {
+  animation: motion-fade var(--motion-fast) var(--motion-ease) both;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

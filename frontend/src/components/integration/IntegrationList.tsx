@@ -7,6 +7,7 @@ import { useIntegration } from '@/context/IntegrationContext';
 import { Download, RefreshCcw } from 'lucide-react';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { AnimateList } from '@/components/ui/AnimateList';
 
 interface IntegrationListProps {
   canEdit?: boolean;
@@ -172,7 +173,7 @@ export function IntegrationList({
         </div>
       </div>
 
-      <div className="flex flex-col">
+      <AnimateList className="flex flex-col">
         {integrationMembers.map((member, index) => (
           <IntegrationCard
             key={member.id}
@@ -187,7 +188,7 @@ export function IntegrationList({
             onView={() => onView(member)}
           />
         ))}
-      </div>
+      </AnimateList>
 
       {pagination && (
         <Pagination

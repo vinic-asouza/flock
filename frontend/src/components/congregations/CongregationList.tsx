@@ -9,6 +9,8 @@ import { CongregationCard } from './CongregationCard';
 import { CongregationCardCompact } from './CongregationCardCompact';
 import { CongregationSummaryBar } from './CongregationSummaryBar';
 import { CongregationsSkeleton } from './CongregationsSkeleton';
+import { AnimateList } from '@/components/ui/AnimateList';
+import { ViewModeTransition } from '@/components/ui/ViewModeTransition';
 
 interface CongregationListProps {
   search?: string;
@@ -138,48 +140,50 @@ export function CongregationList({
         exporting={exporting}
         viewModeSelector={viewModeSelector}
       />
-      {viewMode === 'list' ? (
-        <div className="flex min-w-0 flex-col">
-          {congregations.map((congregation, index) => (
-            <CongregationCardCompact
-              key={congregation.id}
-              congregation={congregation}
-              canEdit={canEdit}
-              listPosition={getStackedListPosition(index, congregations.length)}
-              onView={onView ? () => onView(congregation.id) : undefined}
-              onEdit={() => handleEdit(congregation.id)}
-              onDelete={() =>
-                handleDelete(
-                  congregation.id,
-                  congregation.name,
-                  congregation.activeMembersCount || 0,
-                  congregation.is_primary
-                )
-              }
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-          {congregations.map((congregation) => (
-            <CongregationCard
-              key={congregation.id}
-              congregation={congregation}
-              canEdit={canEdit}
-              onView={onView ? () => onView(congregation.id) : undefined}
-              onEdit={() => handleEdit(congregation.id)}
-              onDelete={() =>
-                handleDelete(
-                  congregation.id,
-                  congregation.name,
-                  congregation.activeMembersCount || 0,
-                  congregation.is_primary
-                )
-              }
-            />
-          ))}
-        </div>
-      )}
+      <ViewModeTransition mode={viewMode}>
+        {viewMode === 'list' ? (
+          <AnimateList className="flex min-w-0 flex-col">
+            {congregations.map((congregation, index) => (
+              <CongregationCardCompact
+                key={congregation.id}
+                congregation={congregation}
+                canEdit={canEdit}
+                listPosition={getStackedListPosition(index, congregations.length)}
+                onView={onView ? () => onView(congregation.id) : undefined}
+                onEdit={() => handleEdit(congregation.id)}
+                onDelete={() =>
+                  handleDelete(
+                    congregation.id,
+                    congregation.name,
+                    congregation.activeMembersCount || 0,
+                    congregation.is_primary
+                  )
+                }
+              />
+            ))}
+          </AnimateList>
+        ) : (
+          <AnimateList className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+            {congregations.map((congregation) => (
+              <CongregationCard
+                key={congregation.id}
+                congregation={congregation}
+                canEdit={canEdit}
+                onView={onView ? () => onView(congregation.id) : undefined}
+                onEdit={() => handleEdit(congregation.id)}
+                onDelete={() =>
+                  handleDelete(
+                    congregation.id,
+                    congregation.name,
+                    congregation.activeMembersCount || 0,
+                    congregation.is_primary
+                  )
+                }
+              />
+            ))}
+          </AnimateList>
+        )}
+      </ViewModeTransition>
     </div>
   );
 }

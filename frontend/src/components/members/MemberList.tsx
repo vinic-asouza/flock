@@ -9,6 +9,8 @@ import { MemberFilters } from '@/app/(main)/members/page';
 import { useMembers } from '@/context/MembersContext';
 import { Download, RefreshCcw, FileSpreadsheet } from 'lucide-react';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { AnimateList } from '@/components/ui/AnimateList';
+import { ViewModeTransition } from '@/components/ui/ViewModeTransition';
 import { getStackedListPosition } from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
@@ -226,9 +228,10 @@ export function MemberList({
       </div>
 
       {/* Lista de membros */}
-      {viewMode === 'list' ? (
-        <div className="flex flex-col">
-          {members.map((member, index) => (
+      <ViewModeTransition mode={viewMode}>
+        {viewMode === 'list' ? (
+          <AnimateList className="flex flex-col">
+            {members.map((member, index) => (
               <MemberCard
                 key={member.id}
                 member={member}
@@ -238,22 +241,23 @@ export function MemberList({
                 onEdit={() => handleEdit(member.id)}
                 onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
               />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {members.map((member) => (
-            <MemberCardGrid
-              key={member.id}
-              member={member}
-              canEdit={canEdit}
-              onView={() => handleView(member.id, member.name)}
-              onEdit={() => handleEdit(member.id)}
-              onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
-            />
-          ))}
-        </div>
-      )}
+            ))}
+          </AnimateList>
+        ) : (
+          <AnimateList className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {members.map((member) => (
+              <MemberCardGrid
+                key={member.id}
+                member={member}
+                canEdit={canEdit}
+                onView={() => handleView(member.id, member.name)}
+                onEdit={() => handleEdit(member.id)}
+                onChangeSituation={() => handleChangeSituation(member.id, member.name, member.situation, member.active)}
+              />
+            ))}
+          </AnimateList>
+        )}
+      </ViewModeTransition>
 
       {/* Paginação */}
       {pagination && (
