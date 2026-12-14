@@ -1,8 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { useInView } from '@/hooks/useInView';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useEffect, useId, useRef, useState } from 'react';
 import { LineChartData } from '@/types';
 import { CHART_STROKE, withAlpha } from '@/utils/chartPalette';
 
@@ -12,25 +10,11 @@ interface LineChartProps {
 }
 
 export function LineChart({ data, height = 300 }: LineChartProps) {
-  const reduced = usePrefersReducedMotion();
-  const { ref: inViewRef, inView } = useInView({ once: true });
-  const playedRef = useRef(false);
   const [hoveredPoint, setHoveredPoint] = useState<{ index: number; x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState(640);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const pathRef = useRef<SVGPathElement>(null);
-  const areaRef = useRef<SVGPathElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const gradientId = useId();
   const glowId = useId();
-  const dataKey = data?.map((d) => `${d.label}:${d.total}`).join('|') ?? '';
-
-  const setContainerNode = useCallback(
-    (node: HTMLDivElement | null) => {
-      containerRef.current = node;
-      inViewRef(node);
-    },
-    [inViewRef],
-  );
 
   useEffect(() => {
     const updateWidth = () => {
@@ -43,70 +27,6 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
     window.addEventListener('resize', updateWidth);
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
-
-  // pathLength=1 keeps dash units stable; play once per page load when in view
-  useEffect(() => {
-    const path = pathRef.current;
-    const area = areaRef.current;
-    if (!path) return;
-
-    const showFinal = () => {
-      path.style.strokeDasharray = '';
-      path.style.strokeDashoffset = '';
-      path.style.transition = '';
-      if (area) {
-        area.style.opacity = '1';
-        area.style.transition = '';
-      }
-    };
-
-    if (reduced) {
-      playedRef.current = true;
-      showFinal();
-      return;
-    }
-    if (playedRef.current) {
-      showFinal();
-      return;
-    }
-    if (!inView || !dataKey) {
-      path.style.transition = 'none';
-      path.style.strokeDasharray = '1';
-      path.style.strokeDashoffset = '1';
-      if (area) {
-        area.style.transition = 'none';
-        area.style.opacity = '0';
-      }
-      return;
-    }
-
-    playedRef.current = true;
-    path.style.transition = 'none';
-    path.style.strokeDasharray = '1';
-    path.style.strokeDashoffset = '1';
-    if (area) {
-      area.style.transition = 'none';
-      area.style.opacity = '0';
-    }
-    path.getBoundingClientRect(); // flush
-    path.style.transition = `stroke-dashoffset var(--motion-panel) var(--motion-ease)`;
-    path.style.strokeDashoffset = '0';
-    if (area) {
-      area.style.transition = `opacity var(--motion-panel) var(--motion-ease)`;
-      requestAnimationFrame(() => {
-        if (areaRef.current) areaRef.current.style.opacity = '1';
-      });
-    }
-
-    const clearDash = (event: TransitionEvent) => {
-      if (event.propertyName !== 'stroke-dashoffset') return;
-      path.style.strokeDasharray = '';
-      path.style.strokeDashoffset = '';
-      path.style.transition = '';
-    };
-    path.addEventListener('transitionend', clearDash);
-    return () => path.removeEventListener('transitionend', clearDash);
-  }, [dataKey, reduced, inView]);
 
   if (!data || data.length === 0) {
     return (
@@ -150,7 +70,7 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
   const stroke = CHART_STROKE;
 
   return (
-    <div ref={setContainerNode} className="relative w-full">
+    <div ref={containerRef} className="relative w-full">
       <svg
         width="100%"
         height={height}
@@ -181,26 +101,14 @@ export function LineChart({ data, height = 300 }: LineChartProps) {
           strokeWidth="1"
         />
 
+        <path d={areaPath} fill={`url(#${gradientId})`} />
         <path
-          ref={areaRef}
-          d={areaPath}
-          fill={`url(#${gradientId})`}
-          style={reduced ? undefined : { opacity: 0 }}
-        />
-        <path
-          ref={pathRef}
           d={linePath}
           fill="none"
           stroke={stroke}
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          pathLength={1}
-          style={
-            reduced
-              ? undefined
-              : { strokeDasharray: 1, strokeDashoffset: 1 }
-          }
           filter={hoveredPoint ? `url(#${glowId})` : undefined}
         />
 

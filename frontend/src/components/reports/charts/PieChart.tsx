@@ -1,10 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { easeOutCubic } from '@/hooks/easeOutCubic';
-import { useInView } from '@/hooks/useInView';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import { MOTION_PANEL_MS } from '@/lib/motion';
+import { useState } from 'react';
 import { PieChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
 import { formatPercentPtBr } from '@/utils';
@@ -16,38 +12,6 @@ interface PieChartProps {
 
 export function PieChart({ data, size = 200 }: PieChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [progress, setProgress] = useState(0);
-  const reduced = usePrefersReducedMotion();
-  const { ref: inViewRef, inView } = useInView({ once: true });
-  const playedRef = useRef(false);
-  const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
-
-  useEffect(() => {
-    if (reduced) {
-      playedRef.current = true;
-      setProgress(1);
-      return;
-    }
-    if (playedRef.current) {
-      setProgress(1);
-      return;
-    }
-    if (!inView || !dataKey) {
-      setProgress(0);
-      return;
-    }
-    playedRef.current = true;
-    setProgress(0);
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / MOTION_PANEL_MS);
-      setProgress(easeOutCubic(t));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [dataKey, reduced, inView]);
 
   if (!data || data.length === 0) {
     return (
@@ -67,8 +31,8 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
     const percentage = total > 0 ? (item.value / total) * 100 : 0;
     const angle = total > 0 ? (item.value / total) * 360 : 0;
     const startAngle = currentAngle;
-    const endAngle = currentAngle + angle * progress;
-    currentAngle += angle * progress;
+    const endAngle = currentAngle + angle;
+    currentAngle += angle;
 
     return {
       ...item,
@@ -118,14 +82,14 @@ export function PieChart({ data, size = 200 }: PieChartProps) {
   };
 
   return (
-    <div ref={inViewRef} className="relative flex flex-col items-center">
+    <div className="relative flex flex-col items-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="overflow-visible">
           {slices.map((slice) => {
             if (slice.value <= 0 || slice.endAngle - slice.startAngle < 0.01) return null;
             const isHovered = hoveredIndex === slice.index;
             const dimmed = hoveredIndex !== null && !isHovered;
-            const isSingleFullSlice = slices.length === 1 && total > 0 && progress >= 1;
+            const isSingleFullSlice = slices.length === 1 && total > 0;
             const fill = slice.color || CHART_STROKE;
             return (
               <path

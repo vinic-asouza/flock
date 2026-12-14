@@ -1,10 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { easeOutCubic } from '@/hooks/easeOutCubic';
-import { useInView } from '@/hooks/useInView';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import { MOTION_PANEL_MS } from '@/lib/motion';
 import { BarChartData } from '@/types';
 import { CHART_STROKE } from '@/utils/chartPalette';
 import { formatPercentPtBr } from '@/utils';
@@ -18,12 +13,6 @@ interface BarChartProps {
   scaleBy?: 'max' | 'total';
 }
 
-function animatedBarPct(percentage: number, index: number, progress: number): number {
-  const start = (Math.min(index, 7) / 7) * 0.35;
-  const localT = progress <= start ? 0 : Math.min(1, (progress - start) / (1 - start));
-  return percentage * easeOutCubic(localT);
-}
-
 export function BarChart({
   data,
   orientation = 'vertical',
@@ -31,39 +20,6 @@ export function BarChart({
   showPercentage = false,
   scaleBy = 'max',
 }: BarChartProps) {
-  const [progress, setProgress] = useState(0);
-  const reduced = usePrefersReducedMotion();
-  const { ref: inViewRef, inView } = useInView({ once: true });
-  const playedRef = useRef(false);
-  const dataKey = data?.map((d) => `${d.label}:${d.value}`).join('|') ?? '';
-
-  useEffect(() => {
-    if (reduced) {
-      playedRef.current = true;
-      setProgress(1);
-      return;
-    }
-    if (playedRef.current) {
-      setProgress(1);
-      return;
-    }
-    if (!inView || !dataKey) {
-      setProgress(0);
-      return;
-    }
-    playedRef.current = true;
-    setProgress(0);
-    let raf = 0;
-    const animStart = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - animStart) / MOTION_PANEL_MS);
-      setProgress(easeOutCubic(t));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [dataKey, reduced, inView]);
-
   if (!data || data.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center text-gray-500">
@@ -82,10 +38,9 @@ export function BarChart({
 
   if (orientation === 'horizontal') {
     return (
-      <div ref={inViewRef} className="space-y-3.5">
+      <div className="space-y-3.5">
         {sortedData.map((item, index) => {
           const percentage = (item.value / scaleDenominator) * 100;
-          const animatedPct = animatedBarPct(percentage, index, progress);
           const color = item.color || CHART_STROKE;
 
           return (
@@ -112,9 +67,9 @@ export function BarChart({
                 <div
                   className="h-full rounded-full"
                   style={{
-                    width: `${animatedPct}%`,
+                    width: `${percentage}%`,
                     backgroundColor: color,
-                    minWidth: item.value > 0 && animatedPct > 0 ? '6px' : '0px',
+                    minWidth: item.value > 0 ? '6px' : '0px',
                   }}
                 />
               </div>
@@ -126,11 +81,10 @@ export function BarChart({
   }
 
   return (
-    <div ref={inViewRef} className="flex h-64 items-end justify-between gap-2">
+    <div className="flex h-64 items-end justify-between gap-2">
       {sortedData.map((item, index) => {
         const percentage = (item.value / scaleDenominator) * 100;
-        const animatedPct = animatedBarPct(percentage, index, progress);
-        const barHeight = (animatedPct / 100) * 200;
+        const barHeight = (percentage / 100) * 200;
         const color = item.color || CHART_STROKE;
 
         return (
@@ -143,7 +97,7 @@ export function BarChart({
               style={{
                 height: `${barHeight}px`,
                 backgroundColor: color,
-                minHeight: item.value > 0 && animatedPct > 0 ? '4px' : '0px',
+                minHeight: item.value > 0 ? '4px' : '0px',
               }}
             />
             <div className="mt-2 origin-left -rotate-45 text-center text-xs text-gray-600">

@@ -69,16 +69,17 @@ Compor com `Skeleton` base:
 ### MOTION-001: Tom misto
 
 - App (Modal, Select, cards, view mode): ~200ms
-- Painel (KPIs, charts): ~1000ms (`--motion-panel` / `MOTION_PANEL_MS`)
+- Painel (KPIs count-up): ~1000ms (`--motion-panel` / `MOTION_PANEL_MS`)
+- Charts Line/Pie/Bar: **sem** enter animation (estáticos)
 - Sem Framer Motion; Headless UI Transition + CSS/hooks
 
 ### MOTION-002: Reduced motion
 
 - Respeitar `prefers-reduced-motion: reduce`
 
-### MOTION-003: Painel uma vez por carga
+### MOTION-003: KPIs uma vez por carga
 
-- Count-up e charts disparam **uma vez** ao entrar no viewport após carregar a página (`useInView({ once: true })`)
+- Count-up dispara **uma vez** ao entrar no viewport (`useInView({ once: true })`)
 - Mudança de dados ou reentrada no scroll **não** reanima; só atualiza o valor final
 
 ### MOTION-004: Navegação de cards

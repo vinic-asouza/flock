@@ -25,7 +25,7 @@ Após a padronização de loadings (DEV-274), o produto ainda abre superfícies 
 
 1. Abrir/fechar modais e seletores com enter/exit claros e sem jank.
 2. Entrada suave de cards e troca compacto ↔ detalhado sem hard cut.
-3. No painel: contagem nos KPIs + entrada animada em linha, pizza e barras.
+3. No painel: contagem nos KPIs (uma vez no viewport); charts Line/Pie/Bar estáticos.
 4. Respeitar `prefers-reduced-motion: reduce` (estado final imediato).
 
 ## Não-objetivos
@@ -45,7 +45,7 @@ tokens CSS (--motion-*)
   → Transition (Headless UI) em Modal / Select
   → classes utilitárias (cards, view mode)
   → hooks (usePrefersReducedMotion, useCountUp)
-  → charts SVG (Line / Pie / Bar) com animação própria
+  → charts SVG estáticos (sem enter animation)
 ```
 
 ### Unidades
@@ -54,13 +54,13 @@ tokens CSS (--motion-*)
 | --- | --- | --- |
 | Tokens / CSS motion | Durações, easings, keyframes, reduced-motion | globals CSS |
 | `usePrefersReducedMotion` | Detecta preferência do SO | `matchMedia` |
-| `useCountUp` | Anima número 0→N; reancora quando `value`/key muda | reduced-motion |
+| `useCountUp` | Anima número 0→N uma vez no viewport | reduced-motion, `useInView` |
 | `Modal` | Enter/exit overlay + painel via `Transition` | Headless UI |
 | `Select` | Enter/exit dropdown via `Transition` | Headless UI |
 | Cards / listas | Fade+slide + stagger limitado | CSS |
 | `ViewModeSelector` + container | Crossfade do conteúdo ao trocar modo | CSS / estado |
-| `SummaryCards` | Contagem nos valores | `useCountUp` |
-| `LineChart` / `PieChart` / `BarChart` | Entrada presente; re-run em mudança de dados | SVG + key/effect |
+| `SummaryCards` | Contagem nos valores (uma vez) | `useCountUp` |
+| `LineChart` / `PieChart` / `BarChart` | Render estático (sem enter motion) | SVG |
 
 ## Especificação por superfície
 
@@ -102,26 +102,15 @@ tokens CSS (--motion-*)
 
 **KPIs (`SummaryCards`)**
 
-- Cada valor numérico usa `useCountUp`.
-- Quando `value` muda (ou a assinatura do dataset muda), reinicia a contagem.
+- Cada valor numérico usa `useCountUp` **uma vez** ao entrar no viewport.
+- Mudança de dados depois do play só atualiza o valor final (sem replay).
 - Loading skeleton existente permanece; contagem só com dados prontos.
 - Card “Em Integração” com `hideNumericWhenUnavailable` não anima número oculto.
 
-**Gráfico de crescimento (`LineChart`)**
+**Charts (`LineChart` / `PieChart` / `BarChart`)**
 
-- Path stroke-dashoffset draw (~400–500ms) + área fill fade-in.
-- Reexecuta quando `data` muda (key estável da série).
-
-**Pizza (`PieChart`)**
-
-- Fatias: **sweep angular** a partir de −90° (topo), ~400–500ms; sem scale do grupo.
-- Hover existente permanece após a entrada.
-
-**Barras (`BarChart`)**
-
-- Horizontal: width 0 → alvo; vertical: height 0 → alvo.
-- Stagger curto entre barras (cap de delay).
-- Reexecuta quando `data` muda.
+- Sem enter animation — render estático.
+- Hover/tooltip existentes permanecem.
 
 ## Reduced motion
 
@@ -158,8 +147,8 @@ Hooks leem a mesma preferência e retornam valor final imediatamente.
 - [ ] Modal e Select têm enter/exit perceptíveis (~200ms) e usáveis.
 - [ ] Cards de lista entram com fade/slide sutil; stagger limitado.
 - [ ] Troca compacto/detalhado não é hard cut.
-- [ ] KPIs contam ao entrar no viewport e reanimam quando dados mudam.
-- [ ] Line / Pie / Bar animam ao entrar no viewport e reanimam quando dados mudam.
+- [ ] KPIs contam uma vez ao entrar no viewport; sem replay em filtro/scroll.
+- [ ] Line / Pie / Bar sem enter animation (estáticos).
 - [ ] Com reduced motion, UI correta sem animações.
 
 ## Implementação (ordem sugerida)
