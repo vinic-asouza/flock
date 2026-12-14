@@ -1034,9 +1034,48 @@ export async function handleCheckoutCompleted(
   });
 }
 
+/**
+ * Reativação = mesma assinatura, cancelamento agendado desfeito.
+ * Nova compra após `canceled` não conta (subscription id diferente).
+ */
+function isScheduledCancellationUndone(
+  subscription: Stripe.Subscription,
+  previousStripeSubscriptionId: string | null | undefined,
+  previousAttributes?: Partial<Stripe.Subscription> | null
+): boolean {
+  if (subscription.status !== 'active' && subscription.status !== 'trialing') {
+    return false;
+  }
+  if (!previousStripeSubscriptionId || previousStripeSubscriptionId !== subscription.id) {
+    return false;
+  }
+
+  const prev = previousAttributes as {
+    cancel_at_period_end?: boolean;
+    cancel_at?: number | null;
+  } | null | undefined;
+
+  const wasScheduled =
+    prev?.cancel_at_period_end === true || typeof prev?.cancel_at === 'number';
+  if (!wasScheduled) return false;
+
+  const itemPeriodEnd = subscription.items?.data?.[0]?.current_period_end;
+  const stillScheduled = resolveScheduledCancellation({
+    subscriptionId: subscription.id,
+    status: subscription.status,
+    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    cancelAt: subscription.cancel_at,
+    canceledAt: subscription.canceled_at,
+    itemPeriodEnd: typeof itemPeriodEnd === 'number' ? itemPeriodEnd : null,
+  });
+
+  return !stillScheduled;
+}
+
 export async function handleSubscriptionUpdated(
   subscription: Stripe.Subscription,
-  eventCreated: number
+  eventCreated: number,
+  previousAttributes?: Partial<Stripe.Subscription> | null
 ): Promise<void> {
   const customerId =
     typeof subscription.customer === 'string'
@@ -1140,28 +1179,18 @@ export async function handleSubscriptionUpdated(
     source: 'webhook',
   });
 
-  const isNowActive = subscription.status === 'active';
   const sub = subscription as Stripe.Subscription & {
     cancel_at_period_end?: boolean;
     canceled_at?: number | null;
     cancel_at?: number | null;
   };
 
-  // SL09: variável nomeada corretamente — verdadeiro quando cancelamento agendado foi removido
-  const cancelAtPeriodEndRemoved = sub.cancel_at_period_end === false;
-
-  const hadPreviousSubscription =
-    churchBeforeUpdate?.stripe_subscription_id != null &&
-    churchBeforeUpdate.stripe_subscription_id !== undefined;
-
-  const wasCanceled =
-    hadPreviousSubscription &&
-    (churchBeforeUpdate?.subscription_status === 'canceled' ||
-      (churchBeforeUpdate?.subscription_end_date != null &&
-        new Date(churchBeforeUpdate.subscription_end_date) < new Date()));
-
-  // SL09: reativação = era cancelada/agendada e agora está ativa sem agendamento
-  const isReactivated = isNowActive && cancelAtPeriodEndRemoved && wasCanceled;
+  // SL09 / DEV-273: só ao desfazer cancelamento agendado na mesma subscription
+  const isReactivated = isScheduledCancellationUndone(
+    subscription,
+    churchBeforeUpdate?.stripe_subscription_id,
+    previousAttributes
+  );
 
   if (isReactivated) {
     const userEmail = await getUserEmailFromChurch(church.id);
@@ -1403,6 +1432,11 @@ export async function handlePaymentSucceeded(
     source: 'webhook',
   });
 
+  // DEV-273: renovação só em ciclo recorrente — não na 1ª fatura (subscription_create)
+  if (invoice.billing_reason !== 'subscription_cycle') {
+    return;
+  }
+
   const userEmail = await getUserEmailFromChurch(updateResult.id);
   if (!userEmail) return;
 
@@ -1509,7 +1543,11 @@ async function dispatchWebhookEvent(event: Stripe.Event): Promise<void> {
       await handleSubscriptionCreated(event.data.object as Stripe.Subscription, eventCreated);
       break;
     case 'customer.subscription.updated':
-      await handleSubscriptionUpdated(event.data.object as Stripe.Subscription, eventCreated);
+      await handleSubscriptionUpdated(
+        event.data.object as Stripe.Subscription,
+        eventCreated,
+        event.data.previous_attributes as Partial<Stripe.Subscription> | undefined
+      );
       break;
     case 'customer.subscription.deleted':
       await handleSubscriptionDeleted(event.data.object as Stripe.Subscription, eventCreated);

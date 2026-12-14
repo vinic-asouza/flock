@@ -134,9 +134,9 @@ Fonte: `HANDLED_EVENT_TYPES` / `switch` em `stripeWebhookService.ts`.
 | --- | --- | --- |
 | `checkout.session.completed` | Checkout Session paga/concluída | Vincula customer/subscription à igreja ou cria pending; define plano pelo price ID |
 | `customer.subscription.created` | Assinatura criada | Atualiza se ainda não vinculada; **no-op** se checkout já processou (anti-duplicata) |
-| `customer.subscription.updated` | Mudança de plano/status/`cancel_at_period_end` | Atualiza status, plano, datas; pode forçar plano 100 se cancelada/expirada |
+| `customer.subscription.updated` | Mudança de plano/status/`cancel_at_period_end` | Atualiza status, plano, datas; pode forçar plano 100 se cancelada/expirada. E-mail \"Assinatura Reativada\" só se a mesma subscription desfizer cancelamento agendado (`previous_attributes`) |
 | `customer.subscription.deleted` | Assinatura cancelada/removida | Marca cancelada; caminho para plano free quando aplicável |
-| `invoice.payment_succeeded` | Fatura paga (incl. renovação) | Reforça status ativo / sync plano |
+| `invoice.payment_succeeded` | Fatura paga (incl. renovação) | Reforça status ativo / sync plano. E-mail \"Renovação Confirmada\" só com `billing_reason = subscription_cycle` (não na 1ª fatura / `subscription_create`) |
 | `invoice.payment_failed` | Cobrança falhou | Status `past_due` + efeitos de quota no produto |
 
 Outros tipos chegam → log “não tratado”; não falham o claim de forma a quebrarem o endpoint de forma esperada (ver serviço).

@@ -1,9 +1,9 @@
 ---
 type: regras-modulo
 modulo: billing
-ultima_atualizacao: 2026-10-20
-versao: "1.2"
-total_regras: 20
+ultima_atualizacao: 2026-12-14
+versao: "1.3"
+total_regras: 21
 tags: [regras, modulo:billing]
 ver_tambem:
   - "[[02_regras-de-negocio/regras-gerais]]"
@@ -39,6 +39,7 @@ Monetizar por plano, sincronizar Stripe e aplicar limites/downgrades.
 | BR-BILL-018 | Checkout na moeda do preço | Restrição | Ativo |
 | BR-BILL-019 | Fatura aberta confirma no Stripe | Gatilho | Ativo |
 | BR-BILL-020 | Cancelamento agendado no histórico | Gatilho | Ativo |
+| BR-BILL-021 | Gatilhos de e-mail pós-cobrança | Gatilho | Ativo |
 
 ---
 
@@ -252,6 +253,16 @@ Monetizar por plano, sincronizar Stripe e aplicar limites/downgrades.
 - **Testado em:** `billingPresentation.test.ts`
 - **Depende de:** —
 
+### BR-BILL-021: Gatilhos de e-mail pós-cobrança
+- **Declaração:** Na primeira assinatura o owner recebe só \"Pagamento Confirmado\". \"Renovação Confirmada\" sai apenas em `invoice.payment_succeeded` com `billing_reason = subscription_cycle`. \"Assinatura Reativada\" sai só quando a mesma subscription desfaz cancelamento agendado (`previous_attributes` com agenda + agenda limpa agora). Nova compra após `canceled` não dispara reativação.
+- **Tipo:** Gatilho
+- **Gatilho:** Webhooks `checkout.session.completed` / `customer.subscription.*` / `invoice.payment_succeeded`
+- **Comportamento esperado:** Um e-mail de confirmação na 1ª compra; renovação só em ciclo; reativação só ao desfazer agenda
+- **Comportamento em violação:** Três e-mails na primeira compra (confirmado + reativada + renovação)
+- **Implementado em:** `stripeWebhookService.ts` (`isScheduledCancellationUndone`, gate em `handlePaymentSucceeded`)
+- **Testado em:** N/A — validação analítica DEV-273; smoke Stripe recomendado
+- **Depende de:** [[BR-BILL-020]]
+
 ---
 
 ## ⚠️ Regras Inferidas (Aguardando Confirmação)
@@ -261,4 +272,4 @@ Monetizar por plano, sincronizar Stripe e aplicar limites/downgrades.
 
 ---
 
-*Atualizado em 2026-10-20 (BR-BILL-020 — hora do pagamento confirmado e rótulo do log, DEV-166).*
+*Atualizado em 2026-12-14 (BR-BILL-021 — gatilhos de e-mail pós-cobrança, DEV-273).*
