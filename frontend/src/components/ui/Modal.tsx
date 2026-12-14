@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { Fragment, useEffect, useRef } from 'react';
+import { Transition, TransitionChild } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -120,8 +121,6 @@ export function Modal({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const sizeClasses = {
     sm: 'max-w-md',
     md: 'max-w-lg',
@@ -132,65 +131,85 @@ export function Modal({
   };
 
   return (
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-    >
-      {/* Backdrop */}
+    <Transition show={isOpen} as={Fragment}>
       <div
-        className="absolute inset-0 bg-primary/40 transition-opacity"
-        onClick={closeOnOverlayClick ? onClose : undefined}
-      />
-      
-      {/* Modal */}
-      <div
-        ref={modalRef}
-        className={clsx(
-          'relative bg-white shadow-sm w-full overflow-hidden flex flex-col',
-          'max-h-full sm:max-h-[min(90dvh,90%)]',
-          'rounded-t-xl sm:rounded-xl',
-          'mx-0 sm:mx-auto',
-          sizeClasses[size]
-        )}
-        onClick={(e) => e.stopPropagation()}
+        ref={overlayRef}
+        className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 shrink-0 px-4 py-4 sm:p-6 border-b border-primary/10">
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
-            {description ? (
-              <div className="text-sm text-muted mt-1">{description}</div>
+        <TransitionChild
+          as={Fragment}
+          enter="ease-out duration-200"
+          enterFrom="opacity-0"
+          enterTo="opacity-100"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100"
+          leaveTo="opacity-0"
+        >
+          <div
+            className="absolute inset-0 bg-primary/40"
+            onClick={closeOnOverlayClick ? onClose : undefined}
+          />
+        </TransitionChild>
+
+        <TransitionChild
+          as={Fragment}
+          enter="ease-out duration-200"
+          enterFrom="opacity-0 translate-y-full sm:translate-y-2 sm:scale-[0.98]"
+          enterTo="opacity-100 translate-y-0 sm:scale-100"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100 translate-y-0 sm:scale-100"
+          leaveTo="opacity-0 translate-y-full sm:translate-y-2 sm:scale-[0.98]"
+        >
+          <div
+            ref={modalRef}
+            className={clsx(
+              'relative bg-white shadow-sm w-full overflow-hidden flex flex-col',
+              'max-h-full sm:max-h-[min(90dvh,90%)]',
+              'rounded-t-xl sm:rounded-xl',
+              'mx-0 sm:mx-auto',
+              sizeClasses[size]
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 shrink-0 px-4 py-4 sm:p-6 border-b border-primary/10">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
+                {description ? (
+                  <div className="text-sm text-muted mt-1">{description}</div>
+                ) : null}
+              </div>
+              {showCloseButton && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-brand-500 hover:text-primary hover:bg-accent-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                  aria-label="Fechar modal"
+                >
+                  <X size={20} />
+                </button>
+              )}
+            </div>
+
+            {/* Content */}
+            <div
+              className={clsx(
+                'flex-1 min-h-0 overflow-x-hidden overscroll-contain [&_input]:scroll-mb-24 [&_select]:scroll-mb-24 [&_textarea]:scroll-mb-24',
+                scrollBody ? 'overflow-y-auto' : 'overflow-hidden flex flex-col',
+                contentClassName
+              )}
+            >
+              {children}
+            </div>
+
+            {footer ? (
+              <div className="shrink-0 border-t border-primary/10 bg-canvas">
+                {footer}
+              </div>
             ) : null}
           </div>
-          {showCloseButton && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-brand-500 hover:text-primary hover:bg-accent-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
-              aria-label="Fechar modal"
-            >
-              <X size={20} />
-            </button>
-          )}
-        </div>
-
-        {/* Content */}
-        <div
-          className={clsx(
-            'flex-1 min-h-0 overflow-x-hidden overscroll-contain [&_input]:scroll-mb-24 [&_select]:scroll-mb-24 [&_textarea]:scroll-mb-24',
-            scrollBody ? 'overflow-y-auto' : 'overflow-hidden flex flex-col',
-            contentClassName
-          )}
-        >
-          {children}
-        </div>
-
-        {footer ? (
-          <div className="shrink-0 border-t border-primary/10 bg-canvas">
-            {footer}
-          </div>
-        ) : null}
+        </TransitionChild>
       </div>
-    </div>
+    </Transition>
   );
-} 
+}
