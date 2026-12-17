@@ -1,9 +1,9 @@
 ---
 type: regras-modulo
 modulo: membros
-ultima_atualizacao: 2026-10-26
-versao: "1.4"
-total_regras: 23
+ultima_atualizacao: 2026-12-17
+versao: "1.5"
+total_regras: 24
 tags: [regras, modulo:membros]
 ver_tambem:
   - "[[02_regras-de-negocio/regras-gerais]]"
@@ -32,7 +32,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 | BR-MEM-011 | Inativação limpa agenda futura | Gatilho | Ativo |
 | BR-MEM-012 | Contagem só ativos | Fato | Ativo |
 | BR-MEM-013 | Link público válido | Restrição | Ativo |
-| BR-MEM-014 | Link e plano | Restrição | Ativo |
+| BR-MEM-014 | Link e plano (cota checada na aprovação) | Restrição | Ativo |
 | BR-MEM-015 | Race de max_uses | Gatilho | Ativo |
 | BR-MEM-016 | Validade de link de registro | Restrição | Ativo |
 | BR-MEM-017 | Congregação obrigatória | Restrição | Ativo |
@@ -42,6 +42,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 | BR-MEM-021 | Consentimento de comunicação | Fato | Ativo |
 | BR-MEM-022 | Revisão de duplicidade no autocadastro | Gatilho | Ativo |
 | BR-MEM-023 | Situação do membro e active derivado | Fato | Ativo |
+| BR-MEM-024 | Aprovação de cadastros do autocadastro | Gatilho | Ativo |
 
 ---
 
@@ -204,27 +205,37 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Testado em:** `utils/__tests__/memberSituation.test.ts`
 - **Depende de:** [[BR-MEM-012]], [[BR-MEM-011]], [[BR-MEM-009]]
 
+### BR-MEM-024: Aprovação de cadastros do autocadastro
+- **Declaração:** Cadastros enviados por link público de autocadastro ficam em `member_registration_requests` (pendentes), fora de listas, relatórios, exportações e cota. Admin/Editor (do escopo de congregação do cadastro) podem **aprovar**, **editar e aprovar** ou **rejeitar**. Aprovar cria o membro `ativo` (valida cota/`past_due`, congregação, ministérios; consentimento mantém origem `public` com a data do envio e o aprovador só pode revogá-lo). Rejeitar exclui os dados enviados. Ambas as decisões são auditadas (`public_registration_approved` / `public_registration_rejected`). O envio continua contando em `current_uses` e há teto de 200 pendências por igreja.
+- **Tipo:** Gatilho
+- **Gatilho:** POST público; `POST /api/members/pending-registrations/:id/approve`; `DELETE /api/members/pending-registrations/:id`
+- **Comportamento esperado:** Fila revisada por Admin/Editor; Leitor não vê a fila
+- **Comportamento em violação:** 403 (limite/role/escopo), 404 (já decidido/inexistente), 409 (fila cheia no envio)
+- **Implementado em:** `publicRegistrationController.ts`, `pendingRegistrationController.ts`, `utils/pendingRegistration.ts`, migration `20261217230000_dev_281_member_registration_requests`
+- **Testado em:** `utils/__tests__/pendingRegistration.test.ts`
+- **Depende de:** [[BR-MEM-001]], [[BR-MEM-009]], [[BR-MEM-013]], [[BR-MEM-021]]
+
 ### 🔗 Regras de Relacionamento
 
 ### BR-MEM-013: Link público válido
-- **Declaração:** Autocadastro só com token existente, is_active, não expirado e abaixo de max_uses.
+- **Declaração:** Autocadastro só com token existente, is_active, não expirado e abaixo de max_uses. O envio válido cria uma **solicitação pendente** (ver [[BR-MEM-024]]), não o membro.
 - **Tipo:** Restrição
 - **Gatilho:** POST public register
-- **Comportamento esperado:** Membro criado
+- **Comportamento esperado:** Solicitação pendente criada (201 `status: pending`)
 - **Comportamento em violação:** 403/404 link
 - **Implementado em:** `publicRegistrationAuth.ts`
 - **Testado em:** N/A — sem suite dedicada
 - **Depende de:** [[BR-GEN-023]]
 
 ### BR-MEM-014: Link e plano
-- **Declaração:** Cadastro público também exige capacidade no plano.
+- **Declaração:** O envio pelo link público **não** consome nem checa a cota do plano (DEV-281). A capacidade do plano e `past_due` são exigidas na **aprovação** do cadastro.
 - **Tipo:** Restrição
-- **Gatilho:** Public create
-- **Comportamento esperado:** OK
-- **Comportamento em violação:** 403 Limite
-- **Implementado em:** `publicRegistrationController.ts`
-- **Testado em:** N/A — sem suite dedicada
-- **Depende de:** —
+- **Gatilho:** Aprovação de cadastro pendente
+- **Comportamento esperado:** Membro criado e cota consumida
+- **Comportamento em violação:** 403 Limite (a pendência permanece)
+- **Implementado em:** `pendingRegistrationController.approvePendingRegistration`
+- **Testado em:** N/A — sem suite HTTP
+- **Depende de:** [[BR-MEM-001]], [[BR-MEM-024]]
 
 ### BR-MEM-015: Race de max_uses
 - **Declaração:** Se incrementar usos falhar por limite, reverter membro criado.
@@ -287,12 +298,12 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** —
 
 ### BR-MEM-022: Revisão de duplicidade no autocadastro
-- **Declaração:** O autocadastro nunca informa que outra pessoa já existe. Se nome+nascimento ou e-mail coincidem, o membro é criado com `duplicate_review_pending`. Um PUT interno bem-sucedido zera a flag. A resposta pública omite essa flag.
+- **Declaração:** O autocadastro nunca informa que outra pessoa já existe. Se nome+nascimento ou e-mail coincidem, o membro é criado **na aprovação** com `duplicate_review_pending`. Um PUT interno bem-sucedido zera a flag. A resposta pública omite essa flag.
 - **Tipo:** Gatilho
-- **Gatilho:** POST `/api/public/registration/:token`
+- **Gatilho:** Aprovação do cadastro pendente (antes: POST `/api/public/registration/:token`)
 - **Comportamento esperado:** Sucesso idêntico para o visitante; aviso na ficha para reader+
 - **Comportamento em violação:** —
-- **Implementado em:** `publicRegistrationController.ts`
+- **Implementado em:** `pendingRegistrationController.ts`
 - **Testado em:** N/A — sem suite HTTP
 - **Depende de:** [[BR-MEM-002]], [[BR-MEM-003]]
 

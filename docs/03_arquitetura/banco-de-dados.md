@@ -1,7 +1,7 @@
 ---
 type: banco-de-dados
-ultima_atualizacao: 2026-09-15
-versao: "1.3"
+ultima_atualizacao: 2026-12-17
+versao: "1.4"
 banco: PostgreSQL 17.4 (Supabase flock-app-01, sa-east-1)
 orm: nenhum (@supabase/supabase-js ^2.38 — PostgREST)
 tags: [arquitetura, banco-de-dados, schema, ERD]
@@ -25,7 +25,7 @@ tags: [arquitetura, banco-de-dados, schema, ERD]
 | ORM | **Nenhum** — acesso via `@supabase/supabase-js` (^2.38.0) |
 | Cliente backend | `supabaseAdmin` / `db` com **service_role** (bypassa RLS) |
 | Cliente auth | `supabase` anon key — apenas `supabase.auth.*` |
-| Schema de domínio | `public` (17 tabelas) + `auth.users` (Supabase Auth) |
+| Schema de domínio | `public` (18 tabelas) + `auth.users` (Supabase Auth) |
 | Estratégia de IDs | **UUID**; default `gen_random_uuid()` ou `extensions.uuid_generate_v4()` |
 | Nomenclatura | Tabelas/colunas em **snake_case** (inglês); enums misturam PT/EN |
 | Soft delete | **Não há `deleted_at`**. Flags: `members.active`, links `is_active`, grupos `status` (bool), calendário `status` text. Muitos recursos usam **DELETE físico**. |
@@ -494,6 +494,26 @@ erDiagram
 **CHECK:** `(member_id NOT NULL AND guest_name NULL) OR (member_id NULL AND guest_name NOT NULL)`.
 
 **Índices:** `calendar_item_id`, `member_id`, UNIQUE `(calendar_item_id, member_id)`.
+
+---
+
+#### member_registration_requests
+> Fila de cadastros enviados por link público de autocadastro, aguardando aprovação de Admin/Editor (DEV-281). **Não** aparece em members/relatórios/cota. Migration versionada em `supabase/migrations/20261217230000_dev_281_member_registration_requests.sql` (aplicação manual).
+
+| Campo | Tipo | Restrições | Default | Descrição |
+| --- | --- | --- | --- | --- |
+| id | uuid | PK | `gen_random_uuid()` | Identificador |
+| church_id | uuid | NOT NULL | — | Tenant |
+| link_id | uuid | NULL, FK SET NULL → public_registration_links | — | Link de origem |
+| link_name | text | NULL | — | Nota do link (para exibição/auditoria) |
+| congregation_id | uuid | NOT NULL, FK CASCADE → congregations | — | Congregação do link |
+| name | text | NOT NULL | — | Nome (exibição na fila) |
+| payload | jsonb | NOT NULL | — | Dados do formulário (inclui `groups`, `communication_consent`) |
+| created_at | timestamptz | NOT NULL | `now()` | Envio |
+
+**Índices:** `(church_id, created_at)`.  
+**RLS:** habilitada + `deny_anon` restritivo (acesso via service_role).  
+**Ciclo de vida:** aprovar → cria `members` e apaga a linha; rejeitar → apaga a linha (auditoria em `audit_logs`, entity `member`).
 
 ---
 

@@ -1,13 +1,14 @@
 ---
 type: index
 titulo: Release Notes
-ultima_atualizacao: 2026-12-14
+ultima_atualizacao: 2026-12-17
 ---
 
 # Release Notes
 
 | Versão | Data | Status | Issues | PR |
 | --- | --- | --- | --- | --- |
+| [v1.1.0](./v1.1.0-2026-12-17.md) | 2026-12-17 | Draft | DEV-281 | #143 |
 | [v1.0.6](./v1.0.6-2026-12-14.md) | 2026-12-14 | Draft | DEV-276 | #136 |
 | [v1.0.5](./v1.0.5-2026-12-14.md) | 2026-12-14 | Draft | DEV-274 | #135 |
 | [v1.0.4](./v1.0.4-2026-12-14.md) | 2026-12-14 | Draft | DEV-271 | #134 |
