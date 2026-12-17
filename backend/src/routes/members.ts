@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { listMembers, getMember, createMember, updateMember, deleteMember, createBatchMembers, getMemberReports, getBirthdaysCount, getBirthdaysList, setMemberStatus } from '../controllers/memberController';
+import {
+  listPendingRegistrations,
+  getPendingRegistrationsCount,
+  approvePendingRegistration,
+  rejectPendingRegistration,
+} from '../controllers/pendingRegistrationController';
 import { validateImport, importMembersFromCSV } from '../controllers/memberImportController';
 import authMiddleware from '../middlewares/auth';
 import { requireRole } from '../middlewares/requireRole';
@@ -41,6 +47,13 @@ router.post('/import/validate', requireRole('editor'), uploadCSV.single('file'),
 
 // Importar membros do CSV
 router.post('/import', requireRole('editor'), uploadCSV.single('file'), importMembersFromCSV);
+
+// DEV-281: fila de aprovação de cadastros enviados por link público (editor+).
+// Declarar antes de '/:id' para não colidir com o parâmetro.
+router.get('/pending-registrations', requireRole('editor'), listPendingRegistrations);
+router.get('/pending-registrations/count', requireRole('editor'), getPendingRegistrationsCount);
+router.post('/pending-registrations/:id/approve', requireRole('editor'), approvePendingRegistration);
+router.delete('/pending-registrations/:id', requireRole('editor'), rejectPendingRegistration);
 
 // Buscar um membro específico
 router.get('/:id', getMember);
