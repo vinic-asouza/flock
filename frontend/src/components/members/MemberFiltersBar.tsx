@@ -183,7 +183,7 @@ export function MemberFiltersBar({
             <>
               <button
                 type="button"
-                onClick={() => handleSortingChange('name', sorting.sort_by === 'name' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
+                onClick={() => handleSortingChange('name', sorting.sort_by === 'name' ? (sorting.sort_order === 'asc' ? 'desc' : 'asc') : 'asc')}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'name' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Nome</span>
@@ -191,7 +191,7 @@ export function MemberFiltersBar({
               </button>
               <button
                 type="button"
-                onClick={() => handleSortingChange('birth', sorting.sort_by === 'birth' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
+                onClick={() => handleSortingChange('birth', sorting.sort_by === 'birth' ? (sorting.sort_order === 'desc' ? 'asc' : 'desc') : 'desc')}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'birth' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Idade</span>
@@ -199,7 +199,7 @@ export function MemberFiltersBar({
               </button>
               <button
                 type="button"
-                onClick={() => handleSortingChange('baptism_date', sorting.sort_by === 'baptism_date' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
+                onClick={() => handleSortingChange('baptism_date', sorting.sort_by === 'baptism_date' ? (sorting.sort_order === 'desc' ? 'asc' : 'desc') : 'desc')}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'baptism_date' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Batismo</span>
@@ -207,7 +207,7 @@ export function MemberFiltersBar({
               </button>
               <button
                 type="button"
-                onClick={() => handleSortingChange('admission_date', sorting.sort_by === 'admission_date' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
+                onClick={() => handleSortingChange('admission_date', sorting.sort_by === 'admission_date' ? (sorting.sort_order === 'desc' ? 'asc' : 'desc') : 'desc')}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'admission_date' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Recebimento</span>
@@ -215,7 +215,7 @@ export function MemberFiltersBar({
               </button>
               <button
                 type="button"
-                onClick={() => handleSortingChange('created_at', sorting.sort_by === 'created_at' && sorting.sort_order === 'desc' ? 'asc' : 'desc')}
+                onClick={() => handleSortingChange('created_at', sorting.sort_by === 'created_at' ? (sorting.sort_order === 'desc' ? 'asc' : 'desc') : 'desc')}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-accent-50 flex items-center justify-between ${sorting.sort_by === 'created_at' ? 'bg-canvas text-foreground' : 'text-brand-700'}`}
               >
                 <span>Data de Criação</span>

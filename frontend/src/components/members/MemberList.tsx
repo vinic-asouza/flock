@@ -7,7 +7,8 @@ import { ViewMode } from './ViewModeSelector';
 import { Pagination } from '../common/Pagination';
 import { MemberFilters } from '@/app/(main)/members/page';
 import { useMembers } from '@/context/MembersContext';
-import { Download, RefreshCcw, FileSpreadsheet } from 'lucide-react';
+import { Download, RefreshCcw, FileSpreadsheet, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { AnimateList } from '@/components/ui/AnimateList';
 import { ViewModeTransition } from '@/components/ui/ViewModeTransition';
@@ -30,6 +31,8 @@ export function MemberList({
   onExport,
   onExportCSV,
   onPageChange,
+  onAddMember,
+  canAddMember = true,
 }: { 
   onTotalChange?: (total: number) => void; 
   filters: MemberFilters;
@@ -46,6 +49,8 @@ export function MemberList({
   isViewModeLoaded?: boolean;
   onExport?: () => void;
   onExportCSV?: () => void;
+  onAddMember?: () => void;
+  canAddMember?: boolean;
 }) {
   const readOnly = canEdit === false;
   const {
@@ -180,8 +185,17 @@ export function MemberList({
         </div>
         <p className="text-lg font-medium text-foreground mb-2">Nenhum membro encontrado</p>
         <p className="text-sm text-muted text-center max-w-md">
-          Não encontramos membros com os filtros aplicados. Tente ajustar os critérios de busca.
+          Não encontramos membros com os filtros aplicados. Tente ajustar os critérios de busca ou cadastre um novo membro.
         </p>
+        {onAddMember && !readOnly && canAddMember && (
+          <Button
+            onClick={onAddMember}
+            className="mt-4 inline-flex items-center justify-center gap-2 min-h-11"
+          >
+            <Plus size={18} className="shrink-0" />
+            Adicionar Membro
+          </Button>
+        )}
       </div>
     );
   }

@@ -410,7 +410,7 @@ class ApiService {
     admission_date_to?: string;
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
-  }) {
+  }, options?: { signal?: AbortSignal }) {
     const queryParams = new URLSearchParams();
 
     // Paginação
@@ -459,7 +459,7 @@ class ApiService {
     if (params.sort_order) queryParams.append('sort_order', params.sort_order);
 
     const url = `/members?${queryParams.toString()}`;
-    const response = await this.api.get(url);
+    const response = await this.api.get(url, options?.signal ? { signal: options.signal } : undefined);
     return {
       data: response.data.data,
       pagination: response.data.pagination,
