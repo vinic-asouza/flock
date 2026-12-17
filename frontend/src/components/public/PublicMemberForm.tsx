@@ -338,7 +338,7 @@ export function PublicMemberForm({
           <Select
             label="Gênero (obrigatório)"
             value={watch('gender') || ''}
-            onChange={(value) => setValue('gender', value as 'Masculino' | 'Feminino')}
+            onChange={(value) => setValue('gender', value as 'Masculino' | 'Feminino', { shouldValidate: true })}
             options={[
               { value: 'Masculino', label: 'Masculino' },
               { value: 'Feminino', label: 'Feminino' },
@@ -372,7 +372,7 @@ export function PublicMemberForm({
           <Select
             label="Estado Civil (obrigatório)"
             value={watch('marital_status') || ''}
-            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'])}
+            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'], { shouldValidate: true })}
             options={[
               { value: 'Solteiro', label: 'Solteiro(a)' },
               { value: 'Casado', label: 'Casado(a)' },
@@ -629,7 +629,7 @@ export function PublicMemberForm({
           <Select
             label="Estado (obrigatório)"
             value={watch('state') || ''}
-            onChange={(value) => setValue('state', value)}
+            onChange={(value) => setValue('state', value, { shouldValidate: true })}
             options={[
               { value: '', label: 'Selecione o estado' },
               ...states.map(s => ({ value: s.sigla, label: s.nome })),
@@ -646,7 +646,7 @@ export function PublicMemberForm({
           <Select
             label="Cidade (obrigatório)"
             value={watch('city') || ''}
-            onChange={(value) => setValue('city', value)}
+            onChange={(value) => setValue('city', value, { shouldValidate: true })}
             options={[
               { value: '', label: !watch('state') ? 'Selecione o estado primeiro' : loadingCities ? 'Carregando...' : 'Selecione a cidade' },
               ...cities.map(c => ({ value: c.nome, label: c.nome })),
@@ -711,7 +711,7 @@ export function PublicMemberForm({
             <Select
               label="Tipo de Recebimento (obrigatório)"
               value={watch('admission') || ''}
-              onChange={(value) => setValue('admission', value)}
+              onChange={(value) => setValue('admission', value, { shouldValidate: true })}
               options={[
                 { value: '', label: 'Selecione o tipo de recebimento' },
                 { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },

@@ -57,6 +57,35 @@ function collectInvalidDateErrors(row: CSVRow, rowNumber: number): ValidationErr
   return errors;
 }
 
+export function collectRowValidationErrors(
+  mapped: CSVRow,
+  memberData: Partial<Member>,
+  rowNumber: number
+): ValidationError[] {
+  const rowErrors: ValidationError[] = collectInvalidDateErrors(mapped, rowNumber);
+  const invalidDateFields = new Set(rowErrors.map((e) => e.field));
+  const seen = new Set(rowErrors.map((e) => `${e.field}::${e.message}`));
+
+  const { error: validationError } = validateMember(memberData, { mode: 'import' });
+  if (validationError) {
+    for (const detail of validationError.details) {
+      const field = detail.path.join('.');
+      if (invalidDateFields.has(field)) continue;
+      const key = `${field}::${detail.message}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rowErrors.push({
+        row: rowNumber,
+        field,
+        message: detail.message,
+        value: detail.context?.value as string | undefined,
+      });
+    }
+  }
+
+  return rowErrors;
+}
+
 export interface ValidationError {
   row: number;
   field: string;
@@ -237,22 +266,9 @@ export async function validateCSV(
     for (let i = 0; i < mappedRows.length; i++) {
       const mapped = mappedRows[i];
       const rowNumber = i + 2; // +2 porque linha 1 é cabeçalho e arrays começam em 0
-      const rowErrors: ValidationError[] = collectInvalidDateErrors(mapped, rowNumber);
-
       const normalized = normalizeRow(mapped);
       const memberData = buildMemberFromCSVRow(normalized, congregationId, rowNumber);
-
-      const { error: validationError } = validateMember(memberData, { mode: 'import' });
-      if (validationError) {
-        rowErrors.push(
-          ...validationError.details.map((detail) => ({
-            row: rowNumber,
-            field: detail.path.join('.'),
-            message: detail.message,
-            value: detail.context?.value as string | undefined,
-          }))
-        );
-      }
+      const rowErrors = collectRowValidationErrors(mapped, memberData, rowNumber);
 
       if (rowErrors.length > 0) {
         errors.push({ row: rowNumber, errors: rowErrors });
@@ -376,17 +392,13 @@ export async function importMembers(
     for (let i = 0; i < mappedRows.length; i++) {
       const mapped = mappedRows[i];
       const rowNumber = i + 2;
-      const rowValidationMessages: string[] = collectInvalidDateErrors(mapped, rowNumber).map(
-        (e) => e.message
-      );
-
       const normalized = normalizeRow(mapped);
       const memberData = buildMemberFromCSVRow(normalized, congregationId, rowNumber);
-      const { error: validationError } = validateMember(memberData, { mode: 'import' });
-
-      if (validationError) {
-        rowValidationMessages.push(...validationError.details.map((detail) => detail.message));
-      }
+      const rowValidationMessages = collectRowValidationErrors(
+        mapped,
+        memberData,
+        rowNumber
+      ).map((e) => e.message);
 
       if (rowValidationMessages.length > 0) {
         errors.push({

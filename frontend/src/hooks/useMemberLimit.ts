@@ -2,67 +2,80 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import {
+  useMemberLimitContext,
+  type MemberLimitInfo,
+} from '@/context/MemberLimitContext';
 import apiService from '@/services/api';
 
-export interface MemberLimitInfo {
-  currentCount: number;
-  /** `null` quando o plano é ilimitado (Infinity serializado no JSON). */
-  limit: number | null;
-  remaining: number | null;
-  planType?: string | null;
-  subscriptionStatus?: string | null;
-  percentage: number;
-  canAdd: boolean;
-  isPastDue?: boolean;
-}
+export type { MemberLimitInfo };
 
+/**
+ * Consome o estado compartilhado do MemberLimitProvider (1 listener global de
+ * `memberUpdated`, sem rajadas paralelas). Mantém fallback local caso o hook
+ * seja usado fora do MainLayout.
+ */
 export function useMemberLimit() {
+  const ctx = useMemberLimitContext();
   const { user } = useAuth();
-  const [memberLimit, setMemberLimit] = useState<MemberLimitInfo | null>(null);
-  const [memberLimitLoadFailed, setMemberLimitLoadFailed] = useState(false);
-  const [isRetryingMemberLimit, setIsRetryingMemberLimit] = useState(false);
+  const [fallbackLimit, setFallbackLimit] = useState<MemberLimitInfo | null>(null);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const [fallbackLoading, setFallbackLoading] = useState(!ctx);
+  const [fallbackRetrying, setFallbackRetrying] = useState(false);
 
-  const loadMemberLimit = useCallback(async (options?: { force?: boolean }) => {
-    if (user) {
-      try {
-        if (options?.force) {
-          apiService.clearMemberLimitCache();
-        }
-        const data = await apiService.getMemberLimit({ force: options?.force });
-        setMemberLimit(data);
-        setMemberLimitLoadFailed(false);
-      } catch {
-        setMemberLimit(null);
-        setMemberLimitLoadFailed(true);
+  const loadFallback = useCallback(
+    async (options?: { force?: boolean }) => {
+      if (ctx) return;
+      if (!user) {
+        setFallbackLimit(null);
+        setFallbackFailed(false);
+        setFallbackLoading(false);
+        return;
       }
-    } else {
-      setMemberLimit(null);
-      setMemberLimitLoadFailed(false);
-    }
-  }, [user]);
+      try {
+        const data = await apiService.getMemberLimit({ force: options?.force });
+        setFallbackLimit(data);
+        setFallbackFailed(false);
+      } catch {
+        setFallbackLimit(null);
+        setFallbackFailed(true);
+      } finally {
+        setFallbackLoading(false);
+      }
+    },
+    [ctx, user]
+  );
 
-  const retryMemberLimit = useCallback(async () => {
-    setIsRetryingMemberLimit(true);
-    await loadMemberLimit({ force: true });
-    setIsRetryingMemberLimit(false);
-  }, [loadMemberLimit]);
+  const retryFallback = useCallback(async () => {
+    setFallbackRetrying(true);
+    await loadFallback({ force: true });
+    setFallbackRetrying(false);
+  }, [loadFallback]);
 
   useEffect(() => {
-    void loadMemberLimit();
-  }, [loadMemberLimit]);
+    if (ctx) return;
+    void loadFallback();
+  }, [ctx, loadFallback]);
 
   useEffect(() => {
+    if (ctx) return;
     const handleMemberUpdate = () => {
-      void loadMemberLimit({ force: true });
+      void loadFallback({ force: true });
     };
     window.addEventListener('memberUpdated', handleMemberUpdate);
     return () => window.removeEventListener('memberUpdated', handleMemberUpdate);
-  }, [loadMemberLimit]);
+  }, [ctx, loadFallback]);
+
+  if (ctx) {
+    return ctx;
+  }
 
   return {
-    memberLimit,
-    memberLimitLoadFailed,
-    isRetryingMemberLimit,
-    retryMemberLimit,
+    memberLimit: fallbackLimit,
+    memberLimitLoadFailed: fallbackFailed,
+    isLoadingMemberLimit: fallbackLoading,
+    isRetryingMemberLimit: fallbackRetrying,
+    retryMemberLimit: retryFallback,
+    refreshMemberLimit: loadFallback,
   };
 }

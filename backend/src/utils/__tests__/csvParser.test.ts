@@ -10,7 +10,9 @@ import {
   isImportSkippedHeader,
   listSkippedImportHeaders,
   mapColumns,
+  normalizeAdmission,
   normalizeDate,
+  normalizeRow,
   parseCSV,
 } from '../csvParser';
 
@@ -196,5 +198,25 @@ describe('parseCSV ambiguous delimiter', () => {
     const address =
       rows[0]['Endereço'] ?? rows[0]['Endereco'] ?? rows[0].endereço ?? rows[0].endereco;
     expect(String(address)).toContain('Rua A, 10');
+  });
+});
+
+describe('normalizeAdmission', () => {
+  it('normalizes Transferência with accent to canonical Transferencia', () => {
+    expect(normalizeAdmission('Transferência')).toBe('Transferencia');
+    expect(normalizeAdmission('transferencia')).toBe('Transferencia');
+    expect(normalizeAdmission('  TRANSFERÊNCIA  ')).toBe('Transferencia');
+  });
+
+  it('normalizes other admission types ignoring accents and case', () => {
+    expect(normalizeAdmission('reconciliacao')).toBe('Reconciliação');
+    expect(normalizeAdmission('profissao de fe')).toBe('Profissão de fé');
+    expect(normalizeAdmission('batismo infantil')).toBe('Batismo Infantil');
+    expect(normalizeAdmission('valor desconhecido')).toBeNull();
+  });
+
+  it('applies normalizeAdmission inside normalizeRow', () => {
+    const row = normalizeRow({ admission: 'Transferência' });
+    expect(row.admission).toBe('Transferencia');
   });
 });
