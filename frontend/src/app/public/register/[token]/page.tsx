@@ -192,9 +192,9 @@ export default function PublicRegisterPage() {
         <div className="flex items-center justify-center p-4 min-h-[calc(100dvh-5rem)] pb-[env(safe-area-inset-bottom)]">
           <div className="bg-white rounded-xl shadow-none p-6 sm:p-8 max-w-md w-full text-center">
             <CheckCircle className="text-green-500 mx-auto mb-4" size={48} />
-            <h2 className="text-xl font-semibold text-foreground mb-2">Cadastro Realizado com Sucesso!</h2>
+            <h2 className="text-xl font-semibold text-foreground mb-2">Cadastro enviado!</h2>
             <p className="text-muted mb-4">
-              Obrigado! Seu cadastro foi enviado com sucesso para a <strong>{linkInfo?.church_name}</strong>
+              Recebemos seus dados. A secretaria da <strong>{linkInfo?.church_name}</strong> vai revisar e confirmar seu cadastro.
             </p>
 
             <div className="mt-6 space-y-4">

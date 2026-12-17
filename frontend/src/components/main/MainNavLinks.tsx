@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from 'react';
 import type { MouseEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { usePendingRegistrations } from '@/context/PendingRegistrationsContext';
 import {
   NAV_FOOTER_ITEMS,
   NAV_PRIMARY_ITEMS,
@@ -23,11 +24,13 @@ function NavLinkItem({
   item,
   isActive,
   isLoading,
+  badgeCount,
   onClick,
 }: {
   item: NavItem;
   isActive: boolean;
   isLoading: boolean;
+  badgeCount?: number;
   onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const Icon: LucideIcon = item.icon;
@@ -51,6 +54,14 @@ function NavLinkItem({
         <Icon size={18} className="shrink-0 transition-colors text-current" />
       )}
       <span className="flex-1">{item.label}</span>
+      {badgeCount && badgeCount > 0 ? (
+        <span
+          className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-semibold leading-5 text-primary"
+          aria-label={`${badgeCount} ${badgeCount === 1 ? 'cadastro pendente' : 'cadastros pendentes'}`}
+        >
+          {badgeCount > 9 ? '9+' : badgeCount}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -60,6 +71,7 @@ export function MainNavLinks({ onNavigate, className }: MainNavLinksProps) {
   const router = useRouter();
   const [loadingHref, setLoadingHref] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { count: pendingRegistrations } = usePendingRegistrations();
 
   useEffect(() => {
     if (!isPending) {
@@ -103,6 +115,7 @@ export function MainNavLinks({ onNavigate, className }: MainNavLinksProps) {
           item={item}
           isActive={isActive}
           isLoading={isLoading}
+          badgeCount={item.href === '/members' ? pendingRegistrations : undefined}
           onClick={handleNavigation(item.href)}
         />
       );

@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { formatDateForFilename, getFilenameFromContentDisposition } from '@/utils';
+import type { PendingRegistration } from '@/types/pendingRegistration';
 import {
   LoginData,
   RegisterData,
@@ -838,6 +839,34 @@ class ApiService {
   // Excluir membro
   async deleteMember(id: string) {
     const response = await this.api.delete(`/members/${id}`);
+    return response.data;
+  }
+
+  // ========== Cadastros pendentes de autocadastro (DEV-281) ==========
+
+  async listPendingRegistrations(): Promise<{ data: PendingRegistration[]; count: number }> {
+    const response = await this.api.get('/members/pending-registrations');
+    return response.data;
+  }
+
+  async getPendingRegistrationsCount(): Promise<number> {
+    const response = await this.api.get('/members/pending-registrations/count');
+    return Number(response.data?.count ?? 0);
+  }
+
+  async approvePendingRegistration(
+    id: string,
+    member?: Record<string, unknown>
+  ): Promise<{ message: string; member: { id: string; name: string } }> {
+    const response = await this.api.post(
+      `/members/pending-registrations/${id}/approve`,
+      member ? { member } : {}
+    );
+    return response.data;
+  }
+
+  async rejectPendingRegistration(id: string): Promise<{ message: string }> {
+    const response = await this.api.delete(`/members/pending-registrations/${id}`);
     return response.data;
   }
 

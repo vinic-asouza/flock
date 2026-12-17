@@ -32,7 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { MembersBirthdaysBar } from '@/components/members/MembersBirthdaysBar';
-import { Plus, Upload, Link as LinkIcon, FileText } from 'lucide-react';
+import { Plus, Upload, Link as LinkIcon, FileText, UserCheck } from 'lucide-react';
 import {
   RegistrationLinksModal,
   prefetchRegistrationLinksData,
@@ -40,6 +40,8 @@ import {
 } from '@/components/members/RegistrationLinksModal';
 import type { Congregation } from '@/types/congregation';
 import { MembersProvider, useMembers } from '@/context/MembersContext';
+import { usePendingRegistrations } from '@/context/PendingRegistrationsContext';
+import { PendingRegistrationsModal } from '@/components/members/PendingRegistrationsModal';
 import { useAuth } from '@/context/AuthContext';
 import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -140,6 +142,8 @@ function MembersPageContent() {
   const importPrefetch = usePrefetchOpen<Congregation[]>();
   const registrationLinksPrefetch = usePrefetchOpen<RegistrationLinksInitialData>();
   const [registrationFormLoading, setRegistrationFormLoading] = useState(false);
+  const [pendingModalOpen, setPendingModalOpen] = useState(false);
+  const { count: pendingCount } = usePendingRegistrations();
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [selectedMemberName, setSelectedMemberName] = useState<string>('');
   const { memberLimit, memberLimitLoadFailed: memberLimitLoadError } = useMemberLimit();
@@ -544,6 +548,26 @@ function MembersPageContent() {
             <span className="hidden sm:inline">Ficha de Cadastro</span>
             <span className="sm:hidden">Ficha</span>
           </Button>
+          {canEdit === true ? (
+            <Button
+              variant="secondary"
+              onClick={() => setPendingModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 min-h-11"
+              title="Aprovar ou rejeitar cadastros enviados pelos links de autocadastro"
+            >
+              <UserCheck size={18} className="shrink-0" />
+              <span className="hidden sm:inline">Pendentes</span>
+              <span className="sm:hidden">Pendentes</span>
+              {pendingCount > 0 ? (
+                <span
+                  className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-semibold leading-5 text-primary"
+                  aria-label={`${pendingCount} ${pendingCount === 1 ? 'cadastro pendente' : 'cadastros pendentes'}`}
+                >
+                  {pendingCount}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
           {/* Mostrar botões apenas se:
               - Não houver limite definido (memberLimit === null) OU
               - Puder adicionar (canAdd === true) OU  
@@ -739,6 +763,14 @@ function MembersPageContent() {
           setTimeout(() => {
             window.dispatchEvent(new CustomEvent('memberUpdated'));
           }, 100);
+        }}
+      />
+
+      <PendingRegistrationsModal
+        isOpen={pendingModalOpen}
+        onClose={() => setPendingModalOpen(false)}
+        onChanged={() => {
+          void loadMembers(filtersRef.current, sorting, 1);
         }}
       />
 
