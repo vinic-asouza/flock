@@ -894,9 +894,10 @@ class ApiService {
     if (!options?.force) {
       const cached = getCachedMemberLimit(churchId);
       if (cached) return cached;
-      const pending = getMemberLimitInflight(churchId);
-      if (pending) return pending;
     }
+
+    const pending = getMemberLimitInflight(churchId);
+    if (pending) return pending;
 
     const request = this.api
       .get('/church/member-limit')

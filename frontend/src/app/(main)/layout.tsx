@@ -11,6 +11,7 @@ import { ChurchSelectionGate } from '@/components/auth/ChurchSelectionGate';
 import { SessionInitError } from '@/components/auth/SessionInitError';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { NavigationFeedbackProvider } from '@/context/NavigationFeedbackContext';
+import { MemberLimitProvider } from '@/context/MemberLimitContext';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -53,21 +54,23 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
   return (
     <ChurchSelectionGate>
-      <div className="h-screen h-dvh bg-app flex flex-col overflow-hidden">
-        <MobileShellBar />
-        <div className="flex flex-1 min-h-0">
-          <Sidebar />
-          <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
-            <div className="min-h-full flex flex-col">
-              <AppAlertStrip />
-              <div className="flex-1 p-4 sm:p-6 md:p-10">
-                <NavigationFeedbackProvider>{children}</NavigationFeedbackProvider>
+      <MemberLimitProvider>
+        <div className="h-screen h-dvh bg-app flex flex-col overflow-hidden">
+          <MobileShellBar />
+          <div className="flex flex-1 min-h-0">
+            <Sidebar />
+            <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
+              <div className="min-h-full flex flex-col">
+                <AppAlertStrip />
+                <div className="flex-1 p-4 sm:p-6 md:p-10">
+                  <NavigationFeedbackProvider>{children}</NavigationFeedbackProvider>
+                </div>
+                <Footer />
               </div>
-              <Footer />
-            </div>
-          </main>
+            </main>
+          </div>
         </div>
-      </div>
+      </MemberLimitProvider>
     </ChurchSelectionGate>
   );
 }

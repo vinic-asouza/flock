@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { RefreshCw, Users } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { useAuth } from '@/context/AuthContext';
-import apiService from '@/services/api';
+import { useMemberLimit } from '@/hooks/useMemberLimit';
 
 export type MemberQuotaVariant = 'panel' | 'settings';
 
@@ -46,71 +46,39 @@ export function MemberQuotaUsage({
   onUpgradeClick,
   className = '',
 }: MemberQuotaUsageProps) {
-  const { isAuthenticated, activeChurchId, user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const planType = user?.plan_type;
-  const [data, setData] = useState<MemberLimitData | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [retrying, setRetrying] = useState(false);
+  const {
+    memberLimit,
+    memberLimitLoadFailed: loadFailed,
+    isLoadingMemberLimit: loading,
+    isRetryingMemberLimit: retrying,
+    retryMemberLimit,
+  } = useMemberLimit();
 
-  const load = useCallback(async (options?: { force?: boolean }) => {
-    if (!isAuthenticated) {
-      setData(null);
-      setLoadFailed(false);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const result = await apiService.getMemberLimit({ force: options?.force });
-      const limit =
-        result.limit == null || result.limit === Infinity
-          ? null
-          : result.limit;
-      setData({
-        currentCount: result.currentCount,
-        limit,
-        percentage: typeof result.percentage === 'number' ? result.percentage : 0,
-      });
-      setLoadFailed(false);
-    } catch {
-      setData(null);
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
+  const data = useMemo<MemberLimitData | null>(() => {
+    if (!isAuthenticated || !memberLimit) return null;
+    const rawLimit =
+      memberLimit.limit == null || memberLimit.limit === Infinity
+        ? null
+        : memberLimit.limit;
     const known = planType ? KNOWN_PLAN_LIMITS[planType] : undefined;
-    if (!known) return;
-    setData((current) => {
-      if (!current || current.limit === known) return current;
-      const percentage =
-        known > 0 ? Math.min(100, Math.round((current.currentCount / known) * 100)) : 0;
-      return { ...current, limit: known, percentage };
-    });
-  }, [planType]);
-
-  useEffect(() => {
-    setLoading(true);
-    load();
-  }, [load, activeChurchId, planType]);
-
-  useEffect(() => {
-    const handleMemberUpdated = () => {
-      apiService.clearMemberLimitCache();
-      void load({ force: true });
+    const limit = known && rawLimit !== known ? known : rawLimit;
+    const percentage =
+      limit && limit > 0
+        ? Math.min(100, Math.round((memberLimit.currentCount / limit) * 100))
+        : typeof memberLimit.percentage === 'number'
+          ? memberLimit.percentage
+          : 0;
+    return {
+      currentCount: memberLimit.currentCount,
+      limit,
+      percentage,
     };
-    window.addEventListener('memberUpdated', handleMemberUpdated);
-    return () => window.removeEventListener('memberUpdated', handleMemberUpdated);
-  }, [load]);
+  }, [isAuthenticated, memberLimit, planType]);
 
-  const handleRetry = async () => {
-    setRetrying(true);
-    setLoading(true);
-    await load();
-    setRetrying(false);
+  const handleRetry = () => {
+    void retryMemberLimit();
   };
 
   const upgradeControl = canManagePlan ? (
