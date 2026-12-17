@@ -989,11 +989,48 @@ export function normalizeRow(row: CSVRow): CSVRow {
     delete normalized.mother_is_member;
   }
   
+  // Normaliza tipo de recebimento (ignora acentos e caixa)
+  if (normalized.admission && normalized.admission.trim() !== '') {
+    const admission = normalizeAdmission(normalized.admission);
+    normalized.admission = admission || normalized.admission.trim();
+  }
+
   // Normaliza estado
   if (normalized.state) {
     normalized.state = normalizeState(normalized.state) || '';
   }
   
   return normalized;
+}
+
+const VALID_ADMISSION_VALUES = [
+  'Batismo',
+  'Batismo Infantil',
+  'Transferencia',
+  'Reconciliação',
+  'Profissão de fé',
+  'Apresentação (sem batismo)',
+  'Apresentação (Criança)',
+  'Batismo não professo (Criança)',
+  'Outro',
+] as const;
+
+function stripDiacriticsLower(value: string): string {
+  return value
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Normaliza o tipo de recebimento (admission) ignorando caixa e acentos.
+ * Ex.: "Transferência" -> "Transferencia", "profissao de fe" -> "Profissão de fé".
+ */
+export function normalizeAdmission(admission: string | undefined | null): string | null {
+  if (!admission || admission.trim() === '') return null;
+  const target = stripDiacriticsLower(admission);
+  const match = VALID_ADMISSION_VALUES.find((v) => stripDiacriticsLower(v) === target);
+  return match ?? null;
 }
 
