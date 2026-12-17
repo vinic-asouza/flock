@@ -731,6 +731,8 @@ function MembersPageContent() {
         onChangeSituation={handleChangeSituation}
         onExport={handleOpenExport}
         onExportCSV={handleOpenExportCSV}
+        onAddMember={() => setCreateModalOpen(true)}
+        canAddMember={memberLimit === null || memberLimit.canAdd === true || memberLimit.limit === Infinity}
         viewMode={viewMode}
         isViewModeLoaded={isLoaded}
         viewModeSelector={<ViewModeSelector mode={viewMode} onModeChange={setViewMode} />}

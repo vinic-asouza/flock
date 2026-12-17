@@ -121,15 +121,19 @@ export function MembersProvider({ children }: { children: ReactNode }) {
     sort_order: 'desc'
   });
   const loadRequestRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Função para carregar membros do servidor.
-  // Só a última chamada atualiza a lista: uma resposta antiga não pode
-  // recolocar dados velhos nem tirar o loading de uma busca ainda em curso.
+  // Cancela a requisição anterior via AbortController e só aplica a última resposta.
   const loadMembers = useCallback(async (
     filters: MemberFilters, 
     sorting: { sort_by: string; sort_order: 'asc' | 'desc' }, 
     page: number
   ) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     const requestId = ++loadRequestRef.current;
     setLoading(true);
     setError(null);
@@ -147,12 +151,12 @@ export function MembersProvider({ children }: { children: ReactNode }) {
         limit: 10
       };
 
-      const response = await apiService.listMembers(params);
+      const response = await apiService.listMembers(params, { signal: controller.signal });
       if (requestId !== loadRequestRef.current) return;
       setMembers(response.data);
       setPagination(response.pagination);
     } catch (err: unknown) {
-      if (requestId !== loadRequestRef.current) return;
+      if (controller.signal.aborted || requestId !== loadRequestRef.current) return;
       const errorMessage = err instanceof Error ? err.message : 'Erro desconhecido';
       setError(`Erro ao carregar membros: ${errorMessage}`);
     } finally {
