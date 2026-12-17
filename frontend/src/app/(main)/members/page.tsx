@@ -11,6 +11,7 @@ import { ActiveFiltersChips } from '@/components/members/ActiveFiltersChips';
 import { CreateMemberModal } from '@/components/members/CreateMemberModal';
 import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
 import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
+import { useMemberLimit } from '@/hooks/useMemberLimit';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
 import {
@@ -141,15 +142,7 @@ function MembersPageContent() {
   const [registrationFormLoading, setRegistrationFormLoading] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [selectedMemberName, setSelectedMemberName] = useState<string>('');
-  const [memberLimit, setMemberLimit] = useState<{
-    currentCount: number;
-    limit: number | null;
-    canAdd: boolean;
-    isPastDue?: boolean;
-    message?: string;
-  } | null>(null);
-  // ACHADO 08: estado separado para distinguir "ainda carregando" (null) de "falhou" (true)
-  const [memberLimitLoadError, setMemberLimitLoadError] = useState(false);
+  const { memberLimit, memberLimitLoadFailed: memberLimitLoadError } = useMemberLimit();
 
   const { canEdit } = useAuth();
   const {
@@ -165,47 +158,6 @@ function MembersPageContent() {
   filtersRef.current = filters;
   const searchParamsRef = useRef(searchParams);
   searchParamsRef.current = searchParams;
-
-  // Função para atualizar o limite de membros
-  const updateMemberLimit = useCallback(async (force = false) => {
-    const loadLimit = () => apiService.getMemberLimit(force ? { force: true } : undefined);
-    try {
-      let limitData;
-      try {
-        limitData = await loadLimit();
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        limitData = await apiService.getMemberLimit({ force: true });
-      }
-      setMemberLimit({
-        currentCount: limitData.currentCount,
-        limit: limitData.limit,
-        canAdd: limitData.canAdd,
-        isPastDue: limitData.isPastDue,
-        message: limitData.message,
-      });
-      setMemberLimitLoadError(false);
-    } catch {
-      setMemberLimitLoadError(true);
-    }
-  }, []);
-
-  // Carregar informações do limite de membros
-  useEffect(() => {
-    updateMemberLimit();
-  }, [updateMemberLimit]);
-
-  // Atualizar limite quando membros forem atualizados (invalida cache)
-  useEffect(() => {
-    const handleMemberUpdate = () => {
-      void updateMemberLimit(true);
-    };
-
-    window.addEventListener('memberUpdated', handleMemberUpdate);
-    return () => {
-      window.removeEventListener('memberUpdated', handleMemberUpdate);
-    };
-  }, [updateMemberLimit]);
 
   // Aplicar filtros da URL no mount (voltar do detalhe / deep link).
   // Não reexecutar em todo searchParams: sync de search/page na URL não deve
@@ -392,11 +344,7 @@ function MembersPageContent() {
     // A API retorna um Member completo, então fazemos cast através de unknown
     addMemberOptimistic(memberData as unknown as Member);
     setCreateModalOpen(false);
-    
-    // Disparar evento para recarregar a lista e atualizar o limite de membros no Header
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('memberUpdated'));
-    }, 100);
+    // Toast + memberUpdated já disparados pelo CreateMemberModal
   }, [addMemberOptimistic]);
 
   const handleEditSuccess = useCallback((memberData: { id: string; [key: string]: unknown }) => {
