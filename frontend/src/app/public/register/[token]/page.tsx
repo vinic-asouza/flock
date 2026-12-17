@@ -97,8 +97,30 @@ export default function PublicRegisterPage() {
 
       await apiService.createMemberViaPublicLink(token, data);
 
+      // Sucesso do último uso não deve ser sobrescrito por validate (limite atingido)
       setSuccess(true);
-      await refreshLinkInfo();
+      setIsValid(true);
+      setErrorType(null);
+      setError(null);
+      try {
+        const response = await apiService.validateRegistrationLink(token);
+        setLinkInfo(response);
+      } catch {
+        // Após o último cadastro o link pode falhar na validação (limite).
+        // Mantém a tela de sucesso e atualiza remaining_uses localmente.
+        setLinkInfo((prev) =>
+          prev
+            ? {
+                ...prev,
+                current_uses: (prev.current_uses ?? 0) + 1,
+                remaining_uses:
+                  prev.max_uses != null
+                    ? Math.max(0, prev.max_uses - ((prev.current_uses ?? 0) + 1))
+                    : prev.remaining_uses,
+              }
+            : prev
+        );
+      }
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
       setError(errorMessage);
