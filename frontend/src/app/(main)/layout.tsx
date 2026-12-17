@@ -12,6 +12,7 @@ import { SessionInitError } from '@/components/auth/SessionInitError';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { NavigationFeedbackProvider } from '@/context/NavigationFeedbackContext';
 import { MemberLimitProvider } from '@/context/MemberLimitContext';
+import { PendingRegistrationsProvider } from '@/context/PendingRegistrationsContext';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -55,6 +56,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <ChurchSelectionGate>
       <MemberLimitProvider>
+        <PendingRegistrationsProvider>
         <div className="h-screen h-dvh bg-app flex flex-col overflow-hidden">
           <MobileShellBar />
           <div className="flex flex-1 min-h-0">
@@ -70,6 +72,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </main>
           </div>
         </div>
+        </PendingRegistrationsProvider>
       </MemberLimitProvider>
     </ChurchSelectionGate>
   );

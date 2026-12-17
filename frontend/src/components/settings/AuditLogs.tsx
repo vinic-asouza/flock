@@ -550,6 +550,12 @@ export default function AuditLogs() {
     if (log.changes_after?.event === 'payment_recovered') {
       return `Confirmou o pagamento da igreja “${target}”`;
     }
+    if (log.changes_after?.event === 'public_registration_approved') {
+      return `Aprovou o cadastro de “${target}” enviado pelo link público`;
+    }
+    if (log.changes_before?.event === 'public_registration_rejected') {
+      return `Rejeitou o cadastro de “${target}” enviado pelo link público`;
+    }
     if (log.changes_after?.event === 'public_registration') {
       const linkName = log.changes_after.link_name;
       const via =
@@ -582,6 +588,8 @@ export default function AuditLogs() {
       return `Plano ${log.changes_after.old_plan ?? '—'} → ${log.changes_after.new_plan ?? '—'}`;
     }
     if (log.changes_after?.event === 'payment_recovered') return 'Pagamento confirmado';
+    if (log.changes_after?.event === 'public_registration_approved') return 'Cadastro aprovado';
+    if (log.changes_before?.event === 'public_registration_rejected') return 'Cadastro rejeitado';
     if (log.changes_after?.event === 'public_registration') return 'Link público';
     if (log.changes_after?.event === 'public_integration') return 'Link público de integração';
     if (log.action !== 'update') return null;
@@ -649,6 +657,14 @@ export default function AuditLogs() {
           Pagamento confirmado. A assinatura voltou de pagamento atrasado para ativa.
         </p>
       );
+    }
+
+    if (log.changes_after?.event === 'public_registration_approved') {
+      return <p className="text-sm text-brand-700">Cadastro enviado pelo link público e aprovado pela equipe.</p>;
+    }
+
+    if (log.changes_before?.event === 'public_registration_rejected') {
+      return <p className="text-sm text-brand-700">Cadastro enviado pelo link público foi rejeitado e os dados excluídos.</p>;
     }
 
     if (log.changes_after?.event === 'public_registration') {
