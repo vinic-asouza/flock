@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Fragment, useCallback, useEffect, useState } from 'react';
+import React, { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { Transition, TransitionChild } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -52,6 +52,7 @@ export function Modal({
   contentClassName,
   panelClassName,
 }: ModalProps) {
+  const titleId = useId();
   // Callback refs: Transition unmounts children when closed, so effects must
   // re-run when the DOM nodes actually mount (plain refs stay null on open).
   const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null);
@@ -191,6 +192,9 @@ export function Modal({
         >
           <div
             ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
             className={clsx(
               'relative bg-white shadow-sm w-full overflow-hidden flex flex-col',
               'max-h-full sm:max-h-[min(90dvh,90%)]',
@@ -206,7 +210,7 @@ export function Modal({
               <div className="flex items-start gap-3 min-w-0 flex-1">
                 {leading ? <div className="shrink-0">{leading}</div> : null}
                 <div className="min-w-0">
-                  <h2 className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
+                  <h2 id={titleId} className="text-base sm:text-lg font-semibold text-primary break-words">{title}</h2>
                   {description ? (
                     <div className="text-sm text-muted mt-1">{description}</div>
                   ) : null}
