@@ -4,14 +4,11 @@ import Link from 'next/link';
 import {
   Church,
   Home,
+  Phone,
   User,
   Users,
 } from 'lucide-react';
-import {
-  EntityDetailLayout,
-  EntitySectionTitle,
-  useEntityTab,
-} from '@/components/entity-detail';
+import { useEntityTab } from '@/components/entity-detail';
 import { ContactRowsList } from '@/components/ui/ContactRow';
 import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
@@ -69,8 +66,7 @@ const TAB_ITEMS = [
   { id: 'vinculos', label: 'Vínculos', panelId: 'vinculos-panel' },
 ];
 
-const DETAIL_GRID =
-  'grid grid-cols-1 gap-6 min-[1920px]:grid-cols-2';
+const DETAIL_GRID = 'grid grid-cols-1 gap-6 lg:grid-cols-2';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -105,39 +101,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
     Boolean(member.children?.length);
 
   return (
-    <EntityDetailLayout
-      aside={
-        <>
-          <section className="space-y-4">
-            <EntitySectionTitle>Informações Eclesiásticas</EntitySectionTitle>
-            <Card>
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1">
-                <Field label="Igreja">{churchName}</Field>
-                <Field label="Tipo de recebimento">{member.admission || '—'}</Field>
-                <Field label="Data de recebimento">
-                  {formatDate(member.admission_date) || '—'}
-                </Field>
-              </dl>
-            </Card>
-          </section>
-          <section className="space-y-4">
-            <EntitySectionTitle>Contatos</EntitySectionTitle>
-            <Card>
-              {hasContact ? (
-                <ContactRowsList
-                  labeled
-                  phone={member.phone}
-                  whatsapp={member.whatsapp}
-                  email={member.email}
-                />
-              ) : (
-                <p className="text-sm text-muted">Nenhum contato informado.</p>
-              )}
-            </Card>
-          </section>
-        </>
-      }
-    >
+    <div className="space-y-4">
       <Tabs
         tabs={TAB_ITEMS}
         activeTab={activeTab}
@@ -215,8 +179,39 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
               </div>
             </Card>
 
+            <Card className="space-y-4">
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Church className="h-4 w-4 text-brand-500" />
+                Informações eclesiásticas
+              </h3>
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Igreja">{churchName}</Field>
+                <Field label="Tipo de recebimento">{member.admission || '—'}</Field>
+                <Field label="Data de recebimento">
+                  {formatDate(member.admission_date) || '—'}
+                </Field>
+              </dl>
+            </Card>
+
+            <Card className="space-y-4">
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Phone className="h-4 w-4 text-brand-500" />
+                Contatos
+              </h3>
+              {hasContact ? (
+                <ContactRowsList
+                  labeled
+                  phone={member.phone}
+                  whatsapp={member.whatsapp}
+                  email={member.email}
+                />
+              ) : (
+                <p className="text-sm text-muted">Nenhum contato informado.</p>
+              )}
+            </Card>
+
             {hasFamily ? (
-              <Card className="space-y-4">
+              <Card className="space-y-4 lg:col-span-2">
                 <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <Users className="h-4 w-4 text-brand-500" />
                   Família
@@ -269,7 +264,7 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
                 ) : null}
               </Card>
             ) : (
-              <Card className="py-10 text-center">
+              <Card className="py-10 text-center lg:col-span-2">
                 <p className="text-sm font-medium text-foreground">
                   Nenhum vínculo familiar cadastrado.
                 </p>
@@ -320,6 +315,6 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
           </div>
         ) : null}
       </section>
-    </EntityDetailLayout>
+    </div>
   );
 }
