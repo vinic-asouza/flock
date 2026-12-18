@@ -498,7 +498,7 @@ export function PublicMemberForm({
                     Remover
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                   <div className="md:col-span-2">
                     <Input
                       label="Nome do Filho (obrigatório)"
