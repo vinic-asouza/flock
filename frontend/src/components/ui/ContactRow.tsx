@@ -68,7 +68,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
   return (
     <div
       className={clsx(
-        'inline-flex w-fit max-w-full items-center gap-1.5 rounded-md border border-gray-200 px-2 py-1',
+        'inline-flex w-fit max-w-full items-center gap-1.5 rounded-md border border-gray-200 px-2 py-1 transition-colors hover:bg-accent-50',
         className
       )}
     >
@@ -77,7 +77,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
         href={href}
         target={isExternal ? '_blank' : undefined}
         rel={isExternal ? 'noopener noreferrer' : undefined}
-        className="min-w-0 truncate text-sm text-gray-900 hover:text-primary hover:underline"
+        className="min-w-0 truncate text-sm text-gray-900 hover:text-primary"
         title={display}
       >
         {display}
@@ -85,7 +85,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-accent-100/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-label={`Copiar ${meta.label}`}
       >
         {copied ? (
