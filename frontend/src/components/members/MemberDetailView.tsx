@@ -5,16 +5,9 @@ import {
   Church,
   Home,
   User,
-  Users,
 } from 'lucide-react';
-import {
-  EntityDetailLayout,
-  EntitySectionTitle,
-  useEntityTab,
-} from '@/components/entity-detail';
 import { ContactRowsList } from '@/components/ui/ContactRow';
 import { Card } from '@/components/ui/Card';
-import { Tabs } from '@/components/ui/Tabs';
 import { calculateAge, formatDate } from '@/utils';
 import { getCongregationDisplayName } from '@/utils/congregation';
 
@@ -61,16 +54,7 @@ export type MemberDetail = {
   situation_changed_at?: string;
 };
 
-const MEMBER_TABS = ['dados', 'vinculos'] as const;
-type MemberTab = (typeof MEMBER_TABS)[number];
-
-const TAB_ITEMS = [
-  { id: 'dados', label: 'Dados', panelId: 'dados-panel' },
-  { id: 'vinculos', label: 'Vínculos', panelId: 'vinculos-panel' },
-];
-
-const DETAIL_GRID =
-  'grid grid-cols-1 gap-6 min-[1920px]:grid-cols-2';
+const DETAIL_GRID = 'grid grid-cols-1 gap-6 lg:grid-cols-2';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -89,7 +73,6 @@ function memberFlag(value: boolean | 'sim' | 'nao' | 'falecido' | undefined) {
 }
 
 export function MemberDetailView({ member }: { member: MemberDetail }) {
-  const { activeTab, setActiveTab } = useEntityTab(MEMBER_TABS, 'dados');
   const idade = calculateAge(member.birth);
   const activeGroups = (member.groups || []).filter((g) => g.status);
   const inactiveGroups = (member.groups || []).filter((g) => !g.status);
@@ -105,221 +88,181 @@ export function MemberDetailView({ member }: { member: MemberDetail }) {
     Boolean(member.children?.length);
 
   return (
-    <EntityDetailLayout
-      aside={
-        <>
-          <section className="space-y-4">
-            <EntitySectionTitle>Informações Eclesiásticas</EntitySectionTitle>
-            <Card>
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1">
-                <Field label="Igreja">{churchName}</Field>
-                <Field label="Tipo de recebimento">{member.admission || '—'}</Field>
-                <Field label="Data de recebimento">
-                  {formatDate(member.admission_date) || '—'}
-                </Field>
-              </dl>
-            </Card>
-          </section>
-          <section className="space-y-4">
-            <EntitySectionTitle>Contatos</EntitySectionTitle>
-            <Card>
-              {hasContact ? (
-                <ContactRowsList
-                  labeled
-                  phone={member.phone}
-                  whatsapp={member.whatsapp}
-                  email={member.email}
-                />
-              ) : (
-                <p className="text-sm text-muted">Nenhum contato informado.</p>
-              )}
-            </Card>
-          </section>
-        </>
-      }
-    >
-      <Tabs
-        tabs={TAB_ITEMS}
-        activeTab={activeTab}
-        onTabChange={(id) => setActiveTab(id as MemberTab)}
-        ariaLabel="Conteúdo do membro"
-      />
-      <section
-        id={`${activeTab}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${activeTab}-tab`}
-        tabIndex={0}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-      >
-        {activeTab === 'dados' ? (
-          <div className={DETAIL_GRID}>
-            <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <User className="h-4 w-4 text-brand-500" />
-                Informações pessoais
-              </h3>
+    <div className={DETAIL_GRID}>
+      <Card className="space-y-4">
+        <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <User className="h-4 w-4 text-brand-500" />
+          Informações pessoais
+        </h3>
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Gênero">{member.gender || '—'}</Field>
+          <Field label="Idade">{idade !== null ? `${idade} anos` : '—'}</Field>
+          <Field label="Nascimento">{formatDate(member.birth) || '—'}</Field>
+          <Field label="Estado civil">{member.marital_status || '—'}</Field>
+          {member.hometown ? (
+            <Field label="Natural de">{member.hometown}</Field>
+          ) : null}
+          {member.nationality ? (
+            <Field label="Nacionalidade">{member.nationality}</Field>
+          ) : null}
+          {member.document ? (
+            <Field label="Documento">{member.document}</Field>
+          ) : null}
+          {member.occupation ? (
+            <Field label="Profissão">{member.occupation}</Field>
+          ) : null}
+          {member.wedding_date ? (
+            <Field
+              label={
+                member.marital_status === 'União Estável'
+                  ? 'Data da união'
+                  : 'Data do casamento'
+              }
+            >
+              {formatDate(member.wedding_date) || '—'}
+            </Field>
+          ) : null}
+        </dl>
+
+        <div className="space-y-4 border-t border-primary/10 pt-4">
+          <h4 className="text-sm font-medium text-foreground">Família</h4>
+          {hasFamily ? (
+            <>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Gênero">{member.gender || '—'}</Field>
-                <Field label="Idade">{idade !== null ? `${idade} anos` : '—'}</Field>
-                <Field label="Nascimento">{formatDate(member.birth) || '—'}</Field>
-                <Field label="Estado civil">{member.marital_status || '—'}</Field>
-                {member.hometown ? (
-                  <Field label="Natural de">{member.hometown}</Field>
+                {member.spouse ? (
+                  <Field label="Cônjuge">
+                    {member.spouse}{' '}
+                    <span className="text-xs text-muted">
+                      {memberFlag(member.spouse_is_member)}
+                    </span>
+                  </Field>
                 ) : null}
-                {member.nationality ? (
-                  <Field label="Nacionalidade">{member.nationality}</Field>
+                {member.father_name ? (
+                  <Field label="Pai">
+                    {member.father_name}{' '}
+                    <span className="text-xs text-muted">
+                      {memberFlag(member.father_is_member)}
+                    </span>
+                  </Field>
                 ) : null}
-                {member.document ? (
-                  <Field label="Documento">{member.document}</Field>
-                ) : null}
-                {member.occupation ? (
-                  <Field label="Profissão">{member.occupation}</Field>
-                ) : null}
-                {member.wedding_date ? (
-                  <Field
-                    label={
-                      member.marital_status === 'União Estável'
-                        ? 'Data da união'
-                        : 'Data do casamento'
-                    }
-                  >
-                    {formatDate(member.wedding_date) || '—'}
+                {member.mother_name ? (
+                  <Field label="Mãe">
+                    {member.mother_name}{' '}
+                    <span className="text-xs text-muted">
+                      {memberFlag(member.mother_is_member)}
+                    </span>
                   </Field>
                 ) : null}
               </dl>
-            </Card>
-
-            <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Home className="h-4 w-4 text-brand-500" />
-                Endereço
-              </h3>
-              <div className="space-y-1 text-sm text-foreground">
-                {member.address ? (
-                  <p>
-                    {member.address}
-                    {member.address_number ? `, ${member.address_number}` : ''}
-                  </p>
-                ) : (
-                  <p className="text-muted">—</p>
-                )}
-                {member.complement ? <p>{member.complement}</p> : null}
-                {(member.neighborhood || member.city || member.state) && (
-                  <p>
-                    {member.neighborhood ? `${member.neighborhood} - ` : ''}
-                    {member.city}
-                    {member.state ? `/${member.state}` : ''}
-                  </p>
-                )}
-                {member.cep ? <p>CEP: {member.cep}</p> : null}
-              </div>
-            </Card>
-
-            {hasFamily ? (
-              <Card className="space-y-4">
-                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Users className="h-4 w-4 text-brand-500" />
-                  Família
-                </h3>
-                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {member.spouse ? (
-                    <Field label="Cônjuge">
-                      {member.spouse}{' '}
-                      <span className="text-xs text-muted">
-                        {memberFlag(member.spouse_is_member)}
-                      </span>
-                    </Field>
-                  ) : null}
-                  {member.father_name ? (
-                    <Field label="Pai">
-                      {member.father_name}{' '}
-                      <span className="text-xs text-muted">
-                        {memberFlag(member.father_is_member)}
-                      </span>
-                    </Field>
-                  ) : null}
-                  {member.mother_name ? (
-                    <Field label="Mãe">
-                      {member.mother_name}{' '}
-                      <span className="text-xs text-muted">
-                        {memberFlag(member.mother_is_member)}
-                      </span>
-                    </Field>
-                  ) : null}
-                </dl>
-                {member.children && member.children.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted">Filhos</p>
-                    <ul className="space-y-2">
-                      {member.children.map((child, index) => {
-                        const age = child.birth ? calculateAge(child.birth) : null;
-                        return (
-                          <li key={`${child.name}-${index}`} className="text-sm text-foreground">
-                            {child.name}
-                            {age !== null ? (
-                              <span className="ml-2 text-xs text-accent-600">
-                                {age} {age === 1 ? 'ano' : 'anos'}
-                              </span>
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ) : null}
-              </Card>
-            ) : (
-              <Card className="py-10 text-center">
-                <p className="text-sm font-medium text-foreground">
-                  Nenhum vínculo familiar cadastrado.
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Cadastre cônjuge, pais ou filhos na edição do membro.
-                </p>
-              </Card>
-            )}
-          </div>
-        ) : null}
-
-        {activeTab === 'vinculos' ? (
-          <div className={DETAIL_GRID}>
-            <Card className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Church className="h-4 w-4 text-brand-500" />
-                Congregação
-              </h3>
-              <p className="text-sm text-foreground">{churchName}</p>
-            </Card>
-            <Card className="space-y-3">
-              <h3 className="text-sm font-medium text-foreground">Ministérios</h3>
-              {activeGroups.length === 0 && inactiveGroups.length === 0 ? (
-                <p className="text-sm text-muted">Nenhum ministério vinculado.</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {activeGroups.map((group) => (
-                    <Link
-                      key={group.id}
-                      href={`/ministries/${group.id}`}
-                      className="inline-flex min-h-11 items-center rounded-full bg-purple-100 px-3 py-1.5 text-xs font-medium text-purple-700 hover:bg-purple-200"
-                    >
-                      {group.name}
-                    </Link>
-                  ))}
-                  {inactiveGroups.map((group) => (
-                    <Link
-                      key={group.id}
-                      href={`/ministries/${group.id}`}
-                      className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-muted opacity-80"
-                    >
-                      {group.name} (inativo)
-                    </Link>
-                  ))}
+              {member.children && member.children.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted">Filhos</p>
+                  <ul className="space-y-2">
+                    {member.children.map((child, index) => {
+                      const age = child.birth ? calculateAge(child.birth) : null;
+                      return (
+                        <li key={`${child.name}-${index}`} className="text-sm text-foreground">
+                          {child.name}
+                          {age !== null ? (
+                            <span className="ml-2 text-xs text-accent-600">
+                              {age} {age === 1 ? 'ano' : 'anos'}
+                            </span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-              )}
-            </Card>
-          </div>
-        ) : null}
-      </section>
-    </EntityDetailLayout>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-muted">
+              Nenhum vínculo familiar cadastrado.
+            </p>
+          )}
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Home className="h-4 w-4 text-brand-500" />
+          Endereço e Contato
+        </h3>
+        <div className="space-y-1 text-sm text-foreground">
+          {member.address ? (
+            <p>
+              {member.address}
+              {member.address_number ? `, ${member.address_number}` : ''}
+            </p>
+          ) : (
+            <p className="text-muted">—</p>
+          )}
+          {member.complement ? <p>{member.complement}</p> : null}
+          {(member.neighborhood || member.city || member.state) && (
+            <p>
+              {member.neighborhood ? `${member.neighborhood} - ` : ''}
+              {member.city}
+              {member.state ? `/${member.state}` : ''}
+            </p>
+          )}
+          {member.cep ? <p>CEP: {member.cep}</p> : null}
+        </div>
+
+        <div className="space-y-3 border-t border-primary/10 pt-4">
+          {hasContact ? (
+            <ContactRowsList
+              labeled
+              phone={member.phone}
+              whatsapp={member.whatsapp}
+              email={member.email}
+            />
+          ) : (
+            <p className="text-sm text-muted">Nenhum contato informado.</p>
+          )}
+        </div>
+      </Card>
+
+      <Card className="space-y-4 lg:col-span-2">
+        <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Church className="h-4 w-4 text-brand-500" />
+          Informações eclesiásticas
+        </h3>
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Igreja">{churchName}</Field>
+          <Field label="Tipo de recebimento">{member.admission || '—'}</Field>
+          <Field label="Data de recebimento">
+            {formatDate(member.admission_date) || '—'}
+          </Field>
+        </dl>
+
+        <div className="space-y-3 border-t border-primary/10 pt-4">
+          <h4 className="text-sm font-medium text-foreground">Ministérios</h4>
+          {activeGroups.length === 0 && inactiveGroups.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum ministério vinculado.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {activeGroups.map((group) => (
+                <Link
+                  key={group.id}
+                  href={`/ministries/${group.id}`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-purple-100 px-3 py-1.5 text-xs font-medium text-purple-700 hover:bg-purple-200"
+                >
+                  {group.name}
+                </Link>
+              ))}
+              {inactiveGroups.map((group) => (
+                <Link
+                  key={group.id}
+                  href={`/ministries/${group.id}`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium text-muted opacity-80"
+                >
+                  {group.name} (inativo)
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }
