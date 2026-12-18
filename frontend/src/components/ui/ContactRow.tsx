@@ -68,7 +68,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
   return (
     <div
       className={clsx(
-        'flex min-h-11 items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5',
+        'inline-flex w-fit max-w-full items-center gap-1.5 rounded-md border border-gray-200 px-2 py-1',
         className
       )}
     >
@@ -77,7 +77,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
         href={href}
         target={isExternal ? '_blank' : undefined}
         rel={isExternal ? 'noopener noreferrer' : undefined}
-        className="min-w-0 flex-1 truncate text-sm text-gray-900 hover:text-primary hover:underline"
+        className="min-w-0 truncate text-sm text-gray-900 hover:text-primary hover:underline"
         title={display}
       >
         {display}
@@ -85,7 +85,7 @@ export function ContactRow({ kind, value, className }: ContactRowProps) {
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-label={`Copiar ${meta.label}`}
       >
         {copied ? (
@@ -121,9 +121,9 @@ export function ContactRowsList({
   if (rows.length === 0) return null;
 
   return (
-    <div className={clsx('flex flex-col', labeled ? 'gap-3' : 'gap-2', className)}>
+    <div className={clsx('flex flex-col items-start', labeled ? 'gap-2.5' : 'gap-1.5', className)}>
       {rows.map((row) => (
-        <div key={row.kind} className={labeled ? 'space-y-1' : undefined}>
+        <div key={row.kind} className={clsx('max-w-full', labeled ? 'space-y-1' : undefined)}>
           {labeled ? (
             <p className="text-sm font-medium text-gray-500">{KIND_META[row.kind].fieldLabel}</p>
           ) : null}
