@@ -39,6 +39,7 @@ export function EventDetailView({
   onDeleted,
   editOpen,
   onEditOpenChange,
+  onEventUpdated,
 }: {
   event: ChurchEvent;
   readOnly: boolean;
@@ -47,6 +48,7 @@ export function EventDetailView({
   onDeleted: () => void;
   editOpen: boolean;
   onEditOpenChange: (open: boolean) => void;
+  onEventUpdated?: (event: ChurchEvent) => void;
 }) {
   const [event, setEvent] = useState(initialEvent);
   const [link, setLink] = useState<EventPublicLink | null>(null);
@@ -76,8 +78,9 @@ export function EventDetailView({
   const refreshEvent = useCallback(async () => {
     const next = await apiService.getEvent(event.id);
     setEvent(next);
+    onEventUpdated?.(next);
     return next;
-  }, [event.id]);
+  }, [event.id, onEventUpdated]);
 
   const handleRegistrationsChanged = useCallback(
     async (registrationCount: number) => {

@@ -88,6 +88,7 @@ function EventDetailContent() {
         editOpen={editOpen}
         onEditOpenChange={setEditOpen}
         onDeleted={() => router.push(`/events${queryString}`)}
+        onEventUpdated={setEvent}
       />
     </div>
   );
