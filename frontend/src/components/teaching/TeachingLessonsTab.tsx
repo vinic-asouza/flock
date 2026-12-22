@@ -407,7 +407,7 @@ export function TeachingLessonsTab({
         ) : null}
       </div>
 
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
         <Card className="min-w-0 space-y-4 overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <Button
