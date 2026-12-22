@@ -12,6 +12,8 @@ export interface Congregation {
   created_at: string;
   updated_at: string;
   activeMembersCount?: number;
+  /** Até 4 membros ativos para facepile no card do hub */
+  memberPreview?: Array<{ id: string; name: string }>;
 }
 
 export interface CreateCongregationData {

@@ -15,7 +15,7 @@ export interface DrawTableOptions {
   repeatHeader?: boolean;
 }
 
-function truncateToWidth(doc: PdfDoc, text: string, width: number): string {
+export function truncateToWidth(doc: PdfDoc, text: string, width: number): string {
   const value = text || '—';
   if (doc.widthOfString(value) <= width) return value;
   let truncated = value;

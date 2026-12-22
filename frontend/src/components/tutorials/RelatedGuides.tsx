@@ -18,7 +18,7 @@ export function RelatedGuides({ guide, onOpenGuide }: RelatedGuidesProps) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-medium text-gray-900">Guias relacionados</h3>
+      <h3 className="text-sm font-medium text-foreground">Guias relacionados</h3>
       <div className="flex flex-wrap gap-2">
         {related.map((relatedGuide) => (
           <Button

@@ -9,6 +9,7 @@ import {
   endPdfResponse,
   ensureSpace,
 } from './index';
+import { formatDateForFilename } from './format';
 import { PdfColor, PdfFont } from './tokens';
 
 export function renderBlankRegistrationPdf(res: Response, churchName: string): void {
@@ -18,7 +19,7 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase();
-  const exportDate = new Date().toISOString().split('T')[0];
+  const exportDate = formatDateForFilename();
   const filename = `ficha-cadastro-membro-${churchSlug}-${exportDate}.pdf`;
 
   const ctx = beginPdfResponse(res, filename, {
@@ -109,7 +110,6 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
   ]);
 
   drawSectionTitle(ctx, 'Informações de Recebimento');
-  drawCheckboxGroup(ctx, 'Membro infantil (criança / sem profissão de fé)', ['Sim', 'Não'], 2);
   drawCheckboxGroup(
     ctx,
     'Tipo de recebimento',
@@ -118,8 +118,6 @@ export function renderBlankRegistrationPdf(res: Response, churchName: string): v
       'Transferência',
       'Reconciliação',
       'Profissão de fé',
-      'Batismo infantil',
-      'Apresentação (sem batismo)',
       'Outro',
     ],
     2

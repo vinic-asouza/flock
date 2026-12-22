@@ -21,7 +21,7 @@ import { validateIntegrationMemberNameUniqueness } from '../integrationValidatio
 type QueryResult = { data: Array<{ id: string; name: string }> | null; error: null };
 
 function buildQuery(result: QueryResult) {
-  // Chain mirrors production: from → select → eq → ilike → limit → (optional) neq → await
+  // Chain: from → select → eq(church) → neq(status) → ilike → limit → (optional) neq(id)
   const terminal: Record<string, unknown> = {
     then: (onFulfilled?: (v: QueryResult) => unknown, onRejected?: (e: unknown) => unknown) =>
       Promise.resolve(result).then(onFulfilled, onRejected),
@@ -55,7 +55,16 @@ describe('validateIntegrationMemberNameUniqueness', () => {
     expect(result.isValid).toBe(false);
     expect(result.errorMessage).toMatch(/Já existe um integrante/);
     expect(mockFrom).toHaveBeenCalledWith('integration_members');
-    expect(mockNeq).not.toHaveBeenCalled();
+    expect(mockNeq).toHaveBeenCalledWith('status', 'descartado');
+    expect(mockIlike).toHaveBeenCalledWith('name', 'maria silva');
+  });
+
+  it('should escape LIKE wildcards in the name', async () => {
+    buildQuery({ data: [], error: null });
+
+    await validateIntegrationMemberNameUniqueness('100%_off', churchId);
+
+    expect(mockIlike).toHaveBeenCalledWith('name', '100\\%\\_off');
   });
 
   it('should accept when the only match is the excluded id (update same name)', async () => {

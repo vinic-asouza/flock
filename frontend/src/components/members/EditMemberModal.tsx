@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from './MemberForm';
-import { LoaderCircle } from 'lucide-react';
 import apiService, { formatApiError } from '@/services/api';
 
-interface Member {
+const FORM_ID = 'edit-member-form';
+
+export interface EditMemberData {
   id: string;
   name: string;
   email?: string;
@@ -58,51 +61,27 @@ interface Member {
 interface EditMemberModalProps {
   isOpen: boolean;
   onClose: () => void;
-  memberId: string;
+  /** Member already loaded by the trigger (LOAD-008). */
+  member: EditMemberData | null;
   onSuccess: (memberData: { id: string; [key: string]: unknown }) => void;
 }
 
-export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMemberModalProps) {
-  const [member, setMember] = useState<Member | null>(null);
+export function EditMemberModal({ isOpen, onClose, member, onSuccess }: EditMemberModalProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingMember, setIsLoadingMember] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Carregar dados do membro quando modal abrir
-  useEffect(() => {
-    if (isOpen && memberId) {
-      loadMember();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, memberId]);
-
-  const loadMember = async () => {
-    try {
-      setIsLoadingMember(true);
-      setError(null);
-      const data = await apiService.getMember(memberId);
-      setMember(data);
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Erro ao carregar dados do membro';
-      setError(errorMessage);
-    } finally {
-      setIsLoadingMember(false);
-    }
-  };
-
   const handleSubmit = async (data: { name: string; groups?: string[]; [key: string]: unknown }) => {
+    if (!member) return;
     try {
       setIsLoading(true);
       setError(null);
-      
-      // ✅ TRANSAÇÃO: Backend agora processa membro + grupos atomicamente
-      // Enviar dados completos incluindo grupos
-      await apiService.updateMember(memberId, data);
-      
-      // Buscar os dados atualizados do membro para garantir que temos todos os dados
-      const updatedMember = await apiService.getMember(memberId);
-      
-      // Passar os dados do membro atualizado com a estrutura completa
+
+      await apiService.updateMember(member.id, data);
+
+      const updatedMember = await apiService.getMember(member.id);
+      toast.success('Membro atualizado com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
+
       onSuccess(updatedMember);
       onClose();
     } catch (err: unknown) {
@@ -111,7 +90,6 @@ export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMe
         const errorMessage = formatApiError(err) || 'Erro ao atualizar membro';
         setError(errorMessage);
       }
-      // Re-lançar o erro para que o MemberForm não limpe o formulário
       throw err;
     } finally {
       setIsLoading(false);
@@ -119,8 +97,7 @@ export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMe
   };
 
   const handleClose = () => {
-    if (!isLoading && !isLoadingMember) {
-      setMember(null);
+    if (!isLoading) {
       setError(null);
       onClose();
     }
@@ -128,33 +105,46 @@ export function EditMemberModal({ isOpen, onClose, memberId, onSuccess }: EditMe
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={isOpen && Boolean(member)}
       onClose={handleClose}
       title="Editar Membro"
       size="xl"
-      closeOnOverlayClick={!isLoading && !isLoadingMember}
-      closeOnEscape={!isLoading && !isLoadingMember}
+      closeOnOverlayClick={!isLoading}
+      closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Salvar Alterações
+          </Button>
+        </div>
+      }
     >
-      <div className="flex flex-col min-h-0">
-        {isLoadingMember && (
-          <div className="flex items-center justify-center py-12">
-            <LoaderCircle className="animate-spin text-primary" size={32} />
-          </div>
-        )}
-
-        {member && !isLoadingMember && (
-          <div className="flex-1">
-            <MemberForm
-              member={member}
-              mode="edit"
-              onSubmit={handleSubmit}
-              onCancel={handleClose}
-              isLoading={isLoading}
-              error={error}
-            />
-          </div>
-        )}
-      </div>
+      {member ? (
+        <MemberForm
+          formId={FORM_ID}
+          showActions={false}
+          member={member}
+          mode="edit"
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+          isLoading={isLoading}
+          error={error}
+        />
+      ) : null}
     </Modal>
   );
-} 
+}

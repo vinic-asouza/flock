@@ -1,9 +1,9 @@
 ---
 type: regras-modulo
 modulo: integracao
-ultima_atualizacao: 2026-09-21
-versao: "1.3"
-total_regras: 16
+ultima_atualizacao: 2026-12-01
+versao: "1.4"
+total_regras: 17
 tags: [regras, modulo:integracao]
 ver_tambem:
   - "[[02_regras-de-negocio/regras-gerais]]"
@@ -31,10 +31,11 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 | BR-INT-010 | Convert respeita limite | Restrição | Ativo |
 | BR-INT-011 | Convert atômico | Gatilho | Ativo |
 | BR-INT-012 | Convert valida Member | Restrição | Ativo |
-| BR-INT-013 | DELETE permanente | Gatilho | Ativo |
+| BR-INT-013 | Descartar vs Excluir | Gatilho | Ativo |
 | BR-INT-014 | Link público válido | Restrição | Ativo |
 | BR-INT-015 | Race max_uses | Gatilho | Ativo |
 | BR-INT-016 | Questionário só no Integrante | Fato | Ativo |
+| BR-INT-017 | Congregação do link público de integração | Restrição | Ativo |
 
 ---
 
@@ -63,7 +64,7 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 - **Depende de:** —
 
 ### BR-INT-003: Campos validados
-- **Declaração:** Nome obrigatório; nascimento não futuro; enums de gênero/estado civil/status válidos; fones se informados. Questionário eclesiástico (12 campos) é opcional: `years_evangelical`, `evangelical_family`, `is_baptized`, `baptism_type` (7 valores: catolica / adulto_nesta_igreja / adulto_outra_igreja / crianca_nesta_igreja / crianca_outra_igreja / novo_convertido / sem_religiao), `baptism_other_church_name`, `previous_religion`, `previous_church_active`, `reason_joining`, `time_attending`, `sunday_attendance` (todos_os_domingos / regularmente / as_vezes / nao — UI expõe 3 opções), `weekly_activities`, `weekly_activities_which`. String vazia é normalizada para omitido.
+- **Declaração:** Nome obrigatório; nascimento não futuro; enums de gênero/estado civil/status válidos; fones se informados; `notes` ≤1000 caracteres. Questionário eclesiástico (12 campos) é opcional: `years_evangelical`, `evangelical_family`, `is_baptized`, `baptism_type` (7 valores: catolica / adulto_nesta_igreja / adulto_outra_igreja / crianca_nesta_igreja / crianca_outra_igreja / novo_convertido / sem_religiao), `baptism_other_church_name`, `previous_religion`, `previous_church_active`, `reason_joining`, `time_attending`, `sunday_attendance` (todos_os_domingos / regularmente / as_vezes / nao — UI expõe 3 opções), `weekly_activities`, `weekly_activities_which`. String vazia é normalizada para omitido.
 - **Tipo:** Restrição
 - **Gatilho:** Create/update autenticado e POST público
 - **Comportamento esperado:** OK
@@ -73,14 +74,14 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 - **Depende de:** [[BR-INT-016]]
 
 ### BR-INT-004: Público sem mentor
-- **Declaração:** Cadastro público cria `em_progresso` sem mentor, `expected_admission_type` nem notes (forçados nulos). Persiste o questionário eclesiástico e a congregação prevista se informados.
+- **Declaração:** Cadastro público cria `em_progresso` sem mentor, `expected_admission_type` nem notes (forçados nulos). Persiste o questionário eclesiástico. A congregação prevista vem do link (`default_congregation_id` → `expected_congregation_id`), não do visitante (BR-INT-017).
 - **Tipo:** Fato
 - **Gatilho:** POST public integration
-- **Comportamento esperado:** Integrante em_progresso; questionário opcional gravado em `integration_members`
+- **Comportamento esperado:** Integrante em_progresso; questionário opcional; `expected_congregation_id` = congregação do link
 - **Comportamento em violação:** —
 - **Implementado em:** `publicIntegrationController.ts`
 - **Testado em:** N/A — sem suite dedicada
-- **Depende de:** [[BR-INT-016]]
+- **Depende de:** [[BR-INT-016]], [[BR-INT-017]]
 
 ### 📝 Regras de Atualização / Edição
 
@@ -177,13 +178,13 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 
 ### 🗑️ Regras de Exclusão / Desativação
 
-### BR-INT-013: DELETE permanente
-- **Declaração:** DELETE remove integrante permanentemente.
+### BR-INT-013: Descartar vs Excluir
+- **Declaração:** **Descartar** (lista ou ficha) só muda `status` para `descartado`; o registro continua consultável/filtrável e pode voltar (ex.: editar status). **Excluir** é hard DELETE permanente, separado, só **admin/owner**, com confirmação. Editor não hard-deleta.
 - **Tipo:** Gatilho
-- **Gatilho:** DELETE
-- **Comportamento esperado:** Removido
-- **Comportamento em violação:** 404
-- **Implementado em:** `integrationController.ts`
+- **Gatilho:** PUT status=`descartado`; DELETE `/:id` (admin+)
+- **Comportamento esperado:** Soft discard preserva o registro; hard delete remove
+- **Comportamento em violação:** 403 sem papel admin+ no DELETE; 404 se inexistente
+- **Implementado em:** `integrationController.ts`, `routes/integration.ts`, UI lista/detalhe
 - **Testado em:** N/A — sem suite dedicada
 - **Depende de:** —
 
@@ -218,6 +219,16 @@ Qualificar pré-membros até conversão ao rol ou descarte.
 - **Implementado em:** `omitEcclesiasticalFromMemberPayload.ts`, `integrationController.ts` (convert), `memberValidator.ts`, `integrationMemberValidator.ts`
 - **Testado em:** `utils/__tests__/omitEcclesiasticalFromMemberPayload.test.ts`, `validators/__tests__/memberValidator.test.ts`, `validators/__tests__/integrationMemberValidator.test.ts`
 - **Depende de:** [[BR-INT-003]], [[BR-INT-004]], [[BR-INT-012]], [[BR-MEM-004]]
+
+### BR-INT-017: Congregação do link público de integração
+- **Declaração:** A congregação prevista do autocadastro público de Integração é definida na criação/edição do link (`default_congregation_id`, UUID obrigatório). O formulário anônimo não solicita congregação; o POST usa exclusivamente a congregação do link (ignora override do body). Links sem congregação válida são rejeitados no validate/create públicos. Espelho de [[BR-MEM-019]].
+- **Tipo:** Restrição
+- **Gatilho:** POST/PUT integration-links; GET/POST public integration
+- **Comportamento esperado:** Link com congregação da mesma igreja; integrante criado com `expected_congregation_id` do link
+- **Comportamento em violação:** 400 (API admin / validate público); POST sem congregação no link falha
+- **Implementado em:** `integrationLinkValidator.ts`, `integrationLinkController.ts`, `publicIntegrationController.ts`
+- **Testado em:** `validators/__tests__/integrationLinkValidator.test.ts`
+- **Depende de:** [[BR-INT-004]], [[BR-INT-007]], [[BR-MEM-019]]
 
 ---
 

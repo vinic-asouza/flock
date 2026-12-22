@@ -1,7 +1,7 @@
 ---
 type: jornadas-usuario
-ultima_atualizacao: 2026-10-02
-versao: "1.28"
+ultima_atualizacao: 2026-12-22
+versao: "1.29"
 tags: [produto, UX, fluxos, jornadas]
 ---
 
@@ -25,7 +25,7 @@ tags: [produto, UX, fluxos, jornadas]
 │   ├── /create-password
 │   └── /checkout              → Seleção/ativação de plano (AuthGuard especial)
 ├── /auth/callback             → Confirmação de e-mail / callback Auth
-├── (main)/                    → Shell: Header + nav (Sidebar ≥ md / drawer < md) + Footer
+├── (main)/                    → Shell: Sidebar/drawer (brand + nav + conta) + barra mínima mobile + Footer
 │   ├── /                      → Painel / Relatórios
 │   ├── /members
 │   ├── /members/[id]            → detalhe do membro (aside + abas)
@@ -36,10 +36,12 @@ tags: [produto, UX, fluxos, jornadas]
 │   ├── /groups                  → redirect → /ministries
 │   ├── /congregations
 │   ├── /congregations/[id]      → detalhe da congregação
-│   ├── /calendar
-│   ├── /teaching
+│   ├── /events                  → Eventos (v1)
+│   ├── /events/[id]             → detalhe do evento (v1)
+│   ├── /teaching                → Ensino (v1)
 │   │   ├── /teaching/[programId]
 │   │   └── /teaching/[programId]/[classId]
+│   ├── /calendar                → MVP: redirect → `/` (superfície oculta; DEV-128)
 │   ├── /settings?tab=…
 │   │   ├── church | payment | account | users | logs
 │   ├── /settings/subscription → redirect → /settings?tab=payment
@@ -86,20 +88,21 @@ Não usa o layout `(main)` do Painel. Sentry ainda não.
 
 ## 🧭 Arquitetura de Informação
 
-**Nav principal (shell autenticado):** Painel → Membros → Integração → Ministérios → Congregações → Calendário → Ensino → _(separador)_ → Configurações → Tutoriais.  
-Fonte única: `NAV_ITEMS` (`frontend/src/components/main/navItems.ts`), consumida por Sidebar e drawer mobile.
+**Nav principal (shell autenticado):** Painel → Membros → Integração → Ministérios → Congregações → Eventos → Ensino → _(rodapé)_ → Configurações → Tutoriais → conta (plano, e-mail, papel, Sair).  
+(**Calendário** fora da nav no MVP — DEV-128; Eventos e Ensino ativos na linha `major-v1`.)  
+Fonte única: `NAV_ITEMS` (`frontend/src/components/main/navItems.ts`), consumida por Sidebar e drawer mobile. Brand (logo + nome da igreja + `ChurchSwitcher`) no topo; conta no rodapé (DEV-198). Sem Header full.
 
-**Desktop (≥ `md` / 768px):** Sidebar fixa à esquerda.
+**Desktop (≥ `md` / 768px):** Sidebar primary fixa à esquerda (brand + nav + conta).
 
-**Mobile / tablet estreito (< `md`):** hamburger no Header abre drawer lateral (Headless UI) com os mesmos links; fecha ao navegar, Esc, overlay ou ao redimensionar para ≥ `md`.
+**Mobile / tablet estreito (< `md`):** barra mínima com hamburger abre drawer (Headless UI) com a mesma estrutura da sidebar; fecha ao navegar, Esc, overlay ou ao redimensionar para ≥ `md`.
 
 **Funil auth / onboarding (`(auth)` + `/subscription/*`):** layout próprio (não usa shell `(main)`). Em mobile, painel de formulário com scroll, safe-area e alvos touch; painel marketing do `(auth)` só a partir de **`lg` (1024px)**. Rotas: login, register, checkout, forgot/reset/create-password; retorno Stripe em `/subscription/success|cancel`.
 
 **Nav da landing (pública):** Recursos (`#features`) · Demonstração (`#demo`) · Planos (`#pricing`) · FAQ (`#faq`) · Contato (`#waitlist`). CTA primário **Começar grátis** → `/register?plan=100`. Header `fixed` (não sticky). Em `/waitlist`, os mesmos hashes viram `/#…` via `landingLinks.ts`.
 
-**Header:** igreja ativa / switcher, alerta de limite de membros ≥80% (oculto < `md`), badge de plano, papel, e-mail, logout; atalho para plano; hamburger só < `md`.
+**Chrome da conta (sidebar/drawer):** badge de plano, papel, e-mail, logout; chips de alerta (past_due / limite ≥80%); switcher multi-igreja no topo. Faixa crítica no topo do `main` se past_due ou limite 100%.
 
-**Quota de membros (DEV-159):** a aba Plano (`/settings?tab=payment`) exibe de forma persistente **\"X de N membros ativos\"** (N = teto do `plan_type`; sempre da igreja, não do filtro de congregação). O Painel (`/`) não mostra esse indicador. Abaixo de 80%: só o indicador na aba Plano. ≥80%: aviso no Header e na aba Plano + CTA \"Atualizar plano\" (admin/owner). Em 100%: mensagem de bloqueio de novas inclusões (cadastro/import/conversão/links públicos).
+**Quota de membros (DEV-159):** a aba Plano (`/settings?tab=payment`) exibe de forma persistente **\"X de N membros ativos\"** (N = teto do `plan_type`; sempre da igreja, não do filtro de congregação). O Painel (`/`) não mostra esse indicador. Abaixo de 80%: só o indicador na aba Plano. ≥80%: chip na sidebar/drawer e na aba Plano + CTA \"Atualizar plano\" (admin/owner). Em 100%: faixa no `main` + mensagem de bloqueio de novas inclusões (cadastro/import/conversão/links públicos).
 
 **Settings:** navegação por abas (`?tab=`); abas `payment`, `users`, `logs` só para `admin`/`owner`.
 
@@ -160,11 +163,11 @@ Para cada jornada: objetivo, atores, passos felizes, desvios relevantes.
 
 ### J6 — Ciclo de vida do membro (core)
 
-1. `/members` → listar / filtrar / grid|lista. A faixa **Aniversariantes** (acima da busca) consulta o mês; o filtro de congregação da lista restringe a faixa; busca e status não. **Ver** abre a lista; o nome abre `/members/[id]`
+1. `/members` → listar / filtrar / grid|lista. A faixa **Aniversariantes** (acima da busca) consulta o mês; o filtro de congregação da lista restringe a faixa; busca e status não. O nome abre `/members/[id]`
 2. Abrir detalhe `/members/[id]` (aside + abas Dados / Vínculos; família e recebimento em Dados; `?tab=`)
 3. Criar (modal/form) ou importar CSV _(multi-step)_ ou link público — cadastro operacional + recebimento; **sem** questionário eclesiástico
 4. Editar / alterar status / exportar PDF da ficha (ações no detalhe; Create/Edit/Delete em modal)
-5. Hard delete (confirmação)
+5. Soft delete / hard delete conforme fluxo do produto (confirmação)
 
 **Bloqueios:** role `reader`; limite de plano / `past_due`.
 
@@ -185,7 +188,7 @@ Para cada jornada: objetivo, atores, passos felizes, desvios relevantes.
 - Congregações: CRUD + detalhe `/congregations/[id]` (aba Membros) + export PDF da lista de unidades (hub) e da lista de membros ativos (detalhe)  
 
 - Ministérios: CRUD + detalhe `/ministries/[id]` (aba Membros); hub `/ministries`; `/groups` redireciona  
-- Calendário: itens + participantes + export PDF (mês ao lado das setas / por seção; ano no header das duas abas; recorte no modal, sem alterar a listagem)
+- **Calendário (MVP):** superfície oculta — sem item na nav; `/calendar` → `/`; tutoriais sem guias de agenda. Código/API preservados (DEV-128). Aniversariantes no hub de Membros (DEV-129+). Rethink v1 → DEV-102 (Eventos).
 
 Readers só consultam; writers mutam.
 
@@ -203,21 +206,21 @@ Readers só consultam; writers mutam.
 
 Estado vazio: “Nenhum dado disponível” quando não há membros.
 
-**Mobile (Relatórios / Painel):** hub `/` (ViewSelector geral/congregação, Atualizar, Exportar PDF) e seções (cards, timeline, demografia, grupos, estrutura, geografia, ocupações) usam layout responsivo e CTAs touch. Drill-downs (`MembersModal`, `MemberModalWithSelect`) abrem em sheet/`dvh` no mobile; no `MembersModal` com sideLayout (demografia), categorias viram chips horizontais scrolláveis em `<md` e sidebar em `md+`. Sem migrar drill-downs para rotas full-page.
+**Mobile (Relatórios / Painel):** hub `/` (sticky fixo de escopo Todas as igrejas/congregação, Atualizar, Exportar PDF) e seções (cards, timeline, demografia, grupos, estrutura, geografia, ocupações) usam layout responsivo e CTAs touch. Drill-downs (`MembersModal`, `MemberModalWithSelect`) abrem em sheet/`dvh` no mobile; no `MembersModal` com sideLayout (demografia), categorias viram chips horizontais scrolláveis em `<md` e sidebar em `md+`. Sem migrar drill-downs para rotas full-page.
 
 ### J10 — Billing em conta existente
 
 1. `/settings?tab=payment` (admin/owner)
 2. Upgrade/change-plan, portal Stripe, sync, ativar free
-3. Header mostra status/limite; e-mails de aviso ~80/90/100%
+3. Sidebar/drawer (chips) e faixa no main (crítico) mostram status/limite; e-mails de aviso ~80/90/100%
 
 **Mobile (Plano):** aba `/settings?tab=payment` (`PaymentManagement`) operável em ~375px — cards empilhados, CTAs full-width/`min-h-11`, histórico sem overflow. Modais Trocar de Plano e Confirmar usam `footer` sticky do `Modal`. Portal Stripe continua em nova aba (hosted). Sem migrar troca de plano para rota full-page. `/checkout` (onboarding) é layout `(auth)` próprio (DEV-27).
 
 ### J11 — Captação pública
 
-1. Editor cria link (modais em Membros / Integração). No link de **membros**, a congregação é obrigatória na criação (BR-MEM-019).
+1. Editor cria link (modais em Membros / Integração). Congregação obrigatória na criação (BR-MEM-019 / BR-INT-017).
 2. Visitante abre `/public/register|[integration]/[token]`
-3. Submit cria membro (cadastro operacional, **sem** questionário e **sem** escolher congregação — usa a do link) ou integrante (pessoais + questionário + congregação prevista opcional)
+3. Submit cria membro (cadastro operacional, **sem** questionário e **sem** escolher congregação — usa a do link) ou integrante (pessoais + questionário; congregação prevista = do link)
 4. Rate limit e validade/usos do token; ministérios no form de membros = da congregação do link
 
 **Mobile:**
@@ -301,7 +304,7 @@ OAuth social: **não identificado** — auth é e-mail/senha + callback de confi
 | Admin OPS saúde | Never-ran: “Ainda não executou”; Atualizar com falha de rede: alerta + último payload |
 | Erros de formulário | Zod/Joi + toast (`react-hot-toast`) |
 | Sem permissão (reader) | botões disabled + tooltip de somente leitura |
-| Limite de membros | toast/API message + alerta no Header (≥80%) + indicador \"X de N\" na aba Plano |
+| Limite de membros | toast/API message + chip na sidebar (≥80%) / faixa no main (100%) + indicador \"X de N\" na aba Plano |
 
 ---
 
@@ -321,7 +324,7 @@ OAuth social: **não identificado** — auth é e-mail/senha + callback de confi
 12. Módulo **Integração** (J7/J11 integration): hub `/integration`, detalhe `/integration/[id]`, modais CRUD/Convert/export/links e `/public/integration/[token]` — Convert/CRUD em modal; **view** é página (abas Ficha / Acompanhamento).
 13. Módulo **Congregações** (J8): hub `/congregations`, detalhe `/congregations/[id]`, modais CRUD/delete, export PDF da lista de unidades e **Exportar lista** de membros no detalhe — view empilhada (aside + aba); sem migrar CRUD para rotas full-page.
 14. Módulo **Ministérios** (J8): hub `/ministries` (`/groups` → redirect), detalhe `/ministries/[id]`, modais CRUD/delete e exports PDF — view empilhada (aside + aba Membros); sem migrar CRUD para rotas full-page.
-15. Módulo **Calendário** (J8): hub `/calendar`, visão mês densificada (dots + modal do dia), lista anual, modais CRUD/view/delete, aniversariantes e recorte do PDF (mês/ano) são operáveis em ~375px — footer sticky nos CTAs; sem migrar CRUD para rotas full-page.
+15. Módulo **Calendário** (J8): **fora da superfície MVP** (DEV-128) — sem nav, `/calendar` → `/`, sem tutoriais de agenda. Código `components/calendar/**` + API preservados; rethink v1 via Eventos (DEV-102). Aniversariantes no hub de Membros.
 16. Módulo **Relatórios** (J9): hub `/`, seções do painel e modais de drill-down são operáveis em ~375px — CTAs touch, sheet/`dvh`, sideLayout com chips no mobile; sem migrar drill-downs para rotas full-page; `ReportsFilters` não está montado na Home.
 17. Módulo **Config / Igreja** (J5 + hub `/settings`): abas, perfil da igreja, conta, equipe (cards `<md`) e histórico são operáveis em ~375px — nav com scroll horizontal, footer sticky nos modais, form Igreja com CTAs sticky; sem migrar CRUD para rotas full-page.
 18. Módulo **Billing** (J10): aba **Plano** (`PaymentManagement`) é operável em ~375px — CTAs touch, footer sticky nos modais Trocar/Confirmar; portal Stripe hosted permanece em nova aba; `/checkout` é funil `(auth)` (DEV-27).
@@ -334,7 +337,7 @@ OAuth social: **não identificado** — auth é e-mail/senha + callback de confi
 ## Arquivos analisados
 
 - `frontend/src/app/**/page.tsx`, `layout.tsx` (árvore de rotas)
-- `frontend/src/components/main/Sidebar.tsx`, `Header.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `navItems.ts`
+- `frontend/src/components/main/Sidebar.tsx`, `SidebarBrand.tsx`, `SidebarAccount.tsx`, `MobileShellBar.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `AppAlertStrip.tsx`, `navItems.ts`
 - `frontend/src/components/AuthGuard.tsx`, `ProtectedRoute.tsx`
 - `frontend/src/app/(main)/layout.tsx`
 - `frontend/src/components/auth/ChurchSelectionGate.tsx`

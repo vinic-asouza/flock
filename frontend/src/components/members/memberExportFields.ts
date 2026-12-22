@@ -10,10 +10,12 @@ export interface MemberExportFieldOption {
   category: MemberExportFieldCategory;
 }
 
-/** Catálogo de campos da lista de membros (PDF e CSV). Sem questionário eclesiástico nem legado. */
-export const MEMBER_EXPORT_FIELD_OPTIONS: MemberExportFieldOption[] = [
+/**
+ * Catálogo base alinhado ao cadastro (sem questionário eclesiástico nem legado).
+ * Idade fica só no PDF — CSV modelo/exportação não inclui.
+ */
+const MEMBER_EXPORT_FIELD_OPTIONS_BASE: MemberExportFieldOption[] = [
   { id: 'name', label: 'Nome', category: 'personal' },
-  { id: 'age', label: 'Idade', category: 'personal' },
   { id: 'birth', label: 'Data de Nascimento', category: 'personal' },
   { id: 'gender', label: 'Gênero', category: 'personal' },
   { id: 'marital_status', label: 'Estado Civil', category: 'personal' },
@@ -42,6 +44,29 @@ export const MEMBER_EXPORT_FIELD_OPTIONS: MemberExportFieldOption[] = [
   { id: 'state', label: 'Estado', category: 'address' },
   { id: 'cep', label: 'CEP', category: 'address' },
 ];
+
+const AGE_EXPORT_FIELD: MemberExportFieldOption = {
+  id: 'age',
+  label: 'Idade',
+  category: 'personal',
+};
+
+/** PDF (lista / congregação / ministério): inclui Idade. */
+export const MEMBER_PDF_EXPORT_FIELD_OPTIONS: MemberExportFieldOption[] = [
+  MEMBER_EXPORT_FIELD_OPTIONS_BASE[0],
+  AGE_EXPORT_FIELD,
+  ...MEMBER_EXPORT_FIELD_OPTIONS_BASE.slice(1),
+];
+
+/** CSV (exportação e labels de importação): sem Idade. */
+export const MEMBER_CSV_EXPORT_FIELD_OPTIONS: MemberExportFieldOption[] =
+  MEMBER_EXPORT_FIELD_OPTIONS_BASE;
+
+/**
+ * @deprecated Preferir MEMBER_PDF_EXPORT_FIELD_OPTIONS ou MEMBER_CSV_EXPORT_FIELD_OPTIONS.
+ * Mantido como alias do PDF para não quebrar imports pontuais.
+ */
+export const MEMBER_EXPORT_FIELD_OPTIONS = MEMBER_PDF_EXPORT_FIELD_OPTIONS;
 
 export const MEMBER_EXPORT_CATEGORIES: Record<MemberExportFieldCategory, string> = {
   personal: 'Informações Pessoais',

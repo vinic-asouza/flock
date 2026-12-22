@@ -1,0 +1,216 @@
+{
+  "id": "evt_1UlYP5FdttjmJlw9HWaWMdqB",
+  "object": "event",
+  "api_version": "2025-11-17.clover",
+  "context": "acct_1SZbbIFdttjmJlw9",
+  "created": 1797013126,
+  "data": {
+    "object": {
+      "id": "in_1UlYP2FdttjmJlw9Ef1cAqsZ",
+      "object": "invoice",
+      "account_country": "BR",
+      "account_name": "Flock",
+      "account_tax_ids": null,
+      "amount_due": 0,
+      "amount_overpaid": 0,
+      "amount_paid": 0,
+      "amount_remaining": 0,
+      "amount_shipping": 0,
+      "application": null,
+      "attempt_count": 0,
+      "attempted": true,
+      "auto_advance": false,
+      "automatic_tax": {
+        "disabled_reason": null,
+        "enabled": false,
+        "liability": null,
+        "provider": null,
+        "status": null
+      },
+      "automatically_finalizes_at": null,
+      "billing_reason": "subscription_create",
+      "collection_method": "charge_automatically",
+      "created": 1797013124,
+      "currency": "brl",
+      "custom_fields": null,
+      "customer": "cus_Vn8fjkbpfwUudt",
+      "customer_account": null,
+      "customer_address": null,
+      "customer_email": "teste@example.com",
+      "customer_name": "Cliente Teste",
+      "customer_phone": null,
+      "customer_shipping": null,
+      "customer_tax_exempt": "none",
+      "customer_tax_ids": [],
+      "default_payment_method": null,
+      "default_source": null,
+      "default_tax_rates": [],
+      "description": null,
+      "discounts": [
+        "di_1UlYP2FdttjmJlw9mvCGb5DS"
+      ],
+      "due_date": null,
+      "effective_at": 1797013124,
+      "ending_balance": 0,
+      "footer": null,
+      "from_invoice": null,
+      "hosted_invoice_url": "https://example.com/redacted",
+      "invoice_pdf": "https://example.com/redacted",
+      "issuer": {
+        "type": "self"
+      },
+      "last_finalization_error": null,
+      "latest_revision": null,
+      "lines": {
+        "object": "list",
+        "data": [
+          {
+            "id": "il_1UlYP2FdttjmJlw9k0yYKgka",
+            "object": "line_item",
+            "amount": 2999,
+            "currency": "brl",
+            "description": "1 × M200 (at R$ 29.99 / month)",
+            "discount_amounts": [
+              {
+                "amount": 2999,
+                "discount": "di_1UlYP2FdttjmJlw9mvCGb5DS"
+              }
+            ],
+            "discountable": true,
+            "discounts": [],
+            "invoice": "in_1UlYP2FdttjmJlw9Ef1cAqsZ",
+            "livemode": true,
+            "metadata": {
+              "church_id": "c8932949-c48c-4e56-a60b-e86f21d1e76e",
+              "customer_email": "teste@example.com",
+              "plan": "200"
+            },
+            "parent": {
+              "invoice_item_details": null,
+              "license_fee_subscription_details": null,
+              "subscription_item_details": {
+                "invoice_item": null,
+                "proration": false,
+                "proration_details": {
+                  "credited_items": null
+                },
+                "subscription": "sub_1UlYP4FdttjmJlw9QYsJHoI9",
+                "subscription_item": "si_Vn8gwJmo6aXS0N"
+              },
+              "type": "subscription_item_details"
+            },
+            "period": {
+              "end": 1799691524,
+              "start": 1797013124
+            },
+            "pretax_credit_amounts": [
+              {
+                "amount": 2999,
+                "discount": "di_1UlYP2FdttjmJlw9mvCGb5DS",
+                "type": "discount"
+              }
+            ],
+            "pricing": {
+              "price_details": {
+                "price": "price_1UlXH5FdttjmJlw9Pd1Rym2Z",
+                "product": "prod_TksEELiI6zj58X"
+              },
+              "type": "price_details",
+              "unit_amount_decimal": "2999"
+            },
+            "quantity": 1,
+            "quantity_decimal": "1",
+            "subtotal": 2999,
+            "taxes": []
+          }
+        ],
+        "has_more": false,
+        "total_count": 1,
+        "url": "/v1/invoices/in_1UlYP2FdttjmJlw9Ef1cAqsZ/lines"
+      },
+      "livemode": true,
+      "metadata": {},
+      "next_payment_attempt": null,
+      "number": "M30AMCZM-0001",
+      "on_behalf_of": null,
+      "parent": {
+        "quote_details": null,
+        "subscription_details": {
+          "metadata": {
+            "church_id": "c8932949-c48c-4e56-a60b-e86f21d1e76e",
+            "customer_email": "teste@example.com",
+            "plan": "200"
+          },
+          "subscription": "sub_1UlYP4FdttjmJlw9QYsJHoI9"
+        },
+        "type": "subscription_details"
+      },
+      "payment_settings": {
+        "default_mandate": null,
+        "payment_method_options": {
+          "acss_debit": null,
+          "bancontact": null,
+          "billie": null,
+          "blik": null,
+          "card": {
+            "request_three_d_secure": "automatic"
+          },
+          "customer_balance": null,
+          "konbini": null,
+          "payto": null,
+          "pix": null,
+          "sepa_debit": null,
+          "upi": null,
+          "us_bank_account": null
+        },
+        "payment_method_types": [
+          "card"
+        ]
+      },
+      "period_end": 1797013124,
+      "period_start": 1797013124,
+      "post_payment_credit_notes_amount": 0,
+      "pre_payment_credit_notes_amount": 0,
+      "receipt_number": null,
+      "rendering": null,
+      "shipping_cost": null,
+      "shipping_details": null,
+      "starting_balance": 0,
+      "statement_descriptor": null,
+      "status": "paid",
+      "status_transitions": {
+        "finalized_at": 1797013124,
+        "marked_uncollectible_at": null,
+        "paid_at": 1797013124,
+        "voided_at": null
+      },
+      "subtotal": 2999,
+      "subtotal_excluding_tax": 2999,
+      "test_clock": null,
+      "total": 0,
+      "total_discount_amounts": [
+        {
+          "amount": 2999,
+          "discount": "di_1UlYP2FdttjmJlw9mvCGb5DS"
+        }
+      ],
+      "total_excluding_tax": 0,
+      "total_pretax_credit_amounts": [
+        {
+          "amount": 2999,
+          "discount": "di_1UlYP2FdttjmJlw9mvCGb5DS",
+          "type": "discount"
+        }
+      ],
+      "total_taxes": [],
+      "webhooks_delivered_at": 1797013124
+    }
+  },
+  "livemode": true,
+  "pending_webhooks": 0,
+  "request": {
+    "id": null,
+    "idempotency_key": "1c59ea2b-e0c0-4ae2-afe6-1144efa17409"
+  },
+  "type": "invoice.payment_succeeded"
+}

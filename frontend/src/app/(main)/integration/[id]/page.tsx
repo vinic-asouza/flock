@@ -3,7 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Pencil } from 'lucide-react';
+import { Download, Pencil } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
 import { IntegrationDetailView } from '@/components/integration/IntegrationDetailView';
@@ -15,13 +17,15 @@ import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { useAuth } from '@/context/AuthContext';
 import apiService, { formatApiError } from '@/services/api';
 import { IntegrationMember } from '@/types';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatMemberName } from '@/utils/formatMemberName';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
 function IntegrationDetailContent() {
-  const { canEdit } = useAuth();
+  const { canEdit, currentRole } = useAuth();
+  const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
   const readOnly = canEdit === false;
   const router = useRouter();
   const params = useParams();
@@ -37,6 +41,7 @@ function IntegrationDetailContent() {
   const [editOpen, setEditOpen] = useState(false);
   const [convertOpen, setConvertOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [hardDeleteOpen, setHardDeleteOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
 
   const loadMember = useCallback(async () => {
@@ -89,6 +94,7 @@ function IntegrationDetailContent() {
     try {
       setDiscarding(true);
       setDiscardError(null);
+      // update exige name; status-only com name é suficiente
       const updated = await apiService.updateIntegrationMember(member.id, {
         name: member.name,
         status: 'descartado'
@@ -111,7 +117,7 @@ function IntegrationDetailContent() {
           backLabel="Voltar à integração"
           title="Integrante"
         />
-        <p className="text-sm text-gray-600">Não foi possível carregar este integrante.</p>
+        <p className="text-sm text-muted">Não foi possível carregar este integrante.</p>
       </div>
     );
   }
@@ -121,12 +127,21 @@ function IntegrationDetailContent() {
       <EntityDetailPageHeader
         backHref="/integration"
         backLabel="Voltar à integração"
-        title={member ? formatMemberName(member.name) : 'Integrante'}
+        title={
+          member ? (
+            <span className="inline-flex min-w-0 items-center gap-3">
+              <MemberAvatar name={member.name} size="md" />
+              <span className="min-w-0">{formatMemberName(member.name)}</span>
+            </span>
+          ) : (
+            'Integrante'
+          )
+        }
         badge={
           member ? (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                statusClasses[member.status] ?? 'bg-gray-100 text-gray-700'
+                statusClasses[member.status] ?? 'bg-gray-100 text-brand-700'
               }`}
             >
               {statusLabels[member.status] ?? member.status}
@@ -150,7 +165,7 @@ function IntegrationDetailContent() {
                 disabled={exporting}
               >
                 {exporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
@@ -174,20 +189,19 @@ function IntegrationDetailContent() {
       />
 
       {loading || !member ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <IntegrationDetailView
           member={member}
           readOnly={readOnly}
+          canHardDelete={canHardDelete}
           discarding={discarding}
           onConvert={() => setConvertOpen(true)}
           onDiscard={() => {
             setDiscardError(null);
             setDiscardOpen(true);
           }}
+          onHardDelete={() => setHardDeleteOpen(true)}
           onRemove={() => setRemoveOpen(true)}
         />
       )}
@@ -224,12 +238,24 @@ function IntegrationDetailContent() {
             }}
             onConfirm={handleDiscardConfirm}
             title="Descartar integrante"
-            message={`Tem certeza de que deseja descartar ${formatMemberName(member.name)}? Essa ação não poderá ser desfeita.`}
+            message={`Tem certeza de que deseja descartar ${formatMemberName(member.name)}? O registro permanece com status Descartado e o status pode ser alterado depois.`}
             confirmLabel="Descartar"
             isLoading={discarding}
             error={discardError}
             variant="danger"
             size="md"
+          />
+
+          <DeleteIntegrationModal
+            isOpen={hardDeleteOpen}
+            onClose={() => setHardDeleteOpen(false)}
+            memberId={member.id}
+            memberName={member.name}
+            onSuccess={() => {
+              setHardDeleteOpen(false);
+              router.push('/integration');
+            }}
+            permanentDelete
           />
 
           <DeleteIntegrationModal
@@ -245,6 +271,7 @@ function IntegrationDetailContent() {
             message="Esta ação remove o membro já integrado da listagem de integração. O membro continuará existindo no sistema, apenas não aparecerá mais na lista de integrantes."
             buttonLabel="Remover da lista"
             errorMessage="Erro ao remover integrante da lista"
+            successToast="Integrante removido da lista"
           />
         </>
       ) : null}
@@ -254,14 +281,7 @@ function IntegrationDetailContent() {
 
 export default function IntegrationDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <IntegrationDetailContent />
     </Suspense>
   );

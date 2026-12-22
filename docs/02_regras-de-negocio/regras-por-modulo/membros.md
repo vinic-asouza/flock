@@ -1,9 +1,9 @@
 ---
 type: regras-modulo
 modulo: membros
-ultima_atualizacao: 2026-10-26
-versao: "1.4"
-total_regras: 23
+ultima_atualizacao: 2026-12-17
+versao: "1.5"
+total_regras: 24
 tags: [regras, modulo:membros]
 ver_tambem:
   - "[[02_regras-de-negocio/regras-gerais]]"
@@ -32,16 +32,17 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 | BR-MEM-011 | Inativação limpa agenda futura | Gatilho | Ativo |
 | BR-MEM-012 | Contagem só ativos | Fato | Ativo |
 | BR-MEM-013 | Link público válido | Restrição | Ativo |
-| BR-MEM-014 | Link e plano | Restrição | Ativo |
+| BR-MEM-014 | Link e plano (cota checada na aprovação) | Restrição | Ativo |
 | BR-MEM-015 | Race de max_uses | Gatilho | Ativo |
 | BR-MEM-016 | Validade de link de registro | Restrição | Ativo |
 | BR-MEM-017 | Congregação obrigatória | Restrição | Ativo |
 | BR-MEM-018 | Contrato CSV operacional | Restrição | Ativo |
 | BR-MEM-019 | Congregação do link público de membros | Restrição | Ativo |
-| BR-MEM-020 | Contato mínimo na criação | Restrição | Ativo |
+| BR-MEM-020 | Contato mínimo para maiores de 18 | Restrição | Ativo |
 | BR-MEM-021 | Consentimento de comunicação | Fato | Ativo |
 | BR-MEM-022 | Revisão de duplicidade no autocadastro | Gatilho | Ativo |
 | BR-MEM-023 | Situação do membro e active derivado | Fato | Ativo |
+| BR-MEM-024 | Aprovação de cadastros do autocadastro | Gatilho | Ativo |
 
 ---
 
@@ -80,7 +81,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** —
 
 ### BR-MEM-004: Campos obrigatórios do membro
-- **Declaração:** Membro exige nome, nascimento (não futuro), gênero (só Masculino ou Feminino), estado civil, endereço/cidade/UF, tipo e data de recebimento; docs/CEP/fones válidos se informados. Na criação (Painel e autocadastro) exige ao menos um entre telefone, WhatsApp e e-mail, salvo `minor_without_own_contact` ([[BR-MEM-020]]). Edição não exige contato. O questionário eclesiástico **não** faz parte do contrato de membro (fica no Integrante — [[BR-INT-016]]).
+- **Declaração:** Membro exige nome, nascimento (não futuro), gênero (só Masculino ou Feminino), estado civil, endereço/cidade/UF, tipo e data de recebimento; docs/CEP/fones válidos se informados. Em create e update (Painel e autocadastro), maior de 18 anos (idade a partir de `birth`) deve informar telefone **ou** WhatsApp; e-mail é sempre opcional e **não** satisfaz a regra ([[BR-MEM-020]]). Menores de 18 não precisam de telefone/WhatsApp. Import CSV não rejeita por contato ausente (só aviso). O questionário eclesiástico **não** faz parte do contrato de membro (fica no Integrante — [[BR-INT-016]]).
 - **Tipo:** Restrição
 - **Gatilho:** Create/update/validate (Painel, público de registro, convert)
 - **Comportamento esperado:** Validação OK; campos do questionário rejeitados/omitidos
@@ -120,7 +121,7 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** [[BR-POL-001]]
 
 ### BR-MEM-008: Avisos na importação
-- **Declaração:** A importação não pula linha só por nome igual. Linha sem contato, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome.
+- **Declaração:** A importação não pula linha só por nome igual. Linha de maior de 18 sem telefone/WhatsApp, com nome+nascimento coincidentes ou com e-mail já usado entra no rol e aparece em `warnings`. Gênero fora de Masculino/Feminino invalida só aquela linha. `skipDuplicates` não volta a pular por nome. Cabeçalhos Idade/Status/Congregação de CSV antigo são ignorados e listados em `ignoredColumns` (aviso na validação, sem recusar o arquivo). A congregação efetiva é a do modal (um CSV por congregação).
 - **Tipo:** Derivação
 - **Gatilho:** Import CSV
 - **Comportamento esperado:** Importação conclui; avisos separados de erros
@@ -204,27 +205,37 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Testado em:** `utils/__tests__/memberSituation.test.ts`
 - **Depende de:** [[BR-MEM-012]], [[BR-MEM-011]], [[BR-MEM-009]]
 
+### BR-MEM-024: Aprovação de cadastros do autocadastro
+- **Declaração:** Cadastros enviados por link público de autocadastro ficam em `member_registration_requests` (pendentes), fora de listas, relatórios, exportações e cota. Admin/Editor (do escopo de congregação do cadastro) podem **aprovar**, **editar e aprovar** ou **rejeitar**. Aprovar cria o membro `ativo` (valida cota/`past_due`, congregação, ministérios; consentimento mantém origem `public` com a data do envio e o aprovador só pode revogá-lo). Rejeitar exclui os dados enviados. Ambas as decisões são auditadas (`public_registration_approved` / `public_registration_rejected`). O envio continua contando em `current_uses` e há teto de 200 pendências por igreja.
+- **Tipo:** Gatilho
+- **Gatilho:** POST público; `POST /api/members/pending-registrations/:id/approve`; `DELETE /api/members/pending-registrations/:id`
+- **Comportamento esperado:** Fila revisada por Admin/Editor; Leitor não vê a fila
+- **Comportamento em violação:** 403 (limite/role/escopo), 404 (já decidido/inexistente), 409 (fila cheia no envio)
+- **Implementado em:** `publicRegistrationController.ts`, `pendingRegistrationController.ts`, `utils/pendingRegistration.ts`, migration `20261217230000_dev_281_member_registration_requests`
+- **Testado em:** `utils/__tests__/pendingRegistration.test.ts`
+- **Depende de:** [[BR-MEM-001]], [[BR-MEM-009]], [[BR-MEM-013]], [[BR-MEM-021]]
+
 ### 🔗 Regras de Relacionamento
 
 ### BR-MEM-013: Link público válido
-- **Declaração:** Autocadastro só com token existente, is_active, não expirado e abaixo de max_uses.
+- **Declaração:** Autocadastro só com token existente, is_active, não expirado e abaixo de max_uses. O envio válido cria uma **solicitação pendente** (ver [[BR-MEM-024]]), não o membro.
 - **Tipo:** Restrição
 - **Gatilho:** POST public register
-- **Comportamento esperado:** Membro criado
+- **Comportamento esperado:** Solicitação pendente criada (201 `status: pending`)
 - **Comportamento em violação:** 403/404 link
 - **Implementado em:** `publicRegistrationAuth.ts`
 - **Testado em:** N/A — sem suite dedicada
 - **Depende de:** [[BR-GEN-023]]
 
 ### BR-MEM-014: Link e plano
-- **Declaração:** Cadastro público também exige capacidade no plano.
+- **Declaração:** O envio pelo link público **não** consome nem checa a cota do plano (DEV-281). A capacidade do plano e `past_due` são exigidas na **aprovação** do cadastro.
 - **Tipo:** Restrição
-- **Gatilho:** Public create
-- **Comportamento esperado:** OK
-- **Comportamento em violação:** 403 Limite
-- **Implementado em:** `publicRegistrationController.ts`
-- **Testado em:** N/A — sem suite dedicada
-- **Depende de:** —
+- **Gatilho:** Aprovação de cadastro pendente
+- **Comportamento esperado:** Membro criado e cota consumida
+- **Comportamento em violação:** 403 Limite (a pendência permanece)
+- **Implementado em:** `pendingRegistrationController.approvePendingRegistration`
+- **Testado em:** N/A — sem suite HTTP
+- **Depende de:** [[BR-MEM-001]], [[BR-MEM-024]]
 
 ### BR-MEM-015: Race de max_uses
 - **Declaração:** Se incrementar usos falhar por limite, reverter membro criado.
@@ -266,13 +277,13 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Testado em:** `registrationLinkValidator.test.ts` + QA local DEV-157
 - **Depende de:** [[BR-MEM-016]], [[BR-MEM-017]]
 
-### BR-MEM-020: Contato mínimo na criação
-- **Declaração:** Criar membro no Painel ou no autocadastro exige telefone, WhatsApp ou e-mail não vazio, salvo a marcação manual `minor_without_own_contact` (menor de 18 anos sem contato próprio). A exceção não é calculada pela data de nascimento. Editar um membro existente não exige contato. Na importação, linha sem contato entra com aviso.
+### BR-MEM-020: Contato mínimo para maiores de 18
+- **Declaração:** Em create e update (Painel e formulário público), se a idade calculada a partir de `birth` for ≥18, é obrigatório informar telefone **ou** WhatsApp. E-mail é sempre opcional e não satisfaz a regra. Menores de 18 anos não precisam de telefone/WhatsApp. A regra **não** usa bypass por `minor_without_own_contact`. Na importação CSV, maior sem telefone/WhatsApp entra com aviso (não rejeita a linha). Registros antigos sem contato não são backfillados; o bloqueio aparece só no edit.
 - **Tipo:** Restrição
-- **Gatilho:** POST members e POST público com `mode: create`
-- **Comportamento esperado:** Criado com a flag persistida quando marcada
-- **Comportamento em violação:** 400 pedindo contato ou a exceção de menor
-- **Implementado em:** `memberValidator.ts`
+- **Gatilho:** POST/PUT members e POST público (`mode: create`/`update`); import só warning
+- **Comportamento esperado:** Adulto com telefone ou WhatsApp; menor sem contato OK; import com warning
+- **Comportamento em violação:** 400 pedindo telefone ou WhatsApp (exceto `mode: import`)
+- **Implementado em:** `memberValidator.ts`, `memberFormSchema.ts`, `memberImportService.ts`, `memberIdentity.ts`
 - **Testado em:** `validators/__tests__/memberValidator.test.ts`
 - **Depende de:** [[BR-MEM-004]]
 
@@ -287,12 +298,12 @@ Gerenciar o rol oficial de membros da igreja (CRUD, import, status, autocadastro
 - **Depende de:** —
 
 ### BR-MEM-022: Revisão de duplicidade no autocadastro
-- **Declaração:** O autocadastro nunca informa que outra pessoa já existe. Se nome+nascimento ou e-mail coincidem, o membro é criado com `duplicate_review_pending`. Um PUT interno bem-sucedido zera a flag. A resposta pública omite essa flag.
+- **Declaração:** O autocadastro nunca informa que outra pessoa já existe. Se nome+nascimento ou e-mail coincidem, o membro é criado **na aprovação** com `duplicate_review_pending`. Um PUT interno bem-sucedido zera a flag. A resposta pública omite essa flag.
 - **Tipo:** Gatilho
-- **Gatilho:** POST `/api/public/registration/:token`
+- **Gatilho:** Aprovação do cadastro pendente (antes: POST `/api/public/registration/:token`)
 - **Comportamento esperado:** Sucesso idêntico para o visitante; aviso na ficha para reader+
 - **Comportamento em violação:** —
-- **Implementado em:** `publicRegistrationController.ts`
+- **Implementado em:** `pendingRegistrationController.ts`
 - **Testado em:** N/A — sem suite HTTP
 - **Depende de:** [[BR-MEM-002]], [[BR-MEM-003]]
 

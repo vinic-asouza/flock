@@ -3,8 +3,8 @@ type: modulo
 nome: integracao
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-09-21
-versao: "1.5"
+ultima_atualizacao: 2026-12-01
+versao: "1.7"
 owner: (não identificado no código)
 tags: [módulo, integracao]
 depende_de: [auth, igreja-config, membros, congregacoes]
@@ -110,7 +110,7 @@ Pré-membro em acompanhamento.
 | expected_admission_type | admission_type_enum | NULL | — | batismo / transferencia / … |
 | expected_congregation_id | uuid | NULL | — | Congregação prevista (SET NULL) |
 | mentor_id | uuid | NULL | — | FK → members (SET NULL) |
-| notes | text | NULL | — | ≤5000 chars (Joi) |
+| notes | text | NULL | — | ≤1000 chars (Joi/Zod) |
 | years_evangelical … weekly_activities_which | text/boolean | NULL | — | Questionário eclesiástico (12 campos, todos opcionais; ver [[BR-INT-003]]) |
 | status | integration_status_enum | NOT NULL | `em_progresso` | Pipeline |
 | created_at / updated_at | timestamptz | NOT NULL | utc now | Audit row |
@@ -120,14 +120,14 @@ Pré-membro em acompanhamento.
 - Pertence a: `churches`, opcionalmente `congregations`, `members` (mentor)
 - Não há `member_groups` nesta tabela — grupos só no convert (payload → members)
 
-**Soft delete:** não. Descarte = `status=descartado`. **DELETE = hard delete.**  
-**Auditoria:** `audit_logs` entity `integration_member` (action convert incluída).
+**Soft discard:** `status=descartado` (consultável; pode voltar). **Excluir:** hard DELETE só admin/owner.  
+**Auditoria:** `audit_logs` entity `integration_member` (action convert incluída); autor de cadastro público como `Cadastro público (link: {nome})`.
 
 > **Não conta** em `checkMemberLimit` até virar `members.active`.
 
 ### public_integration_links
 
-Espelho dos registration links (sem `default_congregation_id`).
+Espelho dos registration links, incluindo `default_congregation_id` (BR-INT-017).
 
 | Campo | Tipo | Default | Descrição |
 | --- | --- | --- | --- |
@@ -138,13 +138,14 @@ Espelho dos registration links (sem `default_congregation_id`).
 | max_uses / current_uses | int | null / 0 | Limite |
 | is_active | boolean | true | Soft disable |
 | created_by | uuid | null | Auth user |
+| default_congregation_id | uuid | null (legado) | **Obrigatório na API** na criação/edição (BR-INT-017). Congregação prevista do autocadastro; form público não escolhe. |
 | notes | text | null | — |
 | created_at / updated_at | timestamptz | now() | Audit |
 
 ```typescript
 // Conceitual
 // integration_members { id, church_id, name, status, mentor_id, expected_congregation_id, ...enums }
-// public_integration_links { token, expires_at, max_uses, is_active }
+// public_integration_links { token, expires_at, max_uses, is_active, default_congregation_id }
 ```
 
 **Atenção de domínio:** labels de gender/marital **diferem** de `members` (minúsculo vs Title Case PT). Convert usa `mapGenderToMember` / `mapMaritalStatusToMember`.
@@ -170,7 +171,7 @@ Espelho dos registration links (sem `default_congregation_id`).
 | --- | --- | --- | --- | --- |
 | GET | `/` | ✅ | ≥ reader | Listar |
 | GET | `/:id` | ✅ | ≥ reader | Detalhe |
-| POST | `/` | ✅ | ≥ editor | Criar |
+| POST | `/` | ✅ | ≥ editor | Criar (`default_congregation_id` obrigatório) |
 | PUT | `/:id` | ✅ | ≥ editor | Atualizar |
 | PATCH | `/:id/deactivate` | ✅ | ≥ editor | Soft disable |
 | DELETE | `/:id` | ✅ | ≥ editor | Hard delete |
@@ -179,8 +180,8 @@ Espelho dos registration links (sem `default_congregation_id`).
 
 | Método | Rota | Auth | Role | Descrição |
 | --- | --- | --- | --- | --- |
-| GET | `/:token` | 🔗 | — | Validar link |
-| POST | `/:token` | 🔗 | — | Criar integrante mínimo (RL 15/15min) |
+| GET | `/:token` | 🔗 | — | Validar link; retorna `default_congregation_id` (sem lista de congregações) |
+| POST | `/:token` | 🔗 | — | Criar integrante; `expected_congregation_id` := link (RL 15/15min) |
 
 **Total:** **14** endpoints.
 
@@ -259,6 +260,7 @@ Detalhe: [[02_regras-de-negocio/regras-por-modulo/integracao]] (**16** regras).
 | BR-INT-014 | Link público: ativo, expiração, usos |
 | BR-INT-015 | Race max_uses → delete integrante + 409 |
 | BR-INT-016 | Questionário pertence ao Integrante; convert não copia |
+| BR-INT-017 | Congregação do link público (espelho BR-MEM-019) |
 
 **Inferido:** PUT pode ir a `descartado`/`integrado` sem passar pelo convert — confirmar produto (risco de `integrado` sem row em `members`).
 
@@ -374,15 +376,19 @@ stateDiagram-v2
 
 ### UI — hub e detalhe (`/integration`, `/integration/[id]`)
 
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só com ≥2 congregações acessíveis. Filtra a listagem por `expected_congregation_id`. O controle “Congregação prevista” **não** aparece mais no corpo da filter bar (permanece nos formulários/detalhe).
+
 **Form autenticado (`IntegrationForm`):** três seções na ordem — Informações pessoais → Informações eclesiásticas (questionário + tipo de recebimento previsto + congregação prevista) → Acompanhamento (mentor, status na edição, observações). Create/Edit/Convert em `Modal` `xl`; CTAs no footer sticky.
 
-**Form público (`PublicIntegrationForm`):** duas seções — pessoais e eclesiásticas (questionário + congregação prevista). Sem mentor, tipo de recebimento previsto, observações nem status. Copy de `time_attending` usa o nome da igreja do link.
+**Form público (`PublicIntegrationForm`):** duas seções — pessoais e eclesiásticas (questionário). Sem seletor de congregação (vem do link, BR-INT-017). Sem mentor, tipo de recebimento previsto, observações nem status. Header sticky (padrão DEV-212). Copy de `time_attending` usa o nome da igreja do link.
 
-**Detalhe (`IntegrationDetailView`):** página com `EntityDetailLayout` + `useEntityTab`. Aside (identidade com 2 iniciais, status, congregação prevista, contatos valor+copiar via `ContactRow`, CTAs por status: integrar/descartar). Tipo de recebimento previsto fica na **Ficha**, não no aside. Export PDF / editar no header. Abas (`?tab=`):
+**Links de Autocadastro (`IntegrationLinksModal`):** na criação/edição, Select **Congregação *** obrigatório (padrão Membros / BR-MEM-019).
+
+**Detalhe (`IntegrationDetailView`):** página com `EntityDetailLayout` + `useEntityTab`. Identidade no header: círculo cinza com iniciais (`getNameInitials`), nome, badge de status e subtítulo com congregação prevista. Aside: seção **Contatos** (rótulo estilo aba ativa + `ContactRowsList` labeled; vazio “Nenhum contato informado.”), “Atualizado em” e CTAs por status (integrar/descartar/remover). Sem repetir nome/status/congregação/iniciais no aside. Tipo de recebimento previsto fica na **Ficha**; Telefone/WhatsApp só em Contatos (não no card pessoais). Export PDF / editar no header. Abas (`?tab=`):
 
 | Tab | Default | Conteúdo |
 | --- | --- | --- |
-| **Ficha** (`ficha`) | sim | Pessoais + eclesiásticas (incl. tipo de recebimento previsto) em leitura; questionário só com valores preenchidos. Cards em 2 colunas só em `min-width: 1920px` quando aplicável. |
+| **Ficha** (`ficha`) | sim | Pessoais (sem Tel/WhatsApp) + eclesiásticas (incl. tipo de recebimento previsto) em leitura; questionário só com valores preenchidos. Cards em 2 colunas só em `min-width: 1920px` quando aplicável. |
 | **Acompanhamento** (`acompanhamento`) | — | Mentor, status, observações (preparada para timeline futura) |
 
 | Ação (hub) | Visibilidade | Descrição |
@@ -509,10 +515,10 @@ graph LR
 2. **Integrantes não consomem quota** — crescimento livre de `em_progresso` até convert.  
 3. **PUT `status: integrado` sem convert** — possível inconsistência se produto não restringir.  
 4. **Convert** exige formulário Member completo (obrigatórios Joi de membros); incompleto no integrante ≠ pronto.  
-5. Query `.eq('active', true)` em congregations no público — coluna `active` pode não existir (mesmo risco do módulo membros).  
-6. Soft disable de link ≠ delete; DELETE de integrante é permanente.  
-7. Export PDF de **ficha individual preenchida** fica em Relatórios / detalhe; **ficha de pré-cadastro em branco** é ação do hub (`Ficha de pré-cadastro`, BR-REL-013); export de **lista** PDF é UI do hub (`ExportIntegrationModal`).  
-8. **Mobile / `Modal`:** evitar `min-h` fixo alto dentro do conteúdo do `Modal` (conflita com flex + `dvh`). Preferir `min-h-0` e body scrollável; Convert usa `MemberForm` (form longo — validar teclado no device).
+5. Soft disable de link ≠ delete; DELETE de integrante é permanente.  
+6. Export PDF de **ficha individual preenchida** fica em Relatórios / detalhe; **ficha de pré-cadastro em branco** é ação do hub (`Ficha de pré-cadastro`, BR-REL-013); export de **lista** PDF é UI do hub (`ExportIntegrationModal`).  
+7. **Mobile / `Modal`:** evitar `min-h` fixo alto dentro do conteúdo do `Modal` (conflita com flex + `dvh`). Preferir `min-h-0` e body scrollável; Convert usa `MemberForm` (form longo — validar teclado no device).  
+8. Links públicos legados sem `default_congregation_id` falham no validate até edição (BR-INT-017).
 
 ---
 
@@ -520,6 +526,10 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 1.9 | Link público: `default_congregation_id` obrigatório; form anônimo sem seletor; header sticky (BR-INT-017) | DEV-214 |
+| 2026-12-01 | 1.8 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
+| 2026-12-01 | 1.7 | Sticky de escopo no hub; remove filtro de congregação prevista do corpo | DEV-209 |
+| 2026-12-01 | 1.6 | Detalhe: iniciais no header; aside Contatos + CTAs sem identidade duplicada; Tel/WA só em Contatos | DEV-195 |
 | 2026-09-21 | 1.5 | Update de integrante sempre exclui o próprio id na unicidade de nome (BR-INT-002); suite unitária | DEV-127 |
 | 2026-09-17 | 1.4 | Aside alinhado a Membros (ContactRow); admission type na Ficha; grid ≥1920px | DEV-124 |
 | 2026-09-17 | 1.3 | Detalhe em página `/integration/[id]` (aside + abas Ficha/Acompanhamento); remove modal de view | DEV-120 |

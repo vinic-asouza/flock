@@ -138,11 +138,11 @@ Administrar dados da igreja, conta Auth, equipe e auditoria.
 - **Depende de:** —
 
 ### BR-CFG-010: Uma igreja por usuário
-- **Declaração:** Não convidar e-mail já em outra igreja.
+- **Declaração:** Não convidar e-mail já em outra igreja (inclui vínculo em `church_users` **e** owner legado em `churches.user_id`).
 - **Tipo:** Restrição
 - **Gatilho:** POST
 - **Comportamento esperado:** OK
-- **Comportamento em violação:** 400
+- **Comportamento em violação:** 400 (`Email já em uso em outra igreja` / já nesta igreja)
 - **Implementado em:** `churchUserController.ts`
 - **Testado em:** N/A — sem suite dedicada
 - **Depende de:** [[BR-GEN-011]]

@@ -14,6 +14,7 @@ export interface MemberReportsSummary {
 export interface Demographics {
   gender: Record<string, number>;
   maritalStatus: Record<string, number>;
+  hasChildren?: Record<string, number>;
   ageRanges: {
     '0-12': number;
     '13-17': number;
@@ -28,7 +29,7 @@ export interface Demographics {
 }
 
 export interface ChurchStructure {
-  congregations: Record<string, { count: number; id: string | null }>;
+  congregations: Record<string, { count: number; id: string | null; is_primary?: boolean }>;
 }
 
 export interface Timeline {
@@ -178,6 +179,7 @@ export interface ChartData {
   label: string;
   value: number;
   color?: string;
+  badge?: string;
 }
 
 export interface PieChartData extends ChartData {

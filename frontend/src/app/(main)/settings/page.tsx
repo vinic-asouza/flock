@@ -5,12 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Church, Shield, FileText, CreditCard, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Alert } from '@/components/ui/Alert';
 import { ChurchManagement } from '@/components/settings/ChurchManagement';
 import { AccountManagement } from '@/components/settings/AccountManagement';
 import AuditLogs from '@/components/settings/AuditLogs';
 import { PaymentManagement } from '@/components/settings/PaymentManagement';
 import { ChurchUsersManagement } from '@/components/settings/ChurchUsersManagement';
 import { useAuth } from '@/context/AuthContext';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 
 const DEFAULT_TAB = 'church';
 
@@ -20,6 +22,7 @@ function SettingsPageContent() {
     const tabFromUrl = searchParams.get('tab');
     const { currentRole } = useAuth();
     const [activeSection, setActiveSection] = useState(DEFAULT_TAB);
+    const [tabAccessMessage, setTabAccessMessage] = useState<string | null>(null);
 
     const canSeeUsers = currentRole === 'admin' || currentRole === 'owner';
     const canSeeLogs = currentRole === 'admin' || currentRole === 'owner';
@@ -52,6 +55,7 @@ function SettingsPageContent() {
         if (tabFromUrl && !settingsSections.some((s) => s.id === tabFromUrl)) {
             const fallback = resolveFallbackTab();
             setActiveSection(fallback);
+            setTabAccessMessage('Aba não disponível ou sem permissão para acessá-la.');
             router.replace(`/settings?tab=${fallback}`, { scroll: false });
             toast.error('Aba não disponível ou sem permissão para acessá-la.');
             return;
@@ -63,6 +67,7 @@ function SettingsPageContent() {
     }, [tabFromUrl, settingsSections, router, resolveFallbackTab, activeSection]);
 
     const handleSectionChange = (sectionId: string) => {
+        setTabAccessMessage(null);
         setActiveSection(sectionId);
         router.replace(`/settings?tab=${sectionId}`, { scroll: false });
     };
@@ -83,9 +88,9 @@ function SettingsPageContent() {
                                 key={section.id}
                                 type="button"
                                 onClick={() => handleSectionChange(section.id)}
-                                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-all duration-200 ${activeSection === section.id
+                                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${activeSection === section.id
                                         ? 'bg-primary text-white shadow-sm'
-                                        : 'bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900 border border-gray-200'
+                                        : 'bg-white text-brand-700 hover:bg-accent-50 hover:text-foreground border border-primary/10'
                                     }`}
                             >
                                 <IconComponent size={16} className="shrink-0" />
@@ -95,6 +100,14 @@ function SettingsPageContent() {
                     })}
                 </div>
             </nav>
+
+            {tabAccessMessage && (
+                <Alert
+                    variant="warning"
+                    message={tabAccessMessage}
+                    onClose={() => setTabAccessMessage(null)}
+                />
+            )}
 
              <div>
                  {activeSection === 'church' && <ChurchManagement />}
@@ -109,14 +122,7 @@ function SettingsPageContent() {
 
 export default function SettingsPage() {
     return (
-        <Suspense fallback={
-            <div className="space-y-6">
-                <PageHeader
-                    title="Configurações"
-                    subtitle="Carregando..."
-                />
-            </div>
-        }>
+        <Suspense fallback={<PageLoadingState label="Carregando…" />}>
             <SettingsPageContent />
         </Suspense>
     );

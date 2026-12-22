@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+
+const LINK_FORM_ID = 'registration-link-form';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
 import { 
-  Loader, 
   Plus, 
   Copy, 
   Trash2, 
@@ -40,13 +42,36 @@ interface RegistrationLink {
   is_limit_reached: boolean;
 }
 
+export type RegistrationLinksInitialData = {
+  links: RegistrationLink[];
+  congregations: Congregation[];
+};
+
+export async function prefetchRegistrationLinksData(): Promise<RegistrationLinksInitialData> {
+  const [linksRes, congregations] = await Promise.all([
+    apiService.listRegistrationLinks(),
+    apiService.listCongregations(),
+  ]);
+  return {
+    links: linksRes.data || [],
+    congregations: congregations || [],
+  };
+}
+
 interface RegistrationLinksModalProps {
   isOpen: boolean;
   onClose: () => void;
   canEdit?: boolean;
+  /** Prefetched by trigger (LOAD-008). */
+  initialData?: RegistrationLinksInitialData | null;
 }
 
-export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: RegistrationLinksModalProps) {
+export function RegistrationLinksModal({
+  isOpen,
+  onClose,
+  canEdit = true,
+  initialData = null,
+}: RegistrationLinksModalProps) {
   const readOnly = canEdit === false;
   const [links, setLinks] = useState<RegistrationLink[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,11 +93,19 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      loadLinks();
-      loadCongregations();
+    if (!isOpen) return;
+    if (initialData) {
+      setLinks(initialData.links);
+      setCongregations(initialData.congregations);
+      setLoading(false);
+      setLoadingCongregations(false);
+      setError(null);
+      return;
     }
-  }, [isOpen]);
+    loadLinks();
+    loadCongregations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialData]);
 
   useEffect(() => {
     if (showCreateForm && !editingLink && !defaultCongregationId && congregations.length > 0) {
@@ -246,10 +279,37 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
       size="xl"
       closeOnOverlayClick={!isSubmitting}
       closeOnEscape={!isSubmitting}
+      footer={
+        showCreateForm ? (
+          <div className={MODAL_FOOTER_CLASS}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setShowCreateForm(false);
+                setEditingLink(null);
+                resetForm();
+              }}
+              disabled={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={LINK_FORM_ID}
+              isLoading={isSubmitting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {editingLink ? 'Salvar Alterações' : 'Criar Link'}
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
       <div className="flex flex-col min-h-0 p-4 sm:p-6">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
             <p className="text-sm font-medium text-red-600">{error}</p>
           </div>
         )}
@@ -258,7 +318,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
           <>
             {links.length > 0 && (
               <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:justify-between sm:items-center">
-                <p className="text-sm text-gray-600 flex-1 min-w-0">
+                <p className="text-sm text-muted flex-1 min-w-0">
                   Crie links e compartilhe com a igreja para que membros possam se cadastrar utilizando o autocadastro.
                 </p>
                 {!readOnly && (
@@ -272,12 +332,12 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
 
             {loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader className="animate-spin text-primary" size={32} />
+                <Spinner size="lg" />
               </div>
             ) : links.length === 0 ? (
               <div className="text-center py-12">
-                <LinkIcon className="mx-auto text-gray-400 mb-4" size={48} />
-                <p className="text-gray-600 mb-4">Nenhum link de registro criado ainda.</p>
+                <LinkIcon className="mx-auto text-brand-500 mb-4" size={48} />
+                <p className="text-muted mb-4">Nenhum link de registro criado ainda.</p>
                 {!readOnly && (
                 <Button onClick={handleCreate}>Criar Primeiro Link</Button>
                 )}
@@ -289,19 +349,19 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
                     key={link.id}
                     className={`p-4 border rounded-lg ${
                       !link.is_active || link.is_expired || link.is_limit_reached
-                        ? 'bg-gray-50 border-gray-200'
-                        : 'bg-white border-gray-200'
+                        ? 'bg-canvas border-primary/10'
+                        : 'bg-white border-primary/10'
                     }`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
-                          <LinkIcon size={18} className="text-gray-500 shrink-0" />
-                          <h3 className="font-medium text-gray-900 break-words">
-                            {link.notes || `Link criado em ${formatDate(link.created_at)}`}
+                          <LinkIcon size={18} className="text-muted shrink-0" />
+                          <h3 className="font-medium text-foreground break-words">
+                            {link.notes || 'Link de autocadastro'}
                           </h3>
                           {!link.is_active && (
-                            <span className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded">
+                            <span className="px-2 py-1 text-xs bg-gray-200 text-brand-700 rounded">
                               Desativado
                             </span>
                           )}
@@ -316,7 +376,11 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-col gap-1 text-sm text-gray-600 mb-2 sm:flex-row sm:items-center sm:gap-4 sm:flex-wrap">
+                        <div className="flex flex-col gap-1 text-sm text-muted mb-2 sm:flex-row sm:items-center sm:gap-4 sm:flex-wrap">
+                          <div className="flex items-center gap-1">
+                            <Calendar size={14} />
+                            <span>Link criado em {formatDate(link.created_at)}</span>
+                          </div>
                           <div className="flex items-center gap-1">
                             <Calendar size={14} />
                             <span>Expira em: {formatDate(link.expires_at)}</span>
@@ -343,7 +407,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
                             type="text"
                             value={link.url}
                             readOnly
-                            className="w-full min-w-0 flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50"
+                            className="w-full min-w-0 flex-1 px-3 py-2 text-sm border border-primary/15 rounded-lg bg-canvas"
                           />
                           {link.is_active && (
                             <Button
@@ -426,8 +490,8 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
             )}
           </>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <h3 className="text-lg font-medium text-gray-900">
+          <form id={LINK_FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+            <h3 className="text-lg font-medium text-foreground">
               {editingLink ? 'Editar Link' : 'Criar Novo Link'}
             </h3>
 
@@ -437,6 +501,7 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
               required
+              helperText="O formato exibido neste campo segue o idioma e fuso do navegador; a data é salva em ISO no servidor."
             />
 
             <Select
@@ -465,33 +530,15 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
             />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-brand-700 mb-1">
                 Notas (opcional)
               </label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full px-3 py-2 border border-primary/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500/25"
                 rows={3}
               />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setShowCreateForm(false);
-                  setEditingLink(null);
-                  resetForm();
-                }}
-                disabled={isSubmitting}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" isLoading={isSubmitting}>
-                {editingLink ? 'Salvar Alterações' : 'Criar Link'}
-              </Button>
             </div>
           </form>
         )}
@@ -505,48 +552,47 @@ export function RegistrationLinksModal({ isOpen, onClose, canEdit = true }: Regi
         size="sm"
         closeOnOverlayClick={!isDeleting}
         closeOnEscape={!isDeleting}
-      >
-        <div className="flex flex-col">
-          <div className="p-6">
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
-                <p className="text-sm font-medium text-red-600">{error}</p>
-              </div>
-            )}
-
-            <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
-              </div>
-              
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Excluir Link Permanentemente
-              </h3>
-              
-              <p className="text-sm text-gray-500 mb-6">
-                Tem certeza que deseja excluir permanentemente este link? 
-                Esta ação não pode ser desfeita.
-              </p>
-            </div>
+        footer={
+          <div className={MODAL_FOOTER_CLASS}>
+            <Button
+              variant="secondary"
+              onClick={handleDeleteCancel}
+              disabled={isDeleting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleDeleteConfirm}
+              isLoading={isDeleting}
+              className="min-h-11 w-full sm:w-auto"
+            >
+              Excluir
+            </Button>
           </div>
-
-          <div className="flex-shrink-0 border-t border-gray-200 bg-gray-50 p-6">
-            <div className="flex justify-end space-x-3">
-              <Button
-                variant="secondary"
-                onClick={handleDeleteCancel}
-                disabled={isDeleting}
-              >
-                Cancelar
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleDeleteConfirm}
-                isLoading={isDeleting}
-              >
-                Excluir
-              </Button>
+        }
+      >
+        <div className="p-6">
+          {error && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-6">
+              <p className="text-sm font-medium text-red-600">{error}</p>
             </div>
+          )}
+
+          <div className="text-center">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+              <AlertTriangle className="h-6 w-6 text-red-600" />
+            </div>
+            
+            <h3 className="text-lg font-medium text-foreground mb-2">
+              Excluir Link Permanentemente
+            </h3>
+            
+            <p className="text-sm text-muted mb-6">
+              Tem certeza que deseja excluir permanentemente este link? 
+              Esta ação não pode ser desfeita.
+            </p>
           </div>
         </div>
       </Modal>

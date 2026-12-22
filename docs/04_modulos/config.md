@@ -232,18 +232,20 @@ GET e HEAD contam só na leitura. PUT e POST contam só na escrita. OPTIONS não
 
 | Método | Rota | Auth | Role | Descrição |
 | --- | --- | --- | --- | --- |
-| GET | `/api/church-users/` | ✅ | ≥ admin | Lista equipe (+ escopo) |
-| POST | `/api/church-users/` | ✅ | ≥ admin | Convida/cria vínculo + escopo |
+| GET | `/api/church-users/` | ✅ | ≥ admin | Lista equipe (+ escopo); inclui owner legado (`churches.user_id`) se ausente em `church_users` |
+| POST | `/api/church-users/` | ✅ | ≥ admin | Convida/cria vínculo + escopo; BR-CFG-010 cobre `church_users` e owner legado |
 | PATCH | `/api/church-users/:id` | ✅ | ≥ admin | role/status/escopo |
 | DELETE | `/api/church-users/:id` | ✅ | ≥ admin | Remove vínculo |
 
 ```typescript
+// GET: owner legado pode vir com id sintético `owner:<user_id>` e isLegacyOwner=true (somente leitura)
 // POST { email, role: 'admin'|'editor'|'reader',
 //        accessAllCongregations?: boolean,
 //        congregationIds?: string[] }
 // reader/editor: all=true XOR congregationIds.length >= 1
 // 201 { data: church_user + email + roleLabel + accessAllCongregations + congregationIds }
-// 400 já na igreja / email em outra igreja / papel inválido / escopo inválido
+// 400 já na igreja / email em outra igreja (church_users OU churches.user_id) / papel inválido / escopo inválido
+// create/update/delete geram audit_logs entity=church_user
 ```
 
 ---
@@ -372,7 +374,7 @@ Hub autenticado em `frontend/src/app/(main)/settings/page.tsx` + `components/set
 - **Igreja (`ChurchManagement`):** header título + “Editar Dados” empilham no mobile. Form de edição: CTAs Salvar/Cancelar sticky no rodapé (`sm:static` no desktop) + `scroll-mb` nos inputs (teclado). Reader/editor continuam somente leitura.
 - **Conta (`AccountManagement`):** linhas e-mail/telefone empilham; e-mail `break-all`. Modais e-mail/senha/telefone/excluir usam `footer` sticky do `Modal`. Telefone da conta permanece `disabled` (só reflow).
 - **Usuários (`ChurchUsersManagement`):** **cards no `<md`**; tabela em `md+`. Conteúdo compartilhado (`UserIdentity` / `RoleBadge` / `StatusBadge` / `UserRowActions`). Owner sem Editar/Remover. Modais add/edit/delete + picker de congregação: `footer` sticky; add via `form` id + `type=submit`.
-- **Histórico (`AuditLogs`):** filtros `w-full sm:w-40`; paginação `min-h-11`.
+- **Histórico (`AuditLogs`):** filtros `w-full sm:w-40`; paginação `min-h-11`. Filtro **Tipo** sem opção \"Calendário\" (módulo fora do MVP); logs legados `calendar_item` ainda podem aparecer em \"Todos os tipos\" com label de entidade.
 - **`Modal` compartilhado:** overlay sincroniza `window.visualViewport` (sheet encolhe com o teclado iOS); body `scroll-mb` nos campos; footer `shrink-0`. Afeta todos os sheets do app, não só Config.
 
 ---
@@ -501,6 +503,7 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-03 | 1.3 | Histórico: filtro Tipo sem \"Calendário\" (MVP) | DEV-230 |
 | 2026-08-15 | 1.2 | UX mobile/tablet: abas scroll, cards de usuários `<md`, form Igreja sticky, Modal visualViewport | DEV-34 |
 | 2026-07-20 | 1.1 | Histórico de atividades: UI legível + `actor` no GET; action `export`; sem log em relatório | DEV-16 |
 | 2026-07-14 | 1.0 | Documentação inicial (config / igreja-config) | — |

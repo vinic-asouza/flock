@@ -13,9 +13,15 @@ import { useProfessions } from '@/hooks/useProfessions';
 import { apiService } from '@/services/api';
 import { Group } from '@/types';
 import { fetchCEPData, validateDateFormat } from '@/utils/validations';
-import { formatDateToISO, formatPhone, maskPhoneInput } from '@/utils';
+import { calculateAge, formatDateToISO, formatPhone, maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
-import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasMemberContact } from './memberFormSchema';
+import {
+  DEFAULT_CONGREGATION_SET_VALUE_OPTIONS,
+  USER_FIELD_SET_VALUE_OPTIONS,
+  createMemberCloseNeedsConfirm,
+} from '@/utils/memberFormSetValueOptions';
+import { applySpouseFieldsByMaritalStatus } from '@/utils/spouseFieldsByMaritalStatus';
+import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from './memberFormSchema';
 
 interface Child {
   id?: string;
@@ -68,9 +74,14 @@ interface MemberFormProps {
   member?: Member | null;
   onSubmit: (data: MemberFormData) => Promise<void>;
   onCancel: () => void;
+  onDirtyChange?: (isDirty: boolean) => void;
   isLoading?: boolean;
   mode: 'create' | 'edit';
   error?: string | null;
+  /** Id do <form> para submit externo via botão no footer do Modal. */
+  formId?: string;
+  /** Quando false, omite Cancelar/Salvar (use no footer do Modal). Default true. */
+  showActions?: boolean;
 }
 
 
@@ -118,7 +129,7 @@ const calcularIdade = (birth: string): number | null => {
 function RadioSimNao({ label, value, onChange, disabled }: { label: string; value?: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: true, l: 'Sim' }, { v: false, l: 'Não' }].map(({ v, l }) => (
           <label key={l} className="flex items-center gap-2 cursor-pointer">
@@ -127,9 +138,9 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
               checked={value === v}
               onChange={() => onChange(v)}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -140,7 +151,7 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
 function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: string; value?: 'sim' | 'nao' | 'falecido'; onChange: (v: 'sim' | 'nao' | 'falecido') => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: 'sim', l: 'Sim' }, { v: 'nao', l: 'Não' }, { v: 'falecido', l: 'Falecido(a)' }].map(({ v, l }) => (
           <label key={v} className="flex items-center gap-2 cursor-pointer">
@@ -149,9 +160,9 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
               checked={value === v}
               onChange={() => onChange(v as 'sim' | 'nao' | 'falecido')}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -159,7 +170,17 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
   );
 }
 
-export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode, error }: MemberFormProps) {
+export function MemberForm({
+  member,
+  onSubmit,
+  onCancel,
+  onDirtyChange,
+  isLoading = false,
+  mode,
+  error,
+  formId,
+  showActions = true,
+}: MemberFormProps) {
   const { congregations, loading: filtersLoading, error: filtersError, reload: reloadFilters } = useFiltersData();
   const { states, cities, loadingCities, fetchCities } = useIbgeData();
   const { professions, loading: professionsLoading } = useProfessions();
@@ -173,7 +194,6 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   const [loadingCEP, setLoadingCEP] = useState(false);
   const [children, setChildren] = useState<Child[]>([]);
   const [childrenBirthDisplays, setChildrenBirthDisplays] = useState<Record<number, string>>({});
-  const [isInfantMember, setIsInfantMember] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -190,40 +210,51 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
     setValue,
     setError,
     clearErrors,
     getValues,
     watch,
     reset,
+    trigger,
   } = useForm<MemberFormData>({
     resolver: zodResolver(memberSchema),
     defaultValues: mode === 'create' ? {
+      name: '',
+      email: '',
+      phone: '',
+      whatsapp: '',
+      birth: '',
+      hometown: '',
+      nationality: '',
+      document: '',
+      occupation: '',
+      occupation_other: '',
+      wedding_date: '',
+      spouse: '',
+      father_name: '',
+      mother_name: '',
+      address: '',
+      address_number: '',
+      complement: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      cep: '',
+      baptism_date: '',
+      admission: '',
+      admission_date: '',
       active: true,
-      gender: 'Masculino',
-      marital_status: 'Solteiro',
+      // Vazios no Integrar / create: usuário deve escolher (DEV-238 G1/G2)
+      gender: '',
+      marital_status: '',
       congregation_id: '',
       minor_without_own_contact: false,
       communication_consent: false,
     } : {},
     shouldUnregister: false,
   });
-
-  const collectErrorMessages = (formErrors: FieldErrors<MemberFormData>): string[] => {
-    const messages: string[] = [];
-    const walk = (node: unknown) => {
-      if (!node || typeof node !== 'object') return;
-      const record = node as Record<string, unknown>;
-      if (typeof record.message === 'string' && record.message) {
-        messages.push(record.message);
-        return;
-      }
-      Object.values(record).forEach(walk);
-    };
-    walk(formErrors);
-    return messages;
-  };
 
   const handleInvalidSubmit = (formErrors: FieldErrors<MemberFormData>) => {
     if (
@@ -242,13 +273,16 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       return;
     }
 
-    const messages = collectErrorMessages(formErrors);
-    const unique = [...new Set(messages)];
-    setValidationSummary(
-      unique.length > 0
-        ? `Não foi possível salvar. Corrija: ${unique.slice(0, 4).join(' · ')}${unique.length > 4 ? '…' : ''}`
-        : 'Não foi possível salvar. Verifique os campos destacados.'
-    );
+    setValidationSummary('Verifique os campos destacados.');
+
+    const occupation = getValues('occupation');
+    if (occupation === 'Outra' && !getValues('occupation_other')?.trim()) {
+      setError('occupation_other', {
+        type: 'manual',
+        message: 'Por favor, especifique a profissão',
+      });
+      setOccupationOtherError('Por favor, especifique a profissão');
+    }
 
     const firstField = Object.keys(formErrors)[0];
     if (firstField) {
@@ -281,14 +315,10 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     mode === 'create' && !filtersLoading ? getPrimaryCongregationId(congregations) : '';
 
   // O campo pode aparecer preenchido antes do valor entrar no formulário.
-  // Grava o id da principal e valida, para o submit usar o mesmo id exibido.
+  // Grava o id da principal e valida, sem sujar o form (X fecha direto se só houver default).
   useEffect(() => {
     if (!defaultCongregationId || getValues('congregation_id')) return;
-    setValue('congregation_id', defaultCongregationId, {
-      shouldValidate: true,
-      shouldDirty: true,
-      shouldTouch: true,
-    });
+    setValue('congregation_id', defaultCongregationId, DEFAULT_CONGREGATION_SET_VALUE_OPTIONS);
   }, [defaultCongregationId, getValues, setValue]);
 
   // Preencher formulário ao editar
@@ -322,7 +352,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       'marital_status',
       maritalValues.includes(member.marital_status as typeof maritalValues[number])
         ? (member.marital_status as typeof maritalValues[number])
-        : 'Solteiro'
+        : ''
     );
     setValue('hometown', asStr(member.hometown));
     setValue('wedding_date', formatDateFromISO(member.wedding_date));
@@ -343,16 +373,6 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         : undefined
     );
 
-    const occupation = asStr(member.occupation);
-    const isStandard = professions.some(p => p.name === occupation);
-    if (isStandard || occupation === '') {
-      setValue('occupation', occupation);
-      setValue('occupation_other', '');
-    } else {
-      setValue('occupation', 'Outra');
-      setValue('occupation_other', occupation);
-    }
-
     setValue('address', asStr(member.address));
     setValue('address_number', asStr(member.address_number));
     setValue('complement', asStr(member.complement));
@@ -365,19 +385,18 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     setValue('admission', asStr(member.admission));
     setValue('admission_date', formatDateFromISO(member.admission_date));
 
-    const admissionType = asStr(member.admission);
-    setIsInfantMember(['Batismo Infantil', 'Apresentação (sem batismo)', 'Batismo não professo (Criança)', 'Apresentação (Criança)'].includes(admissionType));
-
     setValue('active', member.active);
 
     if (member.children?.length) {
       const formatted = member.children.map(c => ({ ...c, birth: c.birth ? (c.birth.includes('/') ? c.birth : formatDateFromISO(c.birth)) : undefined }));
       setChildren(formatted);
+      setValue('children', formatted);
       const displays: Record<number, string> = {};
       formatted.forEach((c, i) => { if (c.birth) displays[i] = c.birth; });
       setChildrenBirthDisplays(displays);
     } else {
       setChildren([]);
+      setValue('children', []);
       setChildrenBirthDisplays({});
     }
 
@@ -389,7 +408,36 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     } else {
       setSelectedGroups([]);
     }
-  }, [member, professions, setValue]);
+  }, [member, setValue]);
+
+  // Re-mapear profissão quando a lista carregar após abrir o membro (DEV-236 item 28)
+  useEffect(() => {
+    if (!member || professionsLoading) return;
+
+    const occupation = (member.occupation ?? '').trim();
+    if (!occupation) {
+      setValue('occupation', '');
+      setValue('occupation_other', '');
+      return;
+    }
+
+    const isStandard = professions.some((p) => p.name === occupation);
+    const currentOcc = getValues('occupation');
+    const currentOther = getValues('occupation_other') ?? '';
+
+    if (isStandard) {
+      if (currentOcc !== occupation || currentOther !== '') {
+        setValue('occupation', occupation);
+        setValue('occupation_other', '');
+      }
+      return;
+    }
+
+    if (currentOcc !== 'Outra' || currentOther !== occupation) {
+      setValue('occupation', 'Outra');
+      setValue('occupation_other', occupation);
+    }
+  }, [member, professions, professionsLoading, getValues, setValue]);
 
   // Carregar ministérios disponíveis da congregação (não muta selectedGroups —
   // hidratação fica no efeito do member; troca de congregação limpa no Select).
@@ -446,30 +494,66 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     if (member.admission_date) setAdmissionDateDisplay(formatDateFromISO(member.admission_date));
   }, [member]);
 
+  const birthValue = watch('birth');
+  const memberAge = (() => {
+    if (!birthValue || birthValue.length < 10) return null;
+    const iso = formatDateToISO(birthValue);
+    return iso ? calculateAge(iso) : null;
+  })();
+
+  useEffect(() => {
+    onDirtyChange?.(
+      createMemberCloseNeedsConfirm({
+        formDirty: isDirty,
+        childrenCount: children.length,
+        selectedGroupsCount: selectedGroups.length,
+      })
+    );
+  }, [isDirty, children.length, selectedGroups.length, onDirtyChange]);
+
+  const applyPhoneFromRaw = (raw: string, field: 'phone' | 'whatsapp') => {
+    const formatted = maskPhoneInput(raw);
+    const digits = normalizeBrazilPhoneDigits(raw);
+    if (field === 'phone') {
+      setPhoneDisplay(formatted);
+      setValue('phone', digits, { shouldValidate: true, shouldDirty: true });
+    } else {
+      setWhatsappDisplay(formatted);
+      setValue('whatsapp', digits, { shouldValidate: true, shouldDirty: true });
+    }
+  };
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>, field: 'phone' | 'whatsapp') => {
-    const formatted = maskPhoneInput(e.target.value);
-    if (field === 'phone') { setPhoneDisplay(formatted); setValue('phone', e.target.value.replace(/\D/g, '').slice(0, 11)); }
-    else { setWhatsappDisplay(formatted); setValue('whatsapp', e.target.value.replace(/\D/g, '').slice(0, 11)); }
+    applyPhoneFromRaw(e.target.value, field);
+  };
+
+  // Colar "+55…" passa do maxLength; ler clipboard cru antes do corte do browser
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>, field: 'phone' | 'whatsapp') => {
+    e.preventDefault();
+    applyPhoneFromRaw(e.clipboardData.getData('text'), field);
   };
 
   const handleCEPChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatCEP(e.target.value);
     setCepDisplay(formatted);
     const clean = e.target.value.replace(/\D/g, '');
-    setValue('cep', clean);
+    setValue('cep', clean, USER_FIELD_SET_VALUE_OPTIONS);
     if (clean.length === 8) {
+      clearErrors('cep');
+      void trigger('cep');
       setLoadingCEP(true);
       try {
         const data = await fetchCEPData(clean);
         if (data) {
-          if (data.logradouro && !watch('address')) setValue('address', data.logradouro);
-          if (data.bairro && !watch('neighborhood')) setValue('neighborhood', data.bairro);
-          if (data.localidade && !watch('city')) setValue('city', data.localidade);
-          if (data.uf && !watch('state')) {
-            setValue('state', data.uf);
+          if (data.logradouro) setValue('address', data.logradouro, USER_FIELD_SET_VALUE_OPTIONS);
+          if (data.bairro) setValue('neighborhood', data.bairro, USER_FIELD_SET_VALUE_OPTIONS);
+          if (data.localidade) setValue('city', data.localidade, USER_FIELD_SET_VALUE_OPTIONS);
+          if (data.uf) {
+            setValue('state', data.uf, USER_FIELD_SET_VALUE_OPTIONS);
             const state = states.find(s => s.sigla === data.uf);
             if (state) fetchCities(state.id.toString());
           }
+          clearErrors(['address', 'neighborhood', 'city', 'state']);
         }
       } catch { /* silenciar */ }
       finally { setLoadingCEP(false); }
@@ -480,34 +564,58 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     const formatted = applyDateMask(e.target.value);
     if (field === 'birth') {
       setBirthDisplay(formatted);
-      setValue('birth', formatted);
-      if (formatted.length === 10 && !validateDateFormat(formatted)) setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
-      else if (formatted.length === 10) clearErrors('birth');
+      setValue('birth', formatted, { shouldDirty: true });
+      if (formatted.length === 10) {
+        if (!validateDateFormat(formatted)) {
+          setError('birth', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
+        } else {
+          const iso = formatDateToISO(formatted);
+          if (iso && new Date(iso) > new Date()) {
+            setError('birth', { type: 'manual', message: 'Data de nascimento não pode ser no futuro.' });
+          } else {
+            clearErrors('birth');
+          }
+        }
+      }
     } else if (field === 'admission_date') {
       setAdmissionDateDisplay(formatted);
-      setValue('admission_date', formatted);
+      setValue('admission_date', formatted, { shouldDirty: true });
       if (formatted.length === 10 && !validateDateFormat(formatted)) setError('admission_date', { type: 'manual', message: 'Data inválida. Use DD/MM/YYYY' });
       else if (formatted.length === 10) clearErrors('admission_date');
     } else {
       setWeddingDateDisplay(formatted);
-      setValue('wedding_date', formatted);
+      setValue('wedding_date', formatted, { shouldDirty: true });
     }
   };
 
   const handleFormSubmit = async (data: MemberFormData) => {
     if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
-      setOccupationOtherError('Por favor, especifique a profissão');
-      setValidationSummary('Não foi possível salvar. Especifique a profissão.');
+      setError('occupation_other', { type: 'manual', message: 'Por favor, especifique a profissão' });
+      setValidationSummary('Verifique os campos destacados.');
       errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
     setOccupationOtherError('');
     setValidationSummary(null);
 
-    if (mode === 'create' && !hasMemberContact(data) && !data.minor_without_own_contact) {
+    const syncedChildren = children.map((c) => ({
+      name: c.name,
+      birth: c.birth,
+      dependent: c.dependent,
+    }));
+    setValue('children', syncedChildren, { shouldValidate: true });
+    if (syncedChildren.some((c) => !c.name?.trim())) {
+      setValidationSummary('Verifique os campos destacados.');
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    const birthIso = formatDateToISO(data.birth);
+    const age = birthIso ? calculateAge(birthIso) : null;
+    if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(data)) {
       setContactError(CONTACT_REQUIRED_MESSAGE);
       contactSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      document.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+      document.querySelector<HTMLInputElement>('input[name="phone"], input[placeholder*="3333"]')?.focus();
       return;
     }
     setContactError(null);
@@ -522,8 +630,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
     let baptismDateISO: string | undefined;
     if (data.admission === 'Batismo' || data.admission === 'Batismo Infantil') baptismDateISO = admissionDateISO;
 
-    const payload = {
+    const payload = applySpouseFieldsByMaritalStatus({
       ...data,
+      name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
       baptism_date: baptismDateISO,
       admission_date: admissionDateISO,
@@ -533,10 +642,10 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
       congregation_id: data.congregation_id || defaultCongregationId,
       children: childrenWithISO,
       groups: selectedGroups,
-      minor_without_own_contact: Boolean(data.minor_without_own_contact),
+      minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
       acknowledgeDuplicates: acknowledgeRef.current,
-    };
+    });
 
     try {
       await onSubmit(payload);
@@ -562,11 +671,16 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)}
+      className="space-y-6 p-4 sm:p-6"
+    >
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -600,12 +714,16 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Gênero *"
             value={watch('gender') || ''}
-            onChange={(value) => setValue('gender', value === 'Feminino' ? 'Feminino' : 'Masculino', { shouldValidate: true })}
+            onChange={(value) =>
+              setValue('gender', value as MemberFormData['gender'], USER_FIELD_SET_VALUE_OPTIONS)
+            }
             options={[
+              { value: '', label: 'Selecione o gênero' },
               { value: 'Masculino', label: 'Masculino' },
               { value: 'Feminino', label: 'Feminino' },
             ]}
             placeholder="Selecione o gênero"
+            error={errors.gender?.message}
             disabled={isLoading}
           />
 
@@ -613,7 +731,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Profissão"
             value={selectedOccupation || ''}
-            onChange={(value) => setValue('occupation', value)}
+            onChange={(value) => setValue('occupation', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: 'Selecione a profissão' },
               ...professions.map(p => ({ value: p.name, label: p.name })),
@@ -624,23 +742,28 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             searchable={true}
           />
           {selectedOccupation === 'Outra' && (
-            <div className="md:col-span-2">
-              <Input
-                label="Especifique a profissão *"
-                placeholder="Digite a profissão"
-                error={occupationOtherError}
-                isLoading={isLoading}
-                {...register('occupation_other')}
-              />
-            </div>
+            <Input
+              label="Especifique a profissão *"
+              placeholder="Digite a profissão"
+              error={occupationOtherError || errors.occupation_other?.message}
+              isLoading={isLoading}
+              {...register('occupation_other')}
+            />
           )}
 
           {/* Linha 4: Estado Civil + Data do Casamento */}
           <Select
             label="Estado Civil *"
             value={watch('marital_status') || ''}
-            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'])}
+            onChange={(value) =>
+              setValue(
+                'marital_status',
+                value as MemberFormData['marital_status'],
+                USER_FIELD_SET_VALUE_OPTIONS
+              )
+            }
             options={[
+              { value: '', label: 'Selecione o estado civil' },
               { value: 'Solteiro', label: 'Solteiro(a)' },
               { value: 'Casado', label: 'Casado(a)' },
               { value: 'União Estável', label: 'União Estável' },
@@ -649,6 +772,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               { value: 'Outro', label: 'Outro' },
             ]}
             placeholder="Selecione o estado civil"
+            error={errors.marital_status?.message}
             disabled={isLoading}
           />
           {isCasado && (
@@ -676,7 +800,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               <RadioSimNao
                 label="Cônjuge é membro da igreja?"
                 value={watch('spouse_is_member')}
-                onChange={(v) => setValue('spouse_is_member', v)}
+                onChange={(v) => setValue('spouse_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
                 disabled={isLoading}
               />
             </>
@@ -687,7 +811,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── FAMÍLIA ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Família
         </h3>
 
@@ -702,7 +826,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <RadioSimNaoFalecido
             label="É membro da igreja?"
             value={watch('father_is_member')}
-            onChange={(v) => setValue('father_is_member', v)}
+            onChange={(v) => setValue('father_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
             disabled={isLoading}
           />
 
@@ -716,18 +840,22 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <RadioSimNaoFalecido
             label="É membro da igreja?"
             value={watch('mother_is_member')}
-            onChange={(v) => setValue('mother_is_member', v)}
+            onChange={(v) => setValue('mother_is_member', v, USER_FIELD_SET_VALUE_OPTIONS)}
             disabled={isLoading}
           />
         </div>
 
-        <div className="flex items-center justify-between border-b border-gray-200 pb-2 pt-2">
-          <h4 className="text-base font-medium text-gray-900">Filhos</h4>
+        <div className="flex items-center justify-between border-b border-primary/10 pb-2 pt-2">
+          <h4 className="text-base font-medium text-foreground">Filhos</h4>
           <Button
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => setChildren([...children, { name: '', birth: '' }])}
+            onClick={() => {
+              const next = [...children, { name: '', birth: '' }];
+              setChildren(next);
+              setValue('children', next, { shouldValidate: true });
+            }}
             disabled={isLoading}
           >
             Adicionar Filho
@@ -735,13 +863,13 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
         </div>
 
         {children.length === 0 ? (
-          <p className="text-sm text-gray-500">Nenhum filho adicionado</p>
+          <p className="text-sm text-muted">Nenhum filho adicionado</p>
         ) : (
           <div className="space-y-4">
             {children.map((child, index) => (
-              <div key={index} className="p-4 border border-gray-200 rounded-lg space-y-4">
+              <div key={index} className="p-4 border border-primary/10 rounded-lg space-y-4">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-gray-700">Filho {index + 1}</h4>
+                  <h4 className="text-sm font-medium text-brand-700">Filho {index + 1}</h4>
                   <Button
                     type="button"
                     variant="ghost"
@@ -749,7 +877,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                     onClick={() => {
                       const next = children.filter((_, i) => i !== index);
                       setChildren(next);
-                      setValue('children', next);
+                      setValue('children', next, { shouldValidate: true });
                       const displays = { ...childrenBirthDisplays };
                       delete displays[index];
                       const reindexed: Record<number, string> = {};
@@ -764,7 +892,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                     Remover
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                   <div className="md:col-span-2">
                     <Input
                       label="Nome do Filho *"
@@ -774,8 +902,9 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, name: e.target.value };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
+                      error={errors.children?.[index]?.name?.message}
                       isLoading={isLoading}
                     />
                   </div>
@@ -790,7 +919,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, birth: formatted };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
                       maxLength={10}
                       isLoading={isLoading}
@@ -798,7 +927,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                     {child.birth && (() => {
                       const iso = formatDateToISO(child.birth);
                       const age = iso ? calcularIdade(iso) : null;
-                      return age !== null ? <p className="text-xs text-gray-500 mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
+                      return age !== null ? <p className="text-xs text-muted mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
                     })()}
                   </div>
                   <div className="md:col-span-1">
@@ -809,7 +938,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                         const next = [...children];
                         next[index] = { ...child, dependent: v };
                         setChildren(next);
-                        setValue('children', next);
+                        setValue('children', next, { shouldValidate: true });
                       }}
                       disabled={isLoading}
                     />
@@ -819,15 +948,22 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             ))}
           </div>
         )}
+        {errors.children?.message && typeof errors.children.message === 'string' && (
+          <p className="text-sm text-red-600">{errors.children.message}</p>
+        )}
       </div>
 
       {/* ─── CONTATO E ENDEREÇO ─── */}
       <div className="space-y-4" ref={contactSectionRef}>
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Contato e Endereço
         </h3>
-        {mode === 'create' && (
-          <p className="text-sm text-gray-600">Informe ao menos um contato.</p>
+        {memberAge !== null && memberAge >= 18 ? (
+          <p className="text-sm text-muted">Maiores de 18 anos devem informar telefone ou WhatsApp.</p>
+        ) : memberAge !== null && memberAge < 18 ? (
+          <p className="text-sm text-muted">Menores de 18 anos não precisam informar telefone ou WhatsApp.</p>
+        ) : (
+          <p className="text-sm text-muted">Informe telefone ou WhatsApp para maiores de 18 anos.</p>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -847,7 +983,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               placeholder="(11) 3333-3333"
               value={phoneDisplay}
               onChange={(e) => handlePhoneChange(e, 'phone')}
-              maxLength={15}
+              onPaste={(e) => handlePhonePaste(e, 'phone')}
+              maxLength={20}
               error={errors.phone?.message}
               isLoading={isLoading}
             />
@@ -858,7 +995,8 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               placeholder="(11) 99999-9999"
               value={whatsappDisplay}
               onChange={(e) => handlePhoneChange(e, 'whatsapp')}
-              maxLength={15}
+              onPaste={(e) => handlePhonePaste(e, 'whatsapp')}
+              maxLength={20}
               error={errors.whatsapp?.message}
               isLoading={isLoading}
             />
@@ -869,28 +1007,14 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-              disabled={isLoading}
-              checked={Boolean(watch('minor_without_own_contact'))}
-              onChange={(event) => {
-                setValue('minor_without_own_contact', event.target.checked);
-                if (event.target.checked) setContactError(null);
-              }}
-            />
-            <span>
-              <span className="block text-sm font-medium text-gray-900">Menor de 18 anos sem contato próprio</span>
-              <span className="block text-sm text-gray-500">Dispensa telefone, WhatsApp e e-mail neste cadastro.</span>
-            </span>
-          </label>
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
               disabled={isLoading}
               checked={Boolean(watch('communication_consent'))}
-              onChange={(event) => setValue('communication_consent', event.target.checked)}
+              onChange={(event) =>
+                setValue('communication_consent', event.target.checked, USER_FIELD_SET_VALUE_OPTIONS)
+              }
             />
-            <span className="text-sm text-gray-900">A igreja obteve consentimento para entrar em contato com esta pessoa.</span>
+            <span className="text-sm text-foreground">A igreja obteve consentimento para entrar em contato com esta pessoa.</span>
           </label>
           {contactError && (
             <Alert variant="error" message={contactError} />
@@ -911,7 +1035,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Estado *"
             value={watch('state') || ''}
-            onChange={(value) => setValue('state', value)}
+            onChange={(value) => setValue('state', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: 'Selecione o estado' },
               ...states.map(s => ({ value: s.sigla, label: s.nome })),
@@ -923,7 +1047,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
           <Select
             label="Cidade *"
             value={watch('city') || ''}
-            onChange={(value) => setValue('city', value)}
+            onChange={(value) => setValue('city', value, USER_FIELD_SET_VALUE_OPTIONS)}
             options={[
               { value: '', label: !watch('state') ? 'Selecione o estado primeiro' : loadingCities ? 'Carregando...' : 'Selecione a cidade' },
               ...cities.map(c => ({ value: c.nome, label: c.nome })),
@@ -968,67 +1092,53 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* ─── INFORMAÇÕES DE RECEBIMENTO ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações de Recebimento
         </h3>
 
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-md space-y-1">
-          <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+        <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg space-y-1">
+          <ul className="text-sm text-accent-600 space-y-1 list-disc list-inside">
             <li>Informe a forma e a data de recebimento na igreja.</li>
-            <li>Para <strong>crianças</strong> sem profissão de fé, selecione a opção abaixo.</li>
           </ul>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="col-span-full flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id="isInfantMember"
-              className="rounded border-gray-300 text-primary focus:ring-primary/20"
-              disabled={isLoading}
-              checked={isInfantMember}
-              onChange={(e) => { setIsInfantMember(e.target.checked); setValue('admission', ''); }}
-            />
-            <label htmlFor="isInfantMember" className="text-sm font-medium text-gray-700">
-              Membro Infantil (Criança / Sem Profissão de Fé)
-            </label>
-          </div>
-
           <Select
             label="Tipo de Recebimento *"
             value={watch('admission') || ''}
-            onChange={(value) => setValue('admission', value)}
-            className="col-span-full w-full min-w-0"
-            options={isInfantMember ? [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo Infantil', label: 'Batismo Infantil' },
-              { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
-            ] : [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo', label: 'Batismo' },
-              { value: 'Transferencia', label: 'Transferência' },
-              { value: 'Reconciliação', label: 'Reconciliação' },
-              { value: 'Profissão de fé', label: 'Profissão de fé' },
-              { value: 'Outro', label: 'Outro' },
-            ]}
+            onChange={(value) => setValue('admission', value, USER_FIELD_SET_VALUE_OPTIONS)}
+            className="w-full min-w-0"
+            options={(() => {
+              const current = watch('admission') || '';
+              const base = [
+                { value: '', label: 'Selecione o tipo de recebimento' },
+                { value: 'Batismo', label: 'Batismo' },
+                { value: 'Transferencia', label: 'Transferência' },
+                { value: 'Reconciliação', label: 'Reconciliação' },
+                { value: 'Profissão de fé', label: 'Profissão de fé' },
+                { value: 'Outro', label: 'Outro' },
+              ];
+              if (current && !base.some((o) => o.value === current)) {
+                return [...base, { value: current, label: current }];
+              }
+              return base;
+            })()}
             disabled={isLoading}
             error={errors.admission?.message}
           />
 
-          <div className="col-span-full md:col-span-1 min-w-0">
-            <Input
-              label="Data de Recebimento *"
-              placeholder="DD/MM/AAAA"
-              value={admissionDateDisplay}
-              onChange={(e) => handleDateChange(e, 'admission_date')}
-              maxLength={10}
-              error={errors.admission_date?.message}
-              isLoading={isLoading}
-            />
-          </div>
+          <Input
+            label="Data de Recebimento *"
+            placeholder="DD/MM/AAAA"
+            value={admissionDateDisplay}
+            onChange={(e) => handleDateChange(e, 'admission_date')}
+            maxLength={10}
+            error={errors.admission_date?.message}
+            isLoading={isLoading}
+          />
 
-          <div className="col-span-full p-4 bg-blue-50 border border-blue-200 rounded-md min-w-0">
-            <p className="text-sm text-blue-800 break-words">
+          <div className="col-span-full p-4 bg-accent-50 border border-accent-500/20 rounded-lg min-w-0">
+            <p className="text-sm text-accent-600 break-words">
               Informe a <strong>congregação</strong> a qual o membro pertence.
             </p>
           </div>
@@ -1038,8 +1148,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
             value={watch('congregation_id') || defaultCongregationId}
             onChange={(value) => {
               setValue('congregation_id', value, {
-                shouldValidate: true,
-                shouldDirty: true,
+                ...USER_FIELD_SET_VALUE_OPTIONS,
                 shouldTouch: true,
               });
               // Ministérios são por congregação (BR-GRP-008); troca invalida a seleção
@@ -1058,7 +1167,7 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
               <button
                 type="button"
                 onClick={() => { void reloadFilters(); }}
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-900"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary/10 bg-white px-4 text-sm font-medium text-foreground"
               >
                 Tentar novamente
               </button>
@@ -1068,15 +1177,15 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
         {/* Ministérios */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Ministérios</label>
-          <div className="border border-gray-300 rounded-md p-3 bg-gray-50 max-h-80 overflow-y-auto">
+          <label className="block text-sm font-medium text-brand-700 mb-2">Ministérios</label>
+          <div className="border border-primary/15 rounded-lg p-3 bg-canvas max-h-80 overflow-y-auto">
             {loadingGroups ? (
               <div className="flex items-center justify-center py-8">
-                <p className="text-sm text-gray-500">Carregando ministérios...</p>
+                <p className="text-sm text-muted">Carregando ministérios...</p>
               </div>
             ) : availableGroups.length === 0 ? (
               <div className="flex items-center justify-center py-8">
-                <p className="text-sm text-gray-500">Nenhum ministério disponível para esta congregação</p>
+                <p className="text-sm text-muted">Nenhum ministério disponível para esta congregação</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1085,20 +1194,20 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
                   return (
                     <label
                       key={group.id}
-                      className={`relative flex items-start gap-2 p-3 border rounded-md cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`relative flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-primary/10 bg-white hover:border-primary/15 hover:shadow-sm'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={(e) => setSelectedGroups(e.target.checked ? [...selectedGroups, group.id] : selectedGroups.filter(id => id !== group.id))}
                         disabled={isLoading}
-                        className="mt-0.5 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded flex-shrink-0"
+                        className="mt-0.5 h-4 w-4 text-primary focus:ring-accent-500 border-primary/15 rounded flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         {group.congregations && (
-                          <span className="text-sm text-gray-500 block truncate">{getCongregationDisplayName(group.congregations)}</span>
+                          <span className="text-sm text-muted block truncate">{getCongregationDisplayName(group.congregations)}</span>
                         )}
-                        <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{group.name}</span>
+                        <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>{group.name}</span>
                       </div>
                     </label>
                   );
@@ -1153,18 +1262,19 @@ export function MemberForm({ member, onSubmit, onCancel, isLoading = false, mode
 
       {/* Erro de API ou validação do formulário */}
       {(error || validationSummary) && (
-        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-md" role="alert">
+        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-lg" role="alert">
           <p className="text-sm font-medium text-red-600">{error || validationSummary}</p>
         </div>
       )}
 
-      {/* Botões */}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-gray-200">
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
-        <Button type="submit" isLoading={isLoading} className="min-h-11 w-full sm:w-auto">
-          {mode === 'create' ? 'Criar Membro' : 'Salvar Alterações'}
-        </Button>
-      </div>
+      {showActions && (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-primary/10">
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
+          <Button type="submit" isLoading={isLoading} className="min-h-11 w-full sm:w-auto">
+            {mode === 'create' ? 'Criar Membro' : 'Salvar Alterações'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

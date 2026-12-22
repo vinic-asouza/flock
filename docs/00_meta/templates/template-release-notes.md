@@ -1,14 +1,16 @@
 ---
 type: template-permanente
-destino: docs/releases/
-ultima_atualizacao: 2026-07-14
+destino: knowledge/releases/
+versao: "2.0.0"
+ultima_atualizacao: 2026-12-04
 ---
 
 # Template — Release Notes
 
 > Artefato **permanente** (não é histórico de uma Issue).  
-> Salvar em: `docs/releases/[VERSAO]-[DATA].md`  
-> Ex.: `docs/releases/v1.2.3-2026-07-14.md`  
+> Uma nota por PR para a branch de produção (workflow §11.4).  
+> Salvar em: `knowledge/releases/[VERSAO]-[DATA].md`  
+> Ex.: `knowledge/releases/v1.2.3-2026-07-14.md`  
 > Issues da release: referencie IDs Linear; o detalhe operacional continua no Linear.
 
 ```yaml
@@ -76,22 +78,17 @@ _Uma ou duas frases para usuário não técnico._
 - Dependências:
 - Outras:
 
-## Notas de Deploy
+## Notas técnicas da release
 
 ### Pré-requisitos
 
-- [ ] Migrations SQL (Supabase)
-- [ ] Seeds
-- [ ] Ordem: migration → backend → frontend
+- [ ] Migrations / mudanças de schema
+- [ ] Seeds / dados iniciais
 
 ### Variáveis de ambiente
 
 | Variável | Nova / Alterada | Obrigatória | Observação |
 | --- | --- | --- | --- |
 | | | Sim / Não | |
-
-### Checklist pós-deploy
-
-- [ ]
 
 ## Próximos Passos _(opcional)_

@@ -13,9 +13,10 @@ import { apiService } from '@/services/api';
 import { Group } from '@/types';
 import { validateDateFormat } from '@/utils/validations';
 import { calculateAge, formatDateToISO } from '@/utils';
-import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasMemberContact } from '@/components/members/memberFormSchema';
+import { memberSchema, MemberFormData, CONTACT_REQUIRED_MESSAGE, hasPhoneOrWhatsapp } from '@/components/members/memberFormSchema';
 import { Alert } from '@/components/ui/Alert';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { applySpouseFieldsByMaritalStatus } from '@/utils/spouseFieldsByMaritalStatus';
 
 interface Child {
   name: string;
@@ -53,10 +54,21 @@ const applyDateMask = (value: string): string => {
   return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
 };
 
+const calcularIdade = (birth: string): number | null => {
+  if (!birth) return null;
+  const birthDate = new Date(birth);
+  if (isNaN(birthDate.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+  return age;
+};
+
 function RadioSimNao({ label, value, onChange, disabled }: { label: string; value?: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: true, l: 'Sim' }, { v: false, l: 'Não' }].map(({ v, l }) => (
           <label key={l} className="flex items-center gap-2 cursor-pointer">
@@ -65,9 +77,9 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
               checked={value === v}
               onChange={() => onChange(v)}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -78,7 +90,7 @@ function RadioSimNao({ label, value, onChange, disabled }: { label: string; valu
 function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: string; value?: 'sim' | 'nao' | 'falecido'; onChange: (v: 'sim' | 'nao' | 'falecido') => void; disabled?: boolean }) {
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-gray-700">{label}</span>
+      <span className="block text-sm font-medium text-brand-700">{label}</span>
       <div className="flex items-center min-h-[42px] gap-4 flex-wrap">
         {[{ v: 'sim', l: 'Sim' }, { v: 'nao', l: 'Não' }, { v: 'falecido', l: 'Falecido(a)' }].map(({ v, l }) => (
           <label key={v} className="flex items-center gap-2 cursor-pointer">
@@ -87,9 +99,9 @@ function RadioSimNaoFalecido({ label, value, onChange, disabled }: { label: stri
               checked={value === v}
               onChange={() => onChange(v as 'sim' | 'nao' | 'falecido')}
               disabled={disabled}
-              className="h-4 w-4 text-primary focus:ring-primary border-gray-300"
+              className="h-4 w-4 text-primary focus:ring-accent-500 border-primary/15"
             />
-            <span className="text-sm text-gray-700">{l}</span>
+            <span className="text-sm text-brand-700">{l}</span>
           </label>
         ))}
       </div>
@@ -120,7 +132,6 @@ export function PublicMemberForm({
   const [contactError, setContactError] = useState<string | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
   const [childrenBirthDisplays, setChildrenBirthDisplays] = useState<Record<number, string>>({});
-  const [isInfantMember, setIsInfantMember] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [availableGroups, setAvailableGroups] = useState<Group[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -134,6 +145,7 @@ export function PublicMemberForm({
     setValue,
     setError,
     clearErrors,
+    getValues,
     watch,
     reset,
   } = useForm<MemberFormData>({
@@ -152,6 +164,12 @@ export function PublicMemberForm({
   const selectedOccupation = watch('occupation');
   const occupationOtherValue = watch('occupation_other');
   const selectedMaritalStatus = watch('marital_status');
+  const birthValue = watch('birth');
+  const memberAge = (() => {
+    if (!birthValue || birthValue.length < 10) return null;
+    const iso = formatDateToISO(birthValue);
+    return iso ? calculateAge(iso) : null;
+  })();
 
   const isCasado = selectedMaritalStatus === 'Casado' || selectedMaritalStatus === 'União Estável';
 
@@ -221,6 +239,18 @@ export function PublicMemberForm({
     }
   };
 
+  const handleInvalidSubmit = () => {
+    const occupation = getValues('occupation');
+    if (occupation === 'Outra' && !getValues('occupation_other')?.trim()) {
+      setError('occupation_other', {
+        type: 'manual',
+        message: 'Por favor, especifique a profissão',
+      });
+      setOccupationOtherError('Por favor, especifique a profissão');
+    }
+    errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
   const handleFormSubmit = async (data: MemberFormData) => {
     if (data.occupation === 'Outra' && !data.occupation_other?.trim()) {
       setOccupationOtherError('Por favor, especifique a profissão');
@@ -228,9 +258,11 @@ export function PublicMemberForm({
     }
     setOccupationOtherError('');
 
-    if (!hasMemberContact(data) && !data.minor_without_own_contact) {
+    const birthIso = formatDateToISO(data.birth);
+    const age = birthIso ? calculateAge(birthIso) : null;
+    if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(data)) {
       setContactError(CONTACT_REQUIRED_MESSAGE);
-      document.querySelector<HTMLInputElement>('input[name="email"]')?.focus();
+      document.querySelector<HTMLInputElement>('input[placeholder*="99999"], input[placeholder*="Telefone"]')?.focus();
       return;
     }
     setContactError(null);
@@ -245,8 +277,9 @@ export function PublicMemberForm({
     let baptismDateISO: string | undefined;
     if (data.admission === 'Batismo' || data.admission === 'Batismo Infantil') baptismDateISO = admissionDateISO;
 
-    const payload = {
+    const payload = applySpouseFieldsByMaritalStatus({
       ...data,
+      name: (data.name ?? '').trim().replace(/\s+/g, ' '),
       birth: formatDateToISO(data.birth) || '',
       baptism_date: baptismDateISO,
       admission_date: admissionDateISO,
@@ -256,9 +289,9 @@ export function PublicMemberForm({
       congregation_id: data.congregation_id,
       children: childrenWithISO,
       groups: selectedGroups,
-      minor_without_own_contact: Boolean(data.minor_without_own_contact),
+      minor_without_own_contact: false,
       communication_consent: Boolean(data.communication_consent),
-    };
+    });
 
     await onSubmit(payload);
 
@@ -270,11 +303,11 @@ export function PublicMemberForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6 p-4 sm:p-6">
+    <form noValidate onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)} className="space-y-6 p-4 sm:p-6">
 
       {/* ─── INFORMAÇÕES BÁSICAS ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -305,7 +338,7 @@ export function PublicMemberForm({
           <Select
             label="Gênero (obrigatório)"
             value={watch('gender') || ''}
-            onChange={(value) => setValue('gender', value as 'Masculino' | 'Feminino')}
+            onChange={(value) => setValue('gender', value as 'Masculino' | 'Feminino', { shouldValidate: true })}
             options={[
               { value: 'Masculino', label: 'Masculino' },
               { value: 'Feminino', label: 'Feminino' },
@@ -327,21 +360,19 @@ export function PublicMemberForm({
             searchable={true}
           />
           {selectedOccupation === 'Outra' && (
-            <div className="md:col-span-2">
-              <Input
-                label="Especifique a profissão"
-                placeholder="Digite a profissão"
-                error={occupationOtherError}
-                isLoading={isLoading}
-                {...register('occupation_other')}
-              />
-            </div>
+            <Input
+              label="Especifique a profissão"
+              placeholder="Digite a profissão"
+              error={occupationOtherError}
+              isLoading={isLoading}
+              {...register('occupation_other')}
+            />
           )}
 
           <Select
             label="Estado Civil (obrigatório)"
             value={watch('marital_status') || ''}
-            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'])}
+            onChange={(value) => setValue('marital_status', value as MemberFormData['marital_status'], { shouldValidate: true })}
             options={[
               { value: 'Solteiro', label: 'Solteiro(a)' },
               { value: 'Casado', label: 'Casado(a)' },
@@ -388,7 +419,7 @@ export function PublicMemberForm({
 
       {/* ─── FAMÍLIA ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Família
         </h3>
 
@@ -422,8 +453,8 @@ export function PublicMemberForm({
           />
         </div>
 
-        <div className="flex items-center justify-between border-b border-gray-200 pb-2 pt-2">
-          <h4 className="text-base font-medium text-gray-900">Filhos</h4>
+        <div className="flex items-center justify-between border-b border-primary/10 pb-2 pt-2">
+          <h4 className="text-base font-medium text-foreground">Filhos</h4>
           <Button
             type="button"
             variant="primary"
@@ -436,13 +467,13 @@ export function PublicMemberForm({
         </div>
 
         {children.length === 0 ? (
-          <p className="text-sm text-gray-500">Nenhum filho adicionado</p>
+          <p className="text-sm text-muted">Nenhum filho adicionado</p>
         ) : (
           <div className="space-y-4">
             {children.map((child, index) => (
-              <div key={index} className="p-4 border border-gray-200 rounded-lg space-y-4">
+              <div key={index} className="p-4 border border-primary/10 rounded-lg space-y-4">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-gray-700">Filho {index + 1}</h4>
+                  <h4 className="text-sm font-medium text-brand-700">Filho {index + 1}</h4>
                   <Button
                     type="button"
                     variant="ghost"
@@ -467,7 +498,7 @@ export function PublicMemberForm({
                     Remover
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
                   <div className="md:col-span-2">
                     <Input
                       label="Nome do Filho (obrigatório)"
@@ -500,8 +531,8 @@ export function PublicMemberForm({
                     />
                     {child.birth && (() => {
                       const iso = formatDateToISO(child.birth);
-                      const age = iso ? calculateAge(iso) : null;
-                      return age !== null ? <p className="text-xs text-gray-500 mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
+                      const age = iso ? calcularIdade(iso) : null;
+                      return age !== null ? <p className="text-xs text-muted mt-1">{age} {age === 1 ? 'ano' : 'anos'}</p> : null;
                     })()}
                   </div>
                   <div className="md:col-span-1">
@@ -526,10 +557,16 @@ export function PublicMemberForm({
 
       {/* ─── CONTATO E ENDEREÇO ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Contato e Endereço
         </h3>
-        <p className="text-sm text-gray-600">Informe ao menos um contato.</p>
+        {memberAge !== null && memberAge >= 18 ? (
+          <p className="text-sm text-muted">Maiores de 18 anos devem informar telefone ou WhatsApp.</p>
+        ) : memberAge !== null && memberAge < 18 ? (
+          <p className="text-sm text-muted">Menores de 18 anos não precisam informar telefone ou WhatsApp.</p>
+        ) : (
+          <p className="text-sm text-muted">Informe telefone ou WhatsApp para maiores de 18 anos.</p>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="md:col-span-2">
@@ -569,25 +606,12 @@ export function PublicMemberForm({
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
             <input
               type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-              disabled={isLoading}
-              checked={Boolean(watch('minor_without_own_contact'))}
-              onChange={(event) => {
-                setValue('minor_without_own_contact', event.target.checked);
-                if (event.target.checked) setContactError(null);
-              }}
-            />
-            <span className="text-sm text-gray-900">Sou menor de 18 anos e não tenho telefone, WhatsApp nem e-mail próprios.</span>
-          </label>
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+              className="mt-1 h-4 w-4 rounded border-primary/15 text-primary focus:ring-accent-500"
               disabled={isLoading}
               checked={Boolean(watch('communication_consent'))}
               onChange={(event) => setValue('communication_consent', event.target.checked)}
             />
-            <span className="text-sm text-gray-900">Aceito ser contatado pela igreja por telefone, WhatsApp ou e-mail.</span>
+            <span className="text-sm text-foreground">Aceito ser contatado pela igreja por telefone, WhatsApp ou e-mail.</span>
           </label>
           {contactError && <Alert variant="error" message={contactError} />}
         </div>
@@ -605,7 +629,7 @@ export function PublicMemberForm({
           <Select
             label="Estado (obrigatório)"
             value={watch('state') || ''}
-            onChange={(value) => setValue('state', value)}
+            onChange={(value) => setValue('state', value, { shouldValidate: true })}
             options={[
               { value: '', label: 'Selecione o estado' },
               ...states.map(s => ({ value: s.sigla, label: s.nome })),
@@ -622,7 +646,7 @@ export function PublicMemberForm({
           <Select
             label="Cidade (obrigatório)"
             value={watch('city') || ''}
-            onChange={(value) => setValue('city', value)}
+            onChange={(value) => setValue('city', value, { shouldValidate: true })}
             options={[
               { value: '', label: !watch('state') ? 'Selecione o estado primeiro' : loadingCities ? 'Carregando...' : 'Selecione a cidade' },
               ...cities.map(c => ({ value: c.nome, label: c.nome })),
@@ -672,53 +696,33 @@ export function PublicMemberForm({
 
       {/* ─── INFORMAÇÕES DE RECEBIMENTO ─── */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações de Recebimento
         </h3>
 
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-md space-y-1">
-          <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+        <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg space-y-1">
+          <ul className="text-sm text-accent-600 space-y-1 list-disc list-inside">
             <li>Informe a forma e a data em que você foi recebido(a) na <strong>{churchName || 'igreja'}</strong>.</li>
-            <li>Para <strong>crianças</strong> sem profissão de fé, selecione a opção abaixo.</li>
           </ul>
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-start space-x-2">
-            <input
-              type="checkbox"
-              id="isInfantMember"
-              className="mt-1 rounded border-gray-300 text-primary focus:ring-primary/20 flex-shrink-0"
-              disabled={isLoading}
-              checked={isInfantMember}
-              onChange={(e) => { setIsInfantMember(e.target.checked); setValue('admission', ''); }}
-            />
-            <label htmlFor="isInfantMember" className="text-sm font-medium text-gray-700 leading-relaxed">
-              Membro Infantil (Criança / Sem Profissão de Fé)
-            </label>
-          </div>
-
-          <Select
-            label="Tipo de Recebimento (obrigatório)"
-            value={watch('admission') || ''}
-            onChange={(value) => setValue('admission', value)}
-            options={isInfantMember ? [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo Infantil', label: 'Batismo Infantil' },
-              { value: 'Apresentação (sem batismo)', label: 'Apresentação (sem batismo)' },
-            ] : [
-              { value: '', label: 'Selecione o tipo de recebimento' },
-              { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },
-              { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
-              { value: 'Reconciliação', label: 'Reconciliação' },
-              { value: 'Profissão de fé', label: 'Profissão de fé' },
-              { value: 'Outro', label: 'Outro' },
-            ]}
-            disabled={isLoading}
-            error={errors.admission?.message}
-          />
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Tipo de Recebimento (obrigatório)"
+              value={watch('admission') || ''}
+              onChange={(value) => setValue('admission', value, { shouldValidate: true })}
+              options={[
+                { value: '', label: 'Selecione o tipo de recebimento' },
+                { value: 'Batismo', label: 'Batismo (se batizou nessa igreja)' },
+                { value: 'Transferencia', label: 'Transferência (se batizou em outra igreja)' },
+                { value: 'Reconciliação', label: 'Reconciliação' },
+                { value: 'Profissão de fé', label: 'Profissão de fé' },
+                { value: 'Outro', label: 'Outro' },
+              ]}
+              disabled={isLoading}
+              error={errors.admission?.message}
+            />
             <Input
               label="Data de Recebimento (obrigatório)"
               placeholder="DD/MM/AAAA"
@@ -730,28 +734,28 @@ export function PublicMemberForm({
             />
           </div>
 
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-md">
-            <p className="text-sm text-blue-800">
+          <div className="p-4 bg-accent-50 border border-accent-500/20 rounded-lg">
+            <p className="text-sm text-accent-600">
               Se não souber a data exata, pode ser uma data aproximada!
             </p>
           </div>
 
           {/* Ministérios (da congregação definida no link) */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Ministérios</label>
+            <label className="block text-sm font-medium text-brand-700 mb-2">Ministérios</label>
             {groupsLoadFailed && (
               <p className="mb-2 text-xs text-amber-700">
                 Não foi possível carregar os ministérios. Você ainda pode enviar o cadastro sem selecionar ministérios.
               </p>
             )}
-            <div className="border border-gray-300 rounded-md p-3 bg-gray-50 max-h-80 overflow-y-auto">
+            <div className="border border-primary/15 rounded-lg p-3 bg-canvas max-h-80 overflow-y-auto">
               {loadingGroups ? (
                 <div className="flex items-center justify-center py-8">
-                  <p className="text-sm text-gray-500">Carregando ministérios...</p>
+                  <p className="text-sm text-muted">Carregando ministérios...</p>
                 </div>
               ) : availableGroups.length === 0 ? (
                 <div className="flex items-center justify-center py-8">
-                  <p className="text-sm text-gray-500">Nenhum ministério disponível</p>
+                  <p className="text-sm text-muted">Nenhum ministério disponível</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -760,20 +764,20 @@ export function PublicMemberForm({
                     return (
                       <label
                         key={group.id}
-                        className={`relative flex items-start gap-2 p-3 border rounded-md cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        className={`relative flex items-start gap-2 p-3 border rounded-lg cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-primary/10 bg-white hover:border-primary/15'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                       >
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={(e) => setSelectedGroups(e.target.checked ? [...selectedGroups, group.id] : selectedGroups.filter(id => id !== group.id))}
                           disabled={isLoading}
-                          className="mt-0.5 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded flex-shrink-0"
+                          className="mt-0.5 h-4 w-4 text-primary focus:ring-accent-500 border-primary/15 rounded flex-shrink-0"
                         />
                         <div className="flex-1 min-w-0">
                           {group.congregations && (
-                            <span className="text-sm text-gray-500 block truncate">{getCongregationDisplayName(group.congregations)}</span>
+                            <span className="text-sm text-muted block truncate">{getCongregationDisplayName(group.congregations)}</span>
                           )}
-                          <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{group.name}</span>
+                          <span className={`text-sm font-medium block truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>{group.name}</span>
                         </div>
                       </label>
                     );
@@ -791,12 +795,12 @@ export function PublicMemberForm({
       </div>
 
       {error && (
-        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-md">
+        <div ref={errorRef} className="p-4 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm font-medium text-red-600">{error}</p>
         </div>
       )}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 pt-6 border-t border-primary/10 pb-[env(safe-area-inset-bottom)]">
         {onCancel && (
           <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading} className="min-h-11 w-full sm:w-auto">Cancelar</Button>
         )}

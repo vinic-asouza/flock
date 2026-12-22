@@ -2,11 +2,18 @@
 
 import { useMemo } from 'react';
 import { Modal } from '@/components/ui/Modal';
-import { Cake, Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Cake, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatMemberName } from '@/utils/formatMemberName';
+import { formatPhone } from '@/utils';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import {
+  STACKED_LIST_POSITION_CLASSES,
+  getStackedListPosition,
+  type StackedListPosition,
+} from '@/lib/stackedListPosition';
 
 export interface Birthday {
   id: string;
@@ -63,64 +70,79 @@ function calcularIdade(birth: string): number | null {
 }
 
 const contactLinkClass =
-  'inline-flex items-center gap-1 h-5 px-0.5 cursor-pointer text-[11px] leading-4 text-gray-600 transition-colors';
+  'inline-flex items-center gap-1 h-5 px-0.5 cursor-pointer text-[11px] leading-4 text-muted transition-colors';
 
 function BirthdayCard({
   birthday,
   highlight,
+  listPosition = 'single',
   onOpenMember,
 }: {
   birthday: Birthday;
   highlight: boolean;
+  listPosition?: StackedListPosition;
   onOpenMember?: (id: string, name: string) => void;
 }) {
   const idade = calcularIdade(birthday.birth);
 
   const hasDetails = idade !== null || Boolean(birthday.phone || birthday.whatsapp || birthday.email);
+  const isClickable = Boolean(onOpenMember);
 
   return (
     <div
-      className={
-        highlight
-          ? 'border rounded-md px-2.5 py-1.5 bg-pink-50 border-pink-300'
-          : 'border rounded-md px-2.5 py-1.5 bg-white border-gray-200'
+      role={isClickable ? 'link' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onClick={isClickable ? () => onOpenMember?.(birthday.id, birthday.name) : undefined}
+      onKeyDown={
+        isClickable
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpenMember?.(birthday.id, birthday.name);
+              }
+            }
+          : undefined
       }
+      className={`px-2.5 py-1.5 transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${
+        highlight
+          ? 'bg-accent-50 hover:bg-accent-100/70 !border-accent-500/30'
+          : 'bg-white hover:bg-accent-50/40'
+      } ${isClickable ? 'cursor-pointer' : ''}`}
     >
       <div className="flex flex-col gap-0.5 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          {onOpenMember ? (
-            <button
-              type="button"
-              onClick={() => onOpenMember(birthday.id, birthday.name)}
-              className="font-medium text-gray-900 text-sm uppercase leading-5 rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-w-0 flex-1 truncate"
-              title={birthday.name}
-            >
-              {formatMemberName(birthday.name)}
-            </button>
-          ) : (
-            <span className="font-medium text-gray-900 text-sm uppercase leading-5 min-w-0 flex-1 truncate" title={birthday.name}>
-              {formatMemberName(birthday.name)}
-            </span>
-          )}
-          <span className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-gray-700 shrink-0 max-w-[9rem] truncate">
+          <span
+            className="font-medium text-foreground text-sm uppercase leading-5 min-w-0 flex-1 truncate"
+            title={birthday.name}
+          >
+            {formatMemberName(birthday.name)}
+          </span>
+          <span
+            className="px-1.5 py-0 rounded-full text-[11px] leading-4 font-medium bg-gray-100 text-brand-700 shrink-0 max-w-[9rem] whitespace-normal text-center"
+            title={getCongregationDisplayName(birthday.congregation) || '—'}
+          >
             {getCongregationDisplayName(birthday.congregation) || '—'}
           </span>
-          <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-pink-100 text-pink-700 shrink-0">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded text-[11px] leading-4 font-semibold whitespace-nowrap bg-accent-100 text-accent-600 shrink-0">
             <Cake size={12} />
             {String(birthday.birthDay).padStart(2, '0')}/{String(birthday.birthMonth).padStart(2, '0')}
             {highlight ? ' 🎉' : null}
           </span>
         </div>
         {hasDetails && (
-          <div className="flex flex-nowrap items-center gap-x-2.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {idade !== null && <span className="text-xs text-gray-500 whitespace-nowrap">{idade} anos</span>}
+          <div
+            className="flex flex-nowrap items-center gap-x-2.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            {idade !== null && <span className="text-xs text-muted whitespace-nowrap">{idade} anos</span>}
             {birthday.phone && (
               <a
                 href={`tel:${birthday.phone.replace(/\D/g, '')}`}
-                className={`${contactLinkClass} hover:text-blue-600`}
+                className={`${contactLinkClass} hover:text-accent-600`}
               >
                 <Phone size={11} className="shrink-0" />
-                <span className="truncate max-w-[120px]">{birthday.phone}</span>
+                <span className="truncate max-w-[120px]">{formatPhone(birthday.phone)}</span>
               </a>
             )}
             {birthday.whatsapp && (
@@ -131,13 +153,13 @@ function BirthdayCard({
                 className={`${contactLinkClass} hover:text-green-600`}
               >
                 <MessageCircle size={11} className="shrink-0" />
-                <span className="truncate max-w-[120px]">{birthday.whatsapp}</span>
+                <span className="truncate max-w-[120px]">{formatPhone(birthday.whatsapp)}</span>
               </a>
             )}
             {birthday.email && (
               <a
                 href={`mailto:${birthday.email}`}
-                className={`${contactLinkClass} hover:text-blue-600 min-w-0`}
+                className={`${contactLinkClass} hover:text-accent-600 min-w-0`}
               >
                 <Mail size={11} className="shrink-0" />
                 <span className="truncate max-w-[180px]">{birthday.email}</span>
@@ -196,16 +218,16 @@ export function BirthdaysModal({
       <div className="p-3 sm:p-4">
         {loading ? (
           <div className="flex justify-center items-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Spinner size="lg" />
           </div>
         ) : error ? (
           <div className="text-center py-12">
-            <p className="text-gray-600 mb-4">Não foi possível carregar a lista</p>
+            <p className="text-muted mb-4">Não foi possível carregar a lista</p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-11 px-4 rounded-md text-sm font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="min-h-11 px-4 rounded-lg text-sm font-medium text-amber-800 bg-amber-100 hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
               >
                 Tentar
               </button>
@@ -213,32 +235,48 @@ export function BirthdaysModal({
           </div>
         ) : birthdays.length === 0 ? (
           <div className="text-center py-12">
-            <Cake size={48} className="mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600">Nenhum aniversariante em {capitalizedMonthName}</p>
+            <Cake size={48} className="mx-auto text-brand-500 mb-4" />
+            <p className="text-muted">Nenhum aniversariante em {capitalizedMonthName}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-4">
             {todayBirthdays.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
-                  <Cake size={14} className="text-pink-600" />
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Cake size={14} className="text-accent-600" />
                   Aniversariantes do dia
                 </h3>
-                {todayBirthdays.map((birthday) => (
-                  <BirthdayCard key={birthday.id} birthday={birthday} highlight onOpenMember={onOpenMember} />
-                ))}
+                <div className="flex flex-col">
+                  {todayBirthdays.map((birthday, index) => (
+                    <BirthdayCard
+                      key={birthday.id}
+                      birthday={birthday}
+                      highlight
+                      listPosition={getStackedListPosition(index, todayBirthdays.length)}
+                      onOpenMember={onOpenMember}
+                    />
+                  ))}
+                </div>
               </div>
             )}
 
             {otherBirthdays.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
-                  <Cake size={14} className="text-gray-600" />
+                <h3 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Cake size={14} className="text-muted" />
                   Aniversariantes do mês
                 </h3>
-                {otherBirthdays.map((birthday) => (
-                  <BirthdayCard key={birthday.id} birthday={birthday} highlight={false} onOpenMember={onOpenMember} />
-                ))}
+                <div className="flex flex-col">
+                  {otherBirthdays.map((birthday, index) => (
+                    <BirthdayCard
+                      key={birthday.id}
+                      birthday={birthday}
+                      highlight={false}
+                      listPosition={getStackedListPosition(index, otherBirthdays.length)}
+                      onOpenMember={onOpenMember}
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </div>

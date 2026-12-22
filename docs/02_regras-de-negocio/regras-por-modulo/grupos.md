@@ -50,23 +50,23 @@ Organizar membros em **ministérios** (áreas de serviço). Código/API: `groups
 - **Status:** Removido
 
 ### BR-GRP-002: Nome e descrição
-- **Declaração:** Nome 2–100; descrição ≤5000. Mensagens Joi usam “ministério”.
+- **Declaração:** Nome 2–100 (trim + colapso de espaços; só espaços rejeitado); descrição ≤5000. Mensagens Joi/Zod usam “ministério”.
 - **Tipo:** Restrição
 - **Gatilho:** Create/update
 - **Comportamento esperado:** OK
 - **Comportamento em violação:** 400
-- **Implementado em:** `groupValidator.ts`
+- **Implementado em:** `groupValidator.ts` / `GroupForm.tsx`
 - **Testado em:** `groupValidator.test.ts`
 - **Depende de:** —
 
 ### BR-GRP-003: Unicidade ativa
-- **Declaração:** Sem outro ativo com mesmo `name` + `congregation_id` (sem `type`). Check no controller com `.limit(1)`.
+- **Declaração:** Sem outro ativo com mesmo nome + `congregation_id` (sem `type`). Equivalência por normalização (caixa, acento/cedilha, espaços colapsados), alinhada a congregações/membros.
 - **Tipo:** Restrição
 - **Gatilho:** Create/update
 - **Comportamento esperado:** OK
 - **Comportamento em violação:** 400 Ministério já existe
-- **Implementado em:** `groupController.ts`
-- **Testado em:** N/A — validado em QA (DEV-115)
+- **Implementado em:** `groupController.ts` + `groupName.ts` (`normalizeGroupName` / comparação em memória)
+- **Testado em:** `groupName.test.ts` — validado em QA (DEV-115 / DEV-237)
 - **Depende de:** —
 
 ### BR-GRP-004: Status default true

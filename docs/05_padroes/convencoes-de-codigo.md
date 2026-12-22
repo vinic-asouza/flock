@@ -241,7 +241,7 @@ tags: [padrões, código, convenções]
 > Detalhe de entidade (membro, integrante, ministério, congregação, turma) usa **página** `/{recurso}/[id]`, não modal de visualização. Create/Edit/Delete/Export de lista continuam em `Modal`.
 - **Nível:** 🔴 em novos detalhes de entidade · **Enforcement:** 👁️
 - ✅ `EntityDetailLayout` + `EntityDetailPageHeader` + `useEntityTab` em `frontend/src/components/entity-detail/`; abas via `?tab=`; tab inválida limpa da URL; default sem query
-- ✅ Contatos: `ContactRow` / `ContactRowsList`. No detalhe do membro, `getNameInitials` fica no título do header; na Integração, o avatar do aside ainda usa `getNameInitials` (`frontend/src/components/ui/ContactRow.tsx`, `frontend/src/utils/getNameInitials.ts`)
+- ✅ Contatos: `ContactRow` / `ContactRowsList`. Nos detalhes de membro e integrante, `getNameInitials` fica no título do header (círculo cinza); aside = Contatos (+ metadados/CTAs na Integração), sem repetir identidade (`frontend/src/components/ui/ContactRow.tsx`, `frontend/src/utils/getNameInitials.ts`)
 - ❌ Novo `View*Modal` só para leitura; tabs sem sincronizar URL; aninhar `<a>`/`Link` dentro de outro link do card
 
 ### CONV-035: Datas civis vs timestamps (fuso)
@@ -249,6 +249,12 @@ tags: [padrões, código, convenções]
 - **Nível:** 🔴 · **Enforcement:** 👁️
 - ✅ `formatDate` / `formatDateSafe` para só-data; `formatDateTime` / `formatGeneratedAt` com TZ
 - ❌ `toISOString().slice(0, 16)` no valor de `datetime-local`; `toLocaleDateString('pt-BR')` sem TZ em data civil
+
+### CONV-036: Modal — footer fixo, scroll só no body
+> Ações Cancelar/Confirmar/Salvar do modal ficam no slot `footer` do `Modal` (`frontend/src/components/ui/Modal.tsx`). Header e footer são `shrink-0`; só o body rola (`overflow-y-auto`). Forms longos: `formId` + `showActions={false}` + botões no footer com `form={FORM_ID}` (padrão congregação/membro). Classes: `MODAL_FOOTER_CLASS`.
+- **Nível:** 🔴 em novos modais com barra de ação · **Enforcement:** 👁️
+- ✅ `footer={<div className={MODAL_FOOTER_CLASS}>…</div>}`
+- ❌ Barra de ações dentro de `children` (rola e some); `sticky bottom-0` no body como padrão
 
 ---
 

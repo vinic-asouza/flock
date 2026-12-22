@@ -57,6 +57,14 @@ export function clearMemberLimitCache(): void {
   inflightChurchId = undefined;
 }
 
+/**
+ * Invalida apenas o cache resolvido, preservando eventual requisição em andamento
+ * para evitar rajadas paralelas quando múltiplos consumidores reagem ao mesmo evento.
+ */
+export function invalidateMemberLimitCache(): void {
+  entry = null;
+}
+
 export function getMemberLimitInflight(
   churchId: string | null
 ): Promise<MemberLimitPayload> | null {

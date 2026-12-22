@@ -3,8 +3,8 @@ type: modulo
 nome: grupos
 status: Ativo
 complexidade: Média
-ultima_atualizacao: 2026-09-17
-versao: "2.1"
+ultima_atualizacao: 2026-12-01
+versao: "2.2"
 owner: (não identificado no código)
 tags: [módulo, grupos, ministérios]
 depende_de: [auth, igreja-config, congregacoes, membros]
@@ -43,7 +43,7 @@ Produto: [[01_produto/visao-do-produto]].
 - Vínculos N:N via `member_groups` (add/list/remove) — sem cargo/função no link
 - Alinhamento membro↔ministério na mesma congregação
 - Impedir membro duplicado no mesmo ministério
-- Listagem com filtros (`congregation_id` UUID, `status`, `search`), ordenação (`sort_by` / `sort_order` com whitelist **sem** `type`) + `memberCount`
+- Listagem com filtros (`congregation_id` UUID, `status`, `search`), ordenação (`sort_by` / `sort_order` com whitelist **sem** `type`) + `memberCount` + `memberPreview` (até 4 `{ id, name }` para facepile no hub)
 - Soft-flag `status` (ativo/inativo); hard delete do ministério (CASCADE em `member_groups`)
 - Auditoria create/update/delete (ministério e vínculo)
 - Mensagens de API/UI em português com “ministério” (não “grupo”)
@@ -374,9 +374,12 @@ stateDiagram-v2
 Hub autenticado em `frontend/src/app/(main)/ministries/page.tsx` + `components/groups/*`.  
 Rota legada `/groups` redireciona para `/ministries`.
 
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só com ≥2 congregações acessíveis. Filtra a listagem por `congregation_id`. O seletor de congregação **não** fica no corpo da filter bar/chips (status/ordenação/busca permanecem). Create pré-seleciona a igreja do sticky quando ≠ Todas as igrejas.
+
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; busca + filtros fazem wrap; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete e exports usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`MinistryDetailView` + `EntityDetailLayout`).
 
-- **Detalhe:** aside (nome, congregação, responsável, status, contagem) + aba **Membros** (`?tab=membros`, default). Gestão add/remove na aba. Export PDF de membros / Editar / Excluir no header da página. Aside empilha acima do painel em `<md`.
+- **Hub — modos de visualização:** `ViewModeSelector` (Compacto / Detalhado) na summary bar; default **Compacto** (`list`); preferência em `flock_ministry_view_mode` via `useViewMode`. **Detalhado:** grid de cards (ícone, flags status/cong., responsável, Editar/Excluir, hover `accent-50/40`, contagem tipográfica maior + facepile quando `memberCount > 1`, sem Eye). **Compacto:** lista empilhada no padrão de Membros (`CardHeader`, `text-sm`, padding/`gap` iguais) + facepile `inline` + Editar/Excluir.
+- **Detalhe:** aside (congregação, responsável, descrição, badge de contagem — **sem** status duplicado; status fica no header) + aba **Membros** (`?tab=membros`, default). **Adicionar membro** (primário) fica no header da página junto de Exportar / Editar / Excluir e abre modal com busca + Vincular (`AddMemberToMinistryModal`); remoção na lista via ícone **lixeira** + `RemoveMemberFromMinistryModal` (desvincula do ministério). Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário). Sem campo de tipo.
 - **Exports:** lista via `POST /api/export/groups/list` (filtros search/congregation/status); membros do ministério via modal de campos no detalhe (PDF). **Sem** `ExportGroupsTypesModal`.
 
@@ -510,6 +513,12 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-01 | 2.7 | Modal de remoção de membro do ministério (lixeira) | DEV-216 |
+| 2026-12-01 | 2.6 | Compacto default; tipografia/ações alinhadas a Membros; Editar/Excluir no hub | DEV-216 |
+| 2026-12-01 | 2.5 | Hub: modos Compacto/Detalhado (lista empilhada + preferência local) | DEV-216 |
+| 2026-12-01 | 2.4 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; add membro via modal; aside sem status duplicado | DEV-216 |
+| 2026-12-01 | 2.3 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
+| 2026-12-01 | 2.2 | Sticky de escopo no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-09-17 | 2.1 | Detalhe em página `/ministries/[id]` (aside + aba Membros); remove modal de view | DEV-121 |
 | 2026-09-15 | 2.0 | Ministérios: remove GroupType/`type`; unicidade name+cong; UI `/ministries`; copy ministério; BR-GRP-012/013 | DEV-115 |
 | 2026-08-25 | 1.3 | Inventário: export de membros do grupo é só PDF (sem CSV) | DEV-49 |

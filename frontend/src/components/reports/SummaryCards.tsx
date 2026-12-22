@@ -2,14 +2,17 @@
 
 import { Users, UserCheck, UserX, UserPlus, TrendingUp } from 'lucide-react';
 import { MemberReportsSummary } from '@/types';
+import { useCountUp } from '@/hooks/useCountUp';
+import { useInView } from '@/hooks/useInView';
+
+function MetricValue({ value, enabled }: { value: number; enabled: boolean }) {
+  const n = useCountUp(value, { enabled });
+  return <span>{n.toLocaleString('pt-BR')}</span>;
+}
 
 interface SummaryCardsProps {
   data: MemberReportsSummary;
   loading?: boolean;
-  filterInfo?: {
-    congregation_id: string | null;
-  };
-  congregationName?: string;
   integrationInProgress?: number;
   integrationUnavailable?: boolean;
   integrationErrorMessage?: string;
@@ -18,89 +21,71 @@ interface SummaryCardsProps {
 export function SummaryCards({
   data,
   loading = false,
-  filterInfo,
-  congregationName,
   integrationInProgress = 0,
   integrationUnavailable = false,
   integrationErrorMessage,
 }: SummaryCardsProps) {
+  const { ref: inViewRef, inView } = useInView({ once: true });
   const currentYear = new Date().getFullYear();
-  
+
   const cards = [
     {
       title: 'Membros Ativos',
       value: data.activeMembers,
       percentage: data.activePercentage,
       icon: UserCheck,
-      color: 'text-[#090725]',
-      bgColor: 'bg-[#090725]/5',
-      borderColor: 'border-[#090725]/10',
-      iconBg: 'bg-[#dcfce7]',
-      iconColor: 'text-[#008236]',
+      iconBg: 'bg-gradient-to-br from-emerald-50 to-emerald-100/80',
+      iconColor: 'text-emerald-700',
     },
     {
       title: 'Membros Inativos',
       value: data.inactiveMembers,
       icon: UserX,
-      color: 'text-[#090725]',
-      bgColor: 'bg-[#090725]/5',
-      borderColor: 'border-[#090725]/10',
-      iconBg: 'bg-[#fef2f2]',
-      iconColor: 'text-[#dc2626]',
+      iconBg: 'bg-gradient-to-br from-red-50 to-red-100/70',
+      iconColor: 'text-danger',
     },
     {
       title: 'Histórico',
       value: data.totalMembers,
       icon: Users,
-      color: 'text-[#090725]',
-      bgColor: 'bg-[#090725]/5',
-      borderColor: 'border-[#090725]/10',
-      iconBg: 'bg-gray-100',
-      iconColor: 'text-[#090725]',
+      iconBg: 'bg-gradient-to-br from-accent-50 to-accent-100',
+      iconColor: 'text-accent-500',
     },
     {
       title: 'Novos Membros',
       subtitle: `No ano atual: ${currentYear}`,
       value: data.recentMembers,
       icon: UserPlus,
-      color: 'text-[#090725]',
-      bgColor: 'bg-[#090725]/5',
-      borderColor: 'border-[#090725]/10',
-      iconBg: 'bg-gray-100',
-      iconColor: 'text-[#090725]',
+      iconBg: 'bg-gradient-to-br from-accent-50 to-accent-100',
+      iconColor: 'text-accent-600',
     },
     {
       title: 'Em Integração',
-      subtitle: integrationUnavailable
-        ? 'Dados indisponíveis'
-        : 'Processo ativo',
+      subtitle: integrationUnavailable ? 'Dados indisponíveis' : 'Processo ativo',
       value: integrationInProgress,
       hideNumericWhenUnavailable: true,
       icon: TrendingUp,
-      color: 'text-[#090725]',
-      bgColor: 'bg-[#090725]/5',
-      borderColor: 'border-[#090725]/10',
-      iconBg: 'bg-gray-100',
-      iconColor: 'text-[#090725]',
+      iconBg: 'bg-gradient-to-br from-accent-50 to-accent-100',
+      iconColor: 'text-primary',
     },
   ];
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl border border-[#090725]/10 p-4 animate-pulse"
+            className="animate-pulse rounded-xl border border-primary/10 bg-white p-4 shadow-none"
           >
-            <div className="flex flex-col h-full">
-              <div className="flex items-start justify-between mb-3">
-                <div className="h-8 w-8 bg-[#090725]/10 rounded-lg"></div>
-                <div className="h-3 w-6 bg-[#090725]/10 rounded"></div>
+            <div className="flex h-full flex-col">
+              <div className="mb-3 flex items-start justify-between">
+                <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100" />
+                <div className="h-3 w-6 rounded bg-accent-50" />
               </div>
               <div className="flex-1 space-y-2">
-                <div className="h-4 bg-[#090725]/10 rounded w-20"></div>
-                <div className="h-6 bg-[#090725]/10 rounded w-16"></div>
+                <div className="h-4 w-20 rounded bg-accent-50" />
+                <div className="h-6 w-16 rounded bg-accent-100" />
               </div>
             </div>
           </div>
@@ -109,74 +94,48 @@ export function SummaryCards({
     );
   }
 
-  // Determina o texto do filtro aplicado
-  const getFilterText = () => {
-    if (!filterInfo?.congregation_id) return null;
-    
-    if (filterInfo.congregation_id && congregationName) {
-      return `Filtrado: ${congregationName}`;
-    }
-    
-    return `Filtrado: Congregação específica`;
-  };
-
-  const filterText = getFilterText();
-
   return (
-    <div className="space-y-4">
-      {/* Indicador de filtro aplicado */}
-      {filterText && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-            <span className="text-sm text-blue-500 font-medium">{filterText}</span>
-          </div>
-        </div>
-      )}
-      
-      {/* Cards de resumo */}
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        {cards.map((card, index) => {
+    <div
+      ref={inViewRef}
+      className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-5"
+    >
+      {cards.map((card, index) => {
         const Icon = card.icon;
         return (
           <div
             key={index}
-            className={`bg-white rounded-xl border ${card.borderColor} p-4 hover:shadow-lg hover:scale-[1.02] transition-all duration-200 group`}
+            className="rounded-xl border border-primary/10 bg-white p-4 shadow-none"
           >
-            <div className="flex flex-col h-full">
-              {/* Header com ícone */}
-              <div className="flex items-start justify-between mb-3">
-                <div className={`p-2 rounded-lg ${card.iconBg} group-hover:scale-110 transition-transform duration-200`}>
-                  <Icon size={18} className={card.iconColor || card.color} />
+            <div className="flex h-full flex-col">
+              <div className="mb-3 flex items-start justify-between">
+                <div className={`rounded-lg p-2 ${card.iconBg}`}>
+                  <Icon size={18} className={card.iconColor} />
                 </div>
                 {card.percentage !== undefined && (
-                  <div className="text-right">
-                    <span className="text-xs font-medium text-[#090725]">
-                      {card.percentage}%
-                    </span>
-                  </div>
+                  <span className="rounded-full bg-accent-50 px-2 py-0.5 text-xs font-medium text-accent-600">
+                    {card.percentage}%
+                  </span>
                 )}
               </div>
-              
-              {/* Conteúdo principal */}
+
               <div className="flex-1">
-                <h3 className="text-sm font-medium text-[#090725] mb-1">
-                  {card.title}
-                </h3>
-                {card.subtitle && (
-                  <p className="text-xs text-[#090725] mb-2">{card.subtitle}</p>
-                )}
-                {card.title === 'Em Integração' && integrationUnavailable && integrationErrorMessage && (
-                  <p className="text-xs text-amber-700 mb-2 line-clamp-2">{integrationErrorMessage}</p>
-                )}
+                <h3 className="mb-1 text-sm font-medium text-muted">{card.title}</h3>
+                {card.subtitle && <p className="mb-2 text-xs text-muted">{card.subtitle}</p>}
+                {card.title === 'Em Integração' &&
+                  integrationUnavailable &&
+                  integrationErrorMessage && (
+                    <p className="mb-2 line-clamp-2 text-xs text-amber-700">
+                      {integrationErrorMessage}
+                    </p>
+                  )}
                 <div className="flex items-baseline gap-1">
                   {'hideNumericWhenUnavailable' in card &&
                   card.hideNumericWhenUnavailable &&
                   integrationUnavailable ? (
-                    <span className="text-xl font-semibold text-amber-700 leading-none">—</span>
+                    <span className="text-xl font-semibold leading-none text-amber-700">—</span>
                   ) : (
-                    <span className={`text-2xl font-bold ${card.color} leading-none`}>
-                      {card.value.toLocaleString('pt-BR')}
+                    <span className="text-2xl font-bold leading-none tabular-nums text-primary">
+                      <MetricValue value={card.value} enabled={inView} />
                     </span>
                   )}
                 </div>
@@ -185,7 +144,6 @@ export function SummaryCards({
           </div>
         );
       })}
-      </div>
     </div>
   );
 }

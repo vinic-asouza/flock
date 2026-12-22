@@ -1,9 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import toast from 'react-hot-toast';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from './MemberForm';
 import apiService from '@/services/api';
+
+const FORM_ID = 'create-member-form';
 
 interface CreateMemberModalProps {
   isOpen: boolean;
@@ -14,6 +18,7 @@ interface CreateMemberModalProps {
 export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
 
   const handleSubmit = async (data: { name: string; groups?: string[]; [key: string]: unknown }) => {
     setIsLoading(true);
@@ -23,9 +28,12 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
       // ✅ TRANSAÇÃO: Backend agora processa membro + grupos atomicamente
       // Enviar dados completos incluindo grupos
       const response = await apiService.createMember(data);
+      toast.success('Membro criado com sucesso');
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       
       // Passar os dados do membro criado (incluindo o ID retornado pela API)
       onSuccess(response);
+      setIsDirty(false);
       onClose();
       setIsLoading(false);
     } catch (err: unknown) {
@@ -41,33 +49,56 @@ export function CreateMemberModal({ isOpen, onClose, onSuccess }: CreateMemberMo
     }
   };
 
-  const handleClose = () => {
-    if (!isLoading) {
-      setError(null);
-      onClose();
+  const requestClose = () => {
+    if (isLoading) return;
+    if (isDirty && !window.confirm('Descartar o cadastro?')) {
+      return;
     }
+    setError(null);
+    setIsDirty(false);
+    onClose();
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
+      onClose={requestClose}
       title="Criar Novo Membro"
       size="xl"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
-    >
-      <div className="flex flex-col min-h-0">
-        <div className="flex-1 min-h-0">
-          <MemberForm
-            mode="create"
-            onSubmit={handleSubmit}
-            onCancel={handleClose}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={requestClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
             isLoading={isLoading}
-            error={error}
-          />
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Criar Membro
+          </Button>
         </div>
-      </div>
+      }
+    >
+      <MemberForm
+        formId={FORM_ID}
+        showActions={false}
+        mode="create"
+        onSubmit={handleSubmit}
+        onCancel={requestClose}
+        onDirtyChange={setIsDirty}
+        isLoading={isLoading}
+        error={error}
+      />
     </Modal>
   );
-} 
+}

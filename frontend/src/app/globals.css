@@ -4,11 +4,76 @@
   --background: #f5f6fa;
   --foreground: #171717;
   --primary: #090725;
+  --chart-stroke: #5346f0;
+  --chart-fill-from: rgba(83, 70, 240, 0.28);
+  --chart-fill-to: rgba(83, 70, 240, 0);
+  --chart-halo: rgba(83, 70, 240, 0.22);
+  --chart-track: #f4f2ff;
+}
+
+:root {
+  --motion-fast: 200ms;
+  --motion-panel: 1000ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+  }
+
+  .motion-safe-only {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes motion-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.motion-list > * {
+  animation: motion-fade-up var(--motion-fast) var(--motion-ease) both;
+}
+.motion-list > *:nth-child(1) { animation-delay: 0ms; }
+.motion-list > *:nth-child(2) { animation-delay: 30ms; }
+.motion-list > *:nth-child(3) { animation-delay: 60ms; }
+.motion-list > *:nth-child(4) { animation-delay: 90ms; }
+.motion-list > *:nth-child(5) { animation-delay: 120ms; }
+.motion-list > *:nth-child(6) { animation-delay: 150ms; }
+.motion-list > *:nth-child(7) { animation-delay: 180ms; }
+.motion-list > *:nth-child(n + 8) { animation-delay: 210ms; }
+
+@keyframes motion-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.motion-view-enter {
+  animation: motion-fade var(--motion-fast) var(--motion-ease) both;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary: #090725;
+  --color-brand-900: #0d0a3a;
+  --color-brand-800: #1a1655;
+  --color-brand-700: #33305a;
+  --color-brand-500: #6b6b8f;
+  --color-accent-50: #f4f2ff;
+  --color-accent-100: #ece9ff;
+  --color-accent-500: #5346f0;
+  --color-accent-600: #4639d6;
+  --color-canvas: #f5f6fa;
+  --color-muted: #6b7280;
+  --color-danger: #dc2626;
+  --color-shell-from: #16134a;
+  --color-shell-to: #050416;
+  --color-chart-stroke: var(--chart-stroke);
+  --color-chart-track: var(--chart-track);
   --font-sans: var(--font-inter);
 }
 
@@ -36,24 +101,12 @@ button, a, [role=button], .cursor-pointer {
   cursor: pointer;
 }
 
-/* Utilitário para cor principal */
-.text-primary {
-  color: var(--primary) !important;
-}
-.bg-primary {
-  background-color: var(--primary) !important;
-}
-.border-primary {
-  border-color: var(--primary) !important;
-}
-
 /* Background consistente para containers principais */
 .bg-app {
   background-color: var(--background) !important;
 }
 
-/* Placeholder mais escuro */
 input::placeholder, textarea::placeholder {
-  color: #888;
+  color: #6b6b8f;
   opacity: 1;
 }

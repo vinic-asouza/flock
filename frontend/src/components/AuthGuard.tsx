@@ -65,8 +65,8 @@ function AuthGuardContent({ children }: AuthGuardProps) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50">
         <div className="text-center">
-          <Spinner className="mx-auto mb-4" />
-          <p className="text-lg font-medium text-gray-900 mb-2">Inicializando...</p>
+          <Spinner size="page" className="mx-auto mb-4" />
+          <p className="text-lg font-medium text-gray-900 mb-2">Inicializando…</p>
           <p className="text-sm text-gray-500">Carregando configurações</p>
         </div>
       </div>
@@ -87,7 +87,8 @@ function AuthGuardContent({ children }: AuthGuardProps) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50">
         <div className="text-center">
-          <Spinner className="mx-auto mb-4" />
+          <Spinner size="page" className="mx-auto mb-4" />
+          <p className="text-sm text-gray-500">Carregando…</p>
         </div>
       </div>
     );
@@ -102,8 +103,8 @@ function AuthGuardComponent({ children }: AuthGuardProps) {
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50">
           <div className="text-center">
-            <Spinner className="mx-auto mb-4" />
-            <p className="text-lg font-medium text-gray-900 mb-2">Carregando...</p>
+            <Spinner size="page" className="mx-auto mb-4" />
+            <p className="text-lg font-medium text-gray-900 mb-2">Carregando…</p>
           </div>
         </div>
       }

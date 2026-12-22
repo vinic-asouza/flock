@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
-import { Modal } from './Modal';
+import React, { type ComponentType } from 'react';
+import { Modal, MODAL_FOOTER_CLASS } from './Modal';
 import { Button } from './Button';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface ConfirmDeleteModalProps {
@@ -19,6 +19,10 @@ interface ConfirmDeleteModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   showIcon?: boolean;
+  /** Ícone do cabeçalho do modal (default: AlertTriangle). */
+  icon?: ComponentType<{ className?: string }>;
+  /** Exibe ícone de lixeira no botão de confirmar. */
+  showConfirmTrashIcon?: boolean;
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -39,6 +43,8 @@ export function ConfirmDeleteModal({
   confirmLabel = 'Excluir',
   cancelLabel = 'Cancelar',
   showIcon = true,
+  icon: Icon = AlertTriangle,
+  showConfirmTrashIcon = false,
   size = 'sm',
 }: ConfirmDeleteModalProps) {
   const handleClose = () => {
@@ -58,49 +64,49 @@ export function ConfirmDeleteModal({
       size={size}
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={onConfirm}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {showConfirmTrashIcon ? <Trash2 size={16} className="mr-2 shrink-0" /> : null}
+            {confirmLabel}
+          </Button>
+        </div>
+      }
     >
-      <div className="flex flex-col">
-        <div className="p-6">
-          {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-md mb-6">
-              <p className="text-sm font-medium text-red-600">{error}</p>
+      <div className="p-6">
+        {error && (
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
+            <p className="text-sm font-medium text-red-600">{error}</p>
+          </div>
+        )}
+
+        <div className="text-center">
+          {showIcon && (
+            <div className={clsx('mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4', iconBg)}>
+              <Icon className={clsx('h-6 w-6', iconColor)} />
             </div>
           )}
 
-          <div className="text-center">
-            {showIcon && (
-              <div className={clsx('mx-auto flex items-center justify-center h-12 w-12 rounded-full mb-4', iconBg)}>
-                <AlertTriangle className={clsx('h-6 w-6', iconColor)} />
-              </div>
-            )}
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            {itemName ? `Excluir ${itemName}` : title}
+          </h3>
 
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              {itemName ? `Excluir ${itemName}` : title}
-            </h3>
-
-            <p className="text-sm text-gray-500 mb-6">
-              {message}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex-shrink-0 border-t border-gray-200 bg-gray-50 p-6">
-          <div className="flex justify-end space-x-3">
-            <Button
-              variant="secondary"
-              onClick={handleClose}
-              disabled={isLoading}
-            >
-              {cancelLabel}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={onConfirm}
-              isLoading={isLoading}
-            >
-              {confirmLabel}
-            </Button>
-          </div>
+          <p className="text-sm text-gray-500 mb-6">
+            {message}
+          </p>
         </div>
       </div>
     </Modal>

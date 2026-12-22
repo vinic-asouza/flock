@@ -10,6 +10,8 @@ import {
   resolveMemberSituation,
 } from '@/lib/memberSituation';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Spinner } from '@/components/ui/Spinner';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
@@ -42,6 +44,7 @@ interface MemberCardGridProps {
     cep?: string | null;
   };
   canEdit?: boolean;
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onChangeSituation?: () => void;
@@ -57,17 +60,25 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
-export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChangeSituation }: MemberCardGridProps) {
+export function MemberCardGrid({
+  member,
+  canEdit = true,
+  isEditOpening = false,
+  onView,
+  onEdit,
+  onChangeSituation,
+}: MemberCardGridProps) {
   const idade = calculateAge(member.birth);
   const readOnly = canEdit === false;
   const situation = resolveMemberSituation(member.situation, member.active);
 
   return (
-    <div className={`flex flex-col border border-gray-200 rounded-lg px-6 py-4 h-full ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
+    <div className={`flex flex-col border border-primary/10 rounded-xl px-6 py-4 h-full ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
       <div className="flex-1 min-w-0 space-y-2">
-        {/* Linha 1: Nome e status */}
+        {/* Linha 1: Avatar, nome e status */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-gray-900 text-base truncate uppercase flex-1 min-w-0" title={member.name}>
+          <MemberAvatar name={member.name} size="md" />
+          <span className="font-semibold text-foreground text-base truncate uppercase flex-1 min-w-0" title={member.name}>
             {formatMemberName(member.name)}
           </span>
           <StatusBadge
@@ -78,13 +89,13 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
         </div>
         
         {/* Informações Pessoais */}
-        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
           {idade !== null && (
             <span>{idade} anos</span>
           )}
           {member.occupation && (
             <span className="flex items-center gap-1">
-              <Briefcase size={12} className="text-gray-400" />
+              <Briefcase size={12} className="text-brand-500" />
               {member.occupation}
             </span>
           )}
@@ -92,10 +103,10 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
 
         {/* Informações de Contato */}
         {(member.phone || member.whatsapp || member.email) && (
-          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             {member.phone && (
-              <a href={`tel:${member.phone.replace(/\D/g, '')}`} className="flex items-center gap-1 hover:text-blue-600 transition-colors">
-                <Phone size={14} className="text-gray-400 flex-shrink-0" />
+              <a href={`tel:${member.phone.replace(/\D/g, '')}`} className="flex items-center gap-1 hover:text-accent-600 transition-colors">
+                <Phone size={14} className="text-brand-500 flex-shrink-0" />
                 {formatPhone(member.phone)}
               </a>
             )}
@@ -106,17 +117,17 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 hover:text-green-600 transition-colors"
               >
-                <MessageCircle size={14} className="text-gray-400 flex-shrink-0" />
+                <MessageCircle size={14} className="text-brand-500 flex-shrink-0" />
                 {formatPhone(member.whatsapp)}
               </a>
             )}
             {member.email && (
               <a
                 href={`mailto:${member.email}`}
-                className="flex items-center gap-1 hover:text-blue-600 transition-colors truncate max-w-xs"
+                className="flex items-center gap-1 hover:text-accent-600 transition-colors truncate max-w-xs"
                 title={member.email}
               >
-                <Mail size={14} className="text-gray-400 flex-shrink-0" />
+                <Mail size={14} className="text-brand-500 flex-shrink-0" />
                 {member.email}
               </a>
             )}
@@ -125,10 +136,10 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
 
         {/* Informações de Endereço */}
         {(member.address || member.neighborhood || member.city || member.state) && (
-          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             {member.address && (
               <span className="flex items-center gap-1">
-                <MapPin size={14} className="text-gray-400 flex-shrink-0" />
+                <MapPin size={14} className="text-brand-500 flex-shrink-0" />
                 <span>{member.address}</span>
                 {member.complement && <span>, {member.complement}</span>}
               </span>
@@ -147,8 +158,8 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
 
         {/* Badges de congregação e grupos */}
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-            <Church size={12} className="text-gray-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-brand-700">
+            <Church size={12} className="text-muted" />
             {getCongregationDisplayName(member.congregation) || '—'}
           </span>
           {member.groups && member.groups.length > 0 && member.groups
@@ -177,25 +188,26 @@ export function MemberCardGrid({ member, canEdit = true, onView, onEdit, onChang
         <button
           title="Visualizar"
           onClick={onView}
-          className="p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors"
+          className="p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors"
         >
           <Eye size={18} />
         </button>
-        {member.active && (
+        {onEdit && (
           <button
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}
-            disabled={readOnly}
-            className="p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={readOnly || isEditOpening}
+            aria-busy={isEditOpening}
+            className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Edit size={18} />
+            {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
           </button>
         )}
         <button
           title={readOnly ? READER_TOOLTIP : 'Alterar situação'}
           onClick={onChangeSituation}
           disabled={readOnly}
-          className="p-2 rounded hover:bg-gray-100 text-gray-500 hover:text-blue-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className="p-2 rounded hover:bg-accent-50 text-muted hover:text-accent-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <RefreshCw size={18} />
         </button>

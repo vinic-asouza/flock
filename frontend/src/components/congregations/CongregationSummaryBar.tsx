@@ -1,13 +1,24 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Congregation } from '@/types/congregation';
-import { Download, Loader2, RefreshCcw } from 'lucide-react';
+import { Download, RefreshCcw } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface CongregationSummaryBarProps {
   congregations: Congregation[];
   onExportClick?: () => void;
   onRefreshClick?: () => void;
   exporting?: boolean;
+  viewModeSelector?: ReactNode;
+}
+
+function MetricBadge({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-full bg-accent-50 px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-primary/10">
+      {children}
+    </span>
+  );
 }
 
 export function CongregationSummaryBar({
@@ -15,51 +26,52 @@ export function CongregationSummaryBar({
   onExportClick,
   onRefreshClick,
   exporting,
+  viewModeSelector,
 }: CongregationSummaryBarProps) {
   const totalCongregations = congregations.length;
   const totalMembers = congregations.reduce((sum, c) => sum + (c.activeMembersCount ?? 0), 0);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-2 min-w-0">
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm text-gray-500 min-w-0">
-        <span className="shrink-0">
+    <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <MetricBadge>
           {totalCongregations} {totalCongregations === 1 ? 'congregação' : 'congregações'}
-        </span>
-        <span className="text-gray-300 hidden sm:inline" aria-hidden>|</span>
-        <span className="min-w-0">
+        </MetricBadge>
+        <MetricBadge>
           {totalMembers === 0
             ? 'Nenhum membro'
-            : `${totalMembers} membro${totalMembers !== 1 ? 's' : ''} em congregações`}
-        </span>
+            : `${totalMembers} membro${totalMembers !== 1 ? 's' : ''}`}
+        </MetricBadge>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {onRefreshClick && (
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        {onRefreshClick ? (
           <button
             type="button"
             onClick={onRefreshClick}
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 rounded-md text-xs font-medium transition-colors bg-white text-gray-700 shadow-sm border border-gray-200 hover:bg-gray-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded bg-white px-3 py-2 text-sm font-medium text-brand-700 shadow-sm transition-colors hover:bg-accent-50"
           >
-            <RefreshCcw size={14} className="shrink-0" />
+            <RefreshCcw size={12} className="shrink-0" />
             Atualizar
           </button>
-        )}
-        {onExportClick && (
+        ) : null}
+        {onExportClick ? (
           <button
             type="button"
             onClick={onExportClick}
             disabled={exporting}
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 rounded-md text-xs font-medium transition-colors bg-primary text-white hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-900 disabled:opacity-60"
           >
             {exporting ? (
-              <Loader2 size={14} className="animate-spin shrink-0" />
+              <Spinner size={12} className="shrink-0" />
             ) : (
-              <Download size={14} className="shrink-0" />
+              <Download size={12} className="shrink-0" />
             )}
             <span className="hidden sm:inline">Exportar PDF</span>
             <span className="sm:hidden">PDF</span>
           </button>
-        )}
+        ) : null}
+        {viewModeSelector}
       </div>
     </div>
   );

@@ -296,7 +296,7 @@ Programação · Evento · Encontro · Reunião
 
 - Código integração: `batismo` | `transferencia` | `profissao de fe` | `outro`  
 - UI membro: **“Tipo de Recebimento”** / **“Data de Recebimento”** (`admission`, `admission_date`)  
-- Divergência: labels de membro podem incluir variantes (“Batismo Infantil”, “Apresentação…”) — evoluem com o formulário
+- Labels de membro (lista unificada): Batismo, Transferência, Reconciliação, Profissão de fé, Outro — valores legados (ex.: Batismo Infantil, Apresentação (sem batismo)) podem existir no banco e ainda são editáveis
 
 #### Gênero / estado civil
 
@@ -434,7 +434,7 @@ Detalhes: [[01_produto/personas-e-usuarios]].
 - `backend/src/config/plans.ts`, `utils/planLimits.ts`
 - `backend/src/app.ts` (jobs)
 - `backend/src/controllers/churchUserController.ts` (labels de roles)
-- `frontend/src/components/main/Sidebar.tsx`, `Header.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `navItems.ts`
+- `frontend/src/components/main/Sidebar.tsx`, `SidebarBrand.tsx`, `SidebarAccount.tsx`, `MobileShellBar.tsx`, `MainNavLinks.tsx`, `MobileNavDrawer.tsx`, `AppAlertStrip.tsx`, `navItems.ts`
 - `frontend/src/components/settings/ChurchUsersManagement.tsx`
 - `frontend/src/components/integration/*`, `members/ExportMembersModal.tsx`, `public/PublicMemberForm.tsx`
 - `docs/01_produto/visao-do-produto.md`, `personas-e-usuarios.md`, `jornadas-de-usuario.md`

@@ -103,22 +103,23 @@ export function validateCPFOrCNPJ(document: string): boolean {
 }
 
 /**
- * Valida telefone brasileiro (10 ou 11 dígitos)
- * @param phone - Telefone sem formatação (apenas números)
+ * Valida telefone brasileiro.
+ * Fixo: exatamente 10 dígitos (DDD + 8). Celular: 11 dígitos com 9 após o DDD.
+ * Fixo nunca tem 11 dígitos.
+ * @param phone - Telefone com ou sem formatação
  * @returns true se válido, false caso contrário
  */
 export function validatePhone(phone: string): boolean {
   const clean = phone.replace(/\D/g, '');
-  
-  // Telefone fixo: 10 dígitos (DDD + 8 dígitos)
-  // Celular: 11 dígitos (DDD + 9 dígitos começando com 9)
+
   if (clean.length === 10) {
-    return true; // Telefone fixo válido
-  } else if (clean.length === 11) {
-    // Celular deve começar com 9 após o DDD
+    return true;
+  }
+
+  if (clean.length === 11) {
     return clean.charAt(2) === '9';
   }
-  
+
   return false;
 }
 
@@ -210,9 +211,7 @@ export function validateDateFormat(dateString: string): boolean {
     return false;
   }
 
-  // Validar ano (deve ser entre 1900 e ano atual + 1)
-  const currentYear = new Date().getFullYear();
-  if (year < 1900 || year > currentYear + 1) {
+  if (year < 1900) {
     return false;
   }
 
