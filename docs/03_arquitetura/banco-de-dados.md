@@ -546,7 +546,7 @@ erDiagram
 | id | uuid | PK | `gen_random_uuid()` | Identificador |
 | church_id | uuid | NOT NULL, FK CASCADE | — | Tenant |
 | lesson_id | uuid | NOT NULL, FK CASCADE | — | Aula |
-| enrollment_id | uuid | NOT NULL, FK CASCADE | — | Matrícula |
+| enrollment_id | uuid | NOT NULL, FK RESTRICT | — | Matrícula; o RESTRICT preserva histórico no soft-remove. DELETE de turma/programa limpa a chamada antes do cascade. |
 | status | text | NOT NULL | `unregistered` | unregistered \| present \| absent |
 | marked_at / marked_by | timestamptz / uuid | NULL | — | Última marcação |
 | created_at / updated_at | timestamptz | NOT NULL | `now()` | Auditoria |
