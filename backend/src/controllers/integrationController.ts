@@ -18,6 +18,9 @@ import {
   resolveScopedCongregationFilter,
 } from '../utils/congregationScope';
 import { omitEcclesiasticalFromMemberPayload } from '../utils/omitEcclesiasticalFromMemberPayload';
+import { prepareConvertMemberInsertPayload } from '../utils/convertIntegrationMemberPayload';
+import { findMemberDuplicateWarnings } from '../utils/memberValidations';
+import { emptyPagePagination, isRangeNotSatisfiable } from '../utils/postgrestRange';
 import { debug, error as logError } from '../utils/logger';
 
 const DEFAULT_PAGE = 1;
@@ -169,6 +172,24 @@ export const listIntegrationMembers = async (req: AuthRequest, res: Response) =>
     const { data, error, count } = await query.range(offset, offset + limit - 1);
 
     if (error) {
+      // Página além do total: PostgREST PGRST103 — devolver lista vazia (200), não 500.
+      if (isRangeNotSatisfiable(error)) {
+        const total = typeof count === 'number' ? count : 0;
+        return res.json({
+          data: [],
+          pagination: emptyPagePagination(page, limit, total),
+          filters: {
+            search: search || null,
+            status: status || null,
+            expected_congregation_id: expected_congregation_id || null,
+            mentor_id: mentor_id || null
+          },
+          sorting: {
+            sort_by,
+            sort_order
+          }
+        });
+      }
       return res.status(500).json({
         error: 'Erro ao listar integrantes',
         details: error.message
@@ -334,7 +355,8 @@ export const createIntegrationMember = async (req: AuthRequest, res: Response) =
       
       return res.status(400).json({
         error: errorTitle,
-        details: dataValidation.errorMessage || 'Dados inválidos'
+        details: dataValidation.errorMessage || 'Dados inválidos',
+        field: dataValidation.field,
       });
     }
 
@@ -469,7 +491,8 @@ export const updateIntegrationMember = async (req: AuthRequest, res: Response) =
       
       return res.status(400).json({
         error: errorTitle,
-        details: dataValidation.errorMessage || 'Dados inválidos'
+        details: dataValidation.errorMessage || 'Dados inválidos',
+        field: dataValidation.field,
       });
     }
 
@@ -588,7 +611,7 @@ export const deleteIntegrationMember = async (req: AuthRequest, res: Response) =
 
     if (error) {
       return res.status(400).json({
-        error: 'Erro ao descartar integrante',
+        error: 'Erro ao excluir integrante',
         details: error.message
       });
     }
@@ -601,13 +624,13 @@ export const deleteIntegrationMember = async (req: AuthRequest, res: Response) =
     });
 
     res.json({
-      message: 'Integrante descartado com sucesso'
+      message: 'Integrante excluído com sucesso'
     });
   } catch (error) {
-    logError('Erro ao descartar integrante:', error);
+    logError('Erro ao excluir integrante:', error);
     res.status(500).json({
-      error: 'Erro ao remover integrante',
-      details: error instanceof Error ? error.message : 'Não foi possível remover o integrante. Tente novamente.'
+      error: 'Erro ao excluir integrante',
+      details: error instanceof Error ? error.message : 'Não foi possível excluir o integrante. Tente novamente.'
     });
   }
 };
@@ -738,10 +761,28 @@ export const convertIntegrationMember = async (req: AuthRequest, res: Response) 
       return res.status(memberCongregationAccess.status).json(memberCongregationAccess.body);
     }
 
+    const { acknowledgeDuplicates, insertPayload } = prepareConvertMemberInsertPayload(
+      normalizedMemberPayload as Record<string, unknown>,
+      churchId
+    );
+
+    const duplicateWarnings = await findMemberDuplicateWarnings(churchId, {
+      name: insertPayload.name as string,
+      birth: insertPayload.birth,
+      email: insertPayload.email as string | undefined,
+    });
+    if (duplicateWarnings.length > 0 && !acknowledgeDuplicates) {
+      return res.status(409).json({
+        error: 'Possível duplicidade',
+        code: 'DUPLICATE_CONFIRMATION_REQUIRED',
+        warnings: duplicateWarnings,
+      });
+    }
+
     // ✅ TRANSAÇÃO: Criar membro primeiro
     const { data: member, error: memberError } = await supabase
       .from('members')
-      .insert([normalizedMemberPayload])
+      .insert([insertPayload])
       .select('*')
       .single();
 

@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { getFilenameFromContentDisposition } from '@/utils';
+import { formatDateForFilename, getFilenameFromContentDisposition } from '@/utils';
+import type { PendingRegistration } from '@/types/pendingRegistration';
 import {
   LoginData,
   RegisterData,
@@ -179,6 +180,30 @@ class ApiService {
           enhancedError.originalError = error.response.data;
 
           return Promise.reject(enhancedError);
+        }
+
+        // Timeout / rede sem response.data (ex.: Painel filtro congregação)
+        if (
+          error.code === 'ECONNABORTED' ||
+          (typeof error.message === 'string' && /timeout of \d+ms exceeded/i.test(error.message))
+        ) {
+          const timeoutError = new Error(
+            'A consulta demorou mais que o esperado. Tente novamente.'
+          ) as Error & { code?: string };
+          timeoutError.code = 'ECONNABORTED';
+          return Promise.reject(timeoutError);
+        }
+
+        if (
+          error.code === 'ERR_NETWORK' ||
+          (typeof error.message === 'string' &&
+            (/^network error$/i.test(error.message) || /failed to fetch/i.test(error.message)))
+        ) {
+          const networkError = new Error(
+            'Sem conexão com a internet. Verifique a rede e tente novamente.'
+          ) as Error & { code?: string };
+          networkError.code = 'ERR_NETWORK';
+          return Promise.reject(networkError);
         }
 
         return Promise.reject(error);
@@ -392,6 +417,7 @@ class ApiService {
     neighborhood?: string;
     age_from?: string | number;
     age_to?: string | number;
+    has_children?: boolean | string;
     occupation?: string;
     birth_date_from?: string;
     birth_date_to?: string;
@@ -401,7 +427,7 @@ class ApiService {
     admission_date_to?: string;
     sort_by?: string;
     sort_order?: 'asc' | 'desc';
-  }) {
+  }, options?: { signal?: AbortSignal }) {
     const queryParams = new URLSearchParams();
 
     // Paginação
@@ -429,6 +455,10 @@ class ApiService {
     if (params.age_from !== undefined) queryParams.append('age_from', params.age_from.toString());
     if (params.age_to !== undefined) queryParams.append('age_to', params.age_to.toString());
 
+    if (params.has_children !== undefined && params.has_children !== null && params.has_children !== '') {
+      queryParams.append('has_children', String(params.has_children));
+    }
+
     // Filtros de data de nascimento
     if (params.birth_date_from) queryParams.append('birth_date_from', params.birth_date_from);
     if (params.birth_date_to) queryParams.append('birth_date_to', params.birth_date_to);
@@ -446,7 +476,7 @@ class ApiService {
     if (params.sort_order) queryParams.append('sort_order', params.sort_order);
 
     const url = `/members?${queryParams.toString()}`;
-    const response = await this.api.get(url);
+    const response = await this.api.get(url, options?.signal ? { signal: options.signal } : undefined);
     return {
       data: response.data.data,
       pagination: response.data.pagination,
@@ -828,6 +858,34 @@ class ApiService {
     return response.data;
   }
 
+  // ========== Cadastros pendentes de autocadastro (DEV-281) ==========
+
+  async listPendingRegistrations(): Promise<{ data: PendingRegistration[]; count: number }> {
+    const response = await this.api.get('/members/pending-registrations');
+    return response.data;
+  }
+
+  async getPendingRegistrationsCount(): Promise<number> {
+    const response = await this.api.get('/members/pending-registrations/count');
+    return Number(response.data?.count ?? 0);
+  }
+
+  async approvePendingRegistration(
+    id: string,
+    member?: Record<string, unknown>
+  ): Promise<{ message: string; member: { id: string; name: string } }> {
+    const response = await this.api.post(
+      `/members/pending-registrations/${id}/approve`,
+      member ? { member } : {}
+    );
+    return response.data;
+  }
+
+  async rejectPendingRegistration(id: string): Promise<{ message: string }> {
+    const response = await this.api.delete(`/members/pending-registrations/${id}`);
+    return response.data;
+  }
+
   // Relatórios de membros
   async getMemberReports(filters?: ReportFilters): Promise<MemberReports> {
     const queryParams = new URLSearchParams();
@@ -858,7 +916,8 @@ class ApiService {
     if (filters?.search) queryParams.append('search', filters.search);
 
     const url = `/members/reports?${queryParams.toString()}`;
-    const response = await this.api.get(url);
+    // Painel com filtro de congregação pode passar dos 10s globais (DEV-235 / F-43)
+    const response = await this.api.get(url, { timeout: 30000 });
     return response.data;
   }
 
@@ -880,9 +939,10 @@ class ApiService {
     if (!options?.force) {
       const cached = getCachedMemberLimit(churchId);
       if (cached) return cached;
-      const pending = getMemberLimitInflight(churchId);
-      if (pending) return pending;
     }
+
+    const pending = getMemberLimitInflight(churchId);
+    if (pending) return pending;
 
     const request = this.api
       .get('/church/member-limit')
@@ -1021,7 +1081,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-cadastro-membro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-cadastro-membro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1046,7 +1106,7 @@ class ApiService {
 
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ficha-pre-cadastro-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ficha-pre-cadastro-${formatDateForFilename()}.pdf`;
 
     return { blob: response.data, filename };
   }
@@ -1077,6 +1137,8 @@ class ApiService {
     search?: string;
     congregation_id?: string;
     status?: string;
+    sort_by?: string;
+    sort_order?: 'asc' | 'desc';
   }): Promise<Blob> {
     const response = await this.api.post('/export/groups/list', {
       filters: filters ?? {},
@@ -1109,7 +1171,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `ministerio-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `ministerio-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 
@@ -1125,7 +1187,7 @@ class ApiService {
     });
     const filename = getFilenameFromContentDisposition(
       response.headers['content-disposition'] as string | undefined
-    ) ?? `congregacao-membros-${new Date().toISOString().split('T')[0]}.pdf`;
+    ) ?? `congregacao-membros-${formatDateForFilename()}.pdf`;
     return { blob: response.data, filename };
   }
 
@@ -1292,6 +1354,7 @@ class ApiService {
   async createIntegrationLink(data: {
     expires_at: string;
     max_uses?: number | null;
+    default_congregation_id: string;
     notes?: string | null;
   }) {
     const response = await this.api.post('/integration-links', data);
@@ -1303,6 +1366,7 @@ class ApiService {
     expires_at?: string;
     max_uses?: number | null;
     is_active?: boolean;
+    default_congregation_id?: string | null;
     notes?: string | null;
   }) {
     const response = await this.api.put(`/integration-links/${id}`, data);
@@ -1764,8 +1828,30 @@ export function formatApiError(err: unknown): string {
   if (!(err instanceof Error)) {
     return 'Ocorreu um erro inesperado.';
   }
-  const enhanced = err as Error & { details?: string | string[] };
-  const details = enhanced.details;
+
+  const axiosLike = err as Error & {
+    code?: string;
+    details?: string | string[];
+    message?: string;
+    response?: { status?: number };
+  };
+  const message = axiosLike.message || '';
+  if (
+    axiosLike.code === 'ECONNABORTED' ||
+    /timeout of \d+ms exceeded/i.test(message)
+  ) {
+    return 'A consulta demorou mais que o esperado. Tente novamente.';
+  }
+
+  if (
+    axiosLike.code === 'ERR_NETWORK' ||
+    /^network error$/i.test(message) ||
+    /failed to fetch/i.test(message)
+  ) {
+    return 'Sem conexão com a internet. Verifique a rede e tente novamente.';
+  }
+
+  const details = axiosLike.details;
   if (details) {
     const detailsText = Array.isArray(details) ? details.join('; ') : details;
     return `${err.message}: ${detailsText}`;

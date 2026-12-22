@@ -388,16 +388,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((current) => (current ? { ...current, plan_type: planType } : current));
   }, []);
 
+  const updateSessionEmail = useCallback((email: string) => {
+    setSession((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        user: {
+          ...current.user,
+          email,
+          user_metadata: {
+            ...current.user.user_metadata,
+            email,
+          },
+        },
+      };
+    });
+  }, []);
+
   const isAuthenticated = useMemo(
     () => !!user || churchSelectionRequired,
     [user, churchSelectionRequired]
   );
   const canEdit = useMemo(() => (currentRole === null ? undefined : currentRole !== 'reader'), [currentRole]);
   const canCreateCongregations = useMemo(() => {
-    if (currentRole === 'owner' || currentRole === 'admin') return true;
-    if (currentRole === 'editor') return accessAllCongregations;
-    return false;
-  }, [currentRole, accessAllCongregations]);
+    return currentRole === 'owner' || currentRole === 'admin';
+  }, [currentRole]);
 
   const value: AuthContextType = useMemo(() => ({
     user,
@@ -421,11 +436,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateChurch,
     refreshChurch,
     applyPlanType,
+    updateSessionEmail,
     memberships,
     activeChurchId,
     churchSelectionRequired,
     switchChurch,
-  }), [user, session, currentRole, canEdit, accessAllCongregations, congregationIds, canCreateCongregations, isLoading, isOperationLoading, authInitFailed, initializeAuth, isAuthenticated, login, register, logout, forgotPassword, changePassword, resetPassword, updateChurch, refreshChurch, applyPlanType, memberships, activeChurchId, churchSelectionRequired, switchChurch]);
+  }), [user, session, currentRole, canEdit, accessAllCongregations, congregationIds, canCreateCongregations, isLoading, isOperationLoading, authInitFailed, initializeAuth, isAuthenticated, login, register, logout, forgotPassword, changePassword, resetPassword, updateChurch, refreshChurch, applyPlanType, updateSessionEmail, memberships, activeChurchId, churchSelectionRequired, switchChurch]);
 
   return (
     <AuthContext.Provider value={value}>

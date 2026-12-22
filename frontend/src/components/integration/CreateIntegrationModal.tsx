@@ -15,21 +15,41 @@ interface CreateIntegrationModalProps {
   onSuccess: (member: IntegrationMember) => void;
 }
 
+function getApiField(err: unknown): string | undefined {
+  const original = (err as Error & { originalError?: { field?: string } })?.originalError;
+  return typeof original?.field === 'string' ? original.field : undefined;
+}
+
 export function CreateIntegrationModal({ isOpen, onClose, onSuccess }: CreateIntegrationModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Partial<Record<'mentor_id' | 'name' | 'expected_congregation_id', string>>
+  >({});
 
   const handleSubmit = async (payload: IntegrationMemberPayload) => {
     try {
       setIsLoading(true);
       setError(null);
+      setServerFieldErrors({});
 
       const response = await apiService.createIntegrationMember(payload);
       onSuccess(response);
       onClose();
     } catch (err: unknown) {
       const errorMessage = formatApiError(err);
-      setError(errorMessage);
+      const field = getApiField(err);
+      if (field === 'mentor_id' || field === 'name' || field === 'expected_congregation_id') {
+        setServerFieldErrors({ [field]: errorMessage });
+        if (field === 'mentor_id') {
+          // Mantém banner só quando não for erro de campo rolável
+          setError(null);
+        } else {
+          setError(errorMessage);
+        }
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -38,6 +58,7 @@ export function CreateIntegrationModal({ isOpen, onClose, onSuccess }: CreateInt
   const handleClose = () => {
     if (!isLoading) {
       setError(null);
+      setServerFieldErrors({});
       onClose();
     }
   };
@@ -75,7 +96,7 @@ export function CreateIntegrationModal({ isOpen, onClose, onSuccess }: CreateInt
     >
       <div className="flex flex-col min-h-0 p-4 sm:p-6 space-y-4">
         {error && (
-          <div className="flex-shrink-0 p-4 bg-red-50 border border-red-200 rounded-md">
+          <div className="flex-shrink-0 p-4 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-sm font-medium text-red-600 break-words">{error}</p>
           </div>
         )}
@@ -85,6 +106,7 @@ export function CreateIntegrationModal({ isOpen, onClose, onSuccess }: CreateInt
             formId={FORM_ID}
             showActions={false}
             mode="create"
+            serverFieldErrors={serverFieldErrors}
             onSubmit={handleSubmit}
             onCancel={handleClose}
             isLoading={isLoading}

@@ -9,7 +9,7 @@ export default function AuthLayout({
 }) {
   return (
     <AuthGuard>
-      <div className="min-h-dvh bg-gray-50 overflow-x-hidden">
+      <div className="min-h-dvh bg-canvas overflow-x-hidden">
         <div className="flex min-h-dvh">
           {/* Sidebar com informações da aplicação — desktop lg+ */}
           <div className="hidden lg:flex lg:w-1/2 bg-primary bg-gradient-to-r from-primary via-[#0d0a3a] to-primary p-8 text-white">

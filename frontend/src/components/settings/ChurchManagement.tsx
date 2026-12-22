@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -112,6 +112,8 @@ export function ChurchManagement() {
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const cnpjRef = useRef('');
   
   const [formData, setFormData] = useState<ChurchFormData>({
     name: '',
@@ -136,9 +138,43 @@ export function ChurchManagement() {
       email_church: church.email_church || '',
       phone_church: church.phone_church || ''
     };
+    cnpjRef.current = data.cnpj.replace(/\D/g, '');
     setFormData(data);
     setChurchBaseline(data);
   };
+
+  const applyCnpjFieldError = useCallback((raw: string) => {
+    const cleanedCNPJ = raw.replace(/\D/g, '');
+    if (!cleanedCNPJ) {
+      setFieldErrors((prev) => {
+        if (!prev.cnpj) return prev;
+        const next = { ...prev };
+        delete next.cnpj;
+        return next;
+      });
+      return;
+    }
+    if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ inválido. Verifique os dígitos verificadores.',
+      }));
+      return;
+    }
+    if (cleanedCNPJ.length !== 14) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        cnpj: 'CNPJ deve ter 14 dígitos.',
+      }));
+      return;
+    }
+    setFieldErrors((prev) => {
+      if (!prev.cnpj) return prev;
+      const next = { ...prev };
+      delete next.cnpj;
+      return next;
+    });
+  }, []);
 
   // Hidratar do auth (já veio de /refresh/check). Fetch só se ainda não houver user.
   useEffect(() => {
@@ -172,6 +208,13 @@ export function ChurchManagement() {
       ...prev,
       [field]: value
     }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (error) setError(null);
   };
 
   const handleSave = async () => {
@@ -179,6 +222,7 @@ export function ChurchManagement() {
       setIsSaving(true);
       setError(null);
       setSuccess(null);
+      setFieldErrors({});
 
       // Validar dados com Zod
       const validationResult = churchSchema.safeParse(formData);
@@ -186,6 +230,10 @@ export function ChurchManagement() {
         const errors = validationResult.error.errors;
         const firstError = errors[0];
         const errorMessage = firstError.message;
+        const path = firstError.path?.[0];
+        if (path != null) {
+          setFieldErrors({ [String(path)]: errorMessage });
+        }
         setError(errorMessage);
         toast.error(errorMessage);
         setIsSaving(false);
@@ -212,6 +260,7 @@ export function ChurchManagement() {
       applyChurchToForm(refreshed);
 
       setSuccess('Dados da igreja atualizados com sucesso!');
+      toast.success('Dados da igreja atualizados com sucesso!');
       setIsEditing(false);
       
     } catch (error: unknown) {
@@ -228,6 +277,7 @@ export function ChurchManagement() {
     setIsEditing(false);
     setError(null);
     setSuccess(null);
+    setFieldErrors({});
   };
 
   const formatCNPJ = (cnpj: string) => {
@@ -242,11 +292,28 @@ export function ChurchManagement() {
   const handleCNPJChange = (value: string) => {
     const cleaned = value.replace(/\D/g, '');
     if (cleaned.length <= 14) {
+      cnpjRef.current = cleaned;
       setFormData(prev => ({
         ...prev,
         cnpj: cleaned
       }));
+      setFieldErrors((prev) => {
+        if (!prev.cnpj) return prev;
+        const next = { ...prev };
+        delete next.cnpj;
+        return next;
+      });
+      if (error) setError(null);
     }
+  };
+
+  const handleCnpjBlur = (value: string) => {
+    const cleaned = value.replace(/\D/g, '') || cnpjRef.current;
+    cnpjRef.current = cleaned;
+    if (cleaned !== formData.cnpj) {
+      setFormData((prev) => ({ ...prev, cnpj: cleaned }));
+    }
+    applyCnpjFieldError(cleaned);
   };
 
   const handlePhoneChange = (field: 'phone_church', value: string) => {
@@ -256,6 +323,13 @@ export function ChurchManagement() {
         ...prev,
         [field]: cleaned
       }));
+      setFieldErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      if (error) setError(null);
     }
   };
 
@@ -286,10 +360,10 @@ export function ChurchManagement() {
           {/* Header */}
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold text-gray-900">
+              <h2 className="text-xl font-semibold text-foreground">
                 Dados da Igreja
               </h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-muted mt-1">
                 Informações básicas da sua igreja
               </p>
             </div>
@@ -327,28 +401,28 @@ export function ChurchManagement() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Building2 className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Nome da Igreja</span>
+                    <Building2 className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Nome da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900 break-words">{formData.name || 'Não informado'}</p>
+                  <p className="text-base text-foreground break-words">{formData.name || 'Não informado'}</p>
                 </div>
                 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Building2 className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Denominação</span>
+                    <Building2 className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Denominação</span>
                   </div>
-                  <p className="text-base text-gray-900">{formData.denomination || 'Não informado'}</p>
+                  <p className="text-base text-foreground">{formData.denomination || 'Não informado'}</p>
                 </div>
               </div>
 
               {/* Endereço */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">Endereço</span>
+                  <MapPin className="w-5 h-5 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">Endereço</span>
                 </div>
-                <p className="text-base text-gray-900 break-words">
+                <p className="text-base text-foreground break-words">
                   {formatChurchAddressLine(formData.address, formData.city, formData.state) || 'Não informado'}
                 </p>
               </div>
@@ -356,40 +430,40 @@ export function ChurchManagement() {
               {/* CNPJ */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <FileText className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">CNPJ</span>
+                  <FileText className="w-5 h-5 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">CNPJ</span>
                 </div>
-                <p className="text-base text-gray-900">{formatCNPJ(formData.cnpj) || 'Não informado'}</p>
+                <p className="text-base text-foreground">{formatCNPJ(formData.cnpj) || 'Não informado'}</p>
               </div>
 
               {/* Contato */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Mail className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Email da Igreja</span>
+                    <Mail className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Email da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900 break-all">{formData.email_church || 'Não informado'}</p>
+                  <p className="text-base text-foreground break-all">{formData.email_church || 'Não informado'}</p>
                 </div>
                 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <Phone className="w-5 h-5 text-gray-400" />
-                    <span className="text-sm font-medium text-gray-500">Telefone da Igreja</span>
+                    <Phone className="w-5 h-5 text-brand-500" />
+                    <span className="text-sm font-medium text-muted">Telefone da Igreja</span>
                   </div>
-                  <p className="text-base text-gray-900">
+                  <p className="text-base text-foreground">
                     {formData.phone_church ? formatPhone(formData.phone_church) : 'Não informado'}
                   </p>
                 </div>
               </div>
 
               {/* Plano */}
-              <div className="border-t border-gray-200 pt-4">
+              <div className="border-t border-primary/10 pt-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <CreditCard className="h-5 w-5 shrink-0 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-500">Plano Atual</span>
+                  <CreditCard className="h-5 w-5 shrink-0 text-brand-500" />
+                  <span className="text-sm font-medium text-muted">Plano Atual</span>
                 </div>
-                <p className="break-words text-base text-gray-900">{planName}</p>
+                <p className="break-words text-base text-foreground">{planName}</p>
               </div>
             </div>
           ) : (
@@ -398,18 +472,19 @@ export function ChurchManagement() {
               {/* Informações básicas */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Nome da Igreja *
                   </label>
                   <Input
                     value={formData.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                     placeholder="Nome da igreja"
+                    error={fieldErrors.name}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Denominação *
                   </label>
                   <Select
@@ -423,7 +498,7 @@ export function ChurchManagement() {
 
               {/* Endereço */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-brand-700 mb-2">
                   Endereço *
                 </label>
                 <Input
@@ -431,13 +506,14 @@ export function ChurchManagement() {
                   onChange={(e) => handleInputChange('address', e.target.value)}
                   placeholder="Rua, número e complemento"
                   maxLength={255}
+                  error={fieldErrors.address}
                 />
               </div>
 
               {/* Cidade e Estado */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Cidade *
                   </label>
                   <Input
@@ -445,11 +521,12 @@ export function ChurchManagement() {
                     onChange={(e) => handleInputChange('city', e.target.value)}
                     placeholder="Cidade"
                     maxLength={100}
+                    error={fieldErrors.city}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Estado *
                   </label>
                   <Select
@@ -463,30 +540,23 @@ export function ChurchManagement() {
 
               {/* CNPJ */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  CNPJ <span className="text-gray-400 font-normal">(opcional)</span>
+                <label className="block text-sm font-medium text-brand-700 mb-2">
+                  CNPJ <span className="text-brand-500 font-normal">(opcional)</span>
                 </label>
                 <Input
                   value={formatCNPJ(formData.cnpj)}
                   onChange={(e) => handleCNPJChange(e.target.value)}
                   placeholder="00.000.000/0000-00"
                   maxLength={18}
-                  onBlur={() => {
-                    // Validar CNPJ quando o campo perder o foco
-                    if (formData.cnpj) {
-                      const cleanedCNPJ = formData.cnpj.replace(/\D/g, '');
-                      if (cleanedCNPJ.length === 14 && !validateCNPJ(cleanedCNPJ)) {
-                        toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-                      }
-                    }
-                  }}
+                  error={fieldErrors.cnpj}
+                  onBlur={(e) => handleCnpjBlur(e.target.value)}
                 />
               </div>
 
               {/* Contato */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Email da Igreja
                   </label>
                   <Input
@@ -495,22 +565,36 @@ export function ChurchManagement() {
                     onChange={(e) => handleInputChange('email_church', e.target.value)}
                     placeholder="contato@igreja.com"
                     maxLength={255}
+                    error={fieldErrors.email_church}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-brand-700 mb-2">
                     Telefone da Igreja
                   </label>
                   <Input
                     value={maskPhoneInput(formData.phone_church || '')}
                     onChange={(e) => handlePhoneChange('phone_church', e.target.value)}
                     placeholder="(11) 99999-9999"
+                    error={fieldErrors.phone_church}
+                    onBlur={() => {
+                      const raw = formData.phone_church || '';
+                      if (!raw.trim()) return;
+                      const cleaned = raw.replace(/\D/g, '');
+                      if (!validatePhone(cleaned)) {
+                        const message =
+                          cleaned.length === 11 && cleaned.charAt(2) !== '9'
+                            ? 'Celular deve ter o 9º dígito após o DDD.'
+                            : 'Telefone inválido. Use o formato (XX) XXXX-XXXX ou (XX) 9XXXX-XXXX';
+                        setFieldErrors((prev) => ({ ...prev, phone_church: message }));
+                      }
+                    }}
                   />
                 </div>
               </div>
 
-              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-gray-200 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-4 sm:shadow-none sm:pb-0">
+              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-primary/10 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-4 sm:shadow-none sm:pb-0">
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
                   <Button
                     onClick={handleCancel}

@@ -7,12 +7,15 @@ export type MemberIdentityRow = {
   email?: string | null;
 };
 
+/** Trim + colapsa espaços múltiplos (preserva capitalização) — uso ao salvar. */
+export function collapseMemberName(name: string | null | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ');
+}
+
 export function normalizeMemberName(name: string | null | undefined): string {
-  return (name ?? '')
+  return collapseMemberName(name)
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .trim()
-    .replace(/\s+/g, ' ')
     .toLowerCase();
 }
 
@@ -35,6 +38,15 @@ export function hasAnyContact(member: {
   email?: string | null;
 }): boolean {
   return [member.phone, member.whatsapp, member.email].some(
+    (value) => typeof value === 'string' && value.trim() !== ''
+  );
+}
+
+export function hasPhoneOrWhatsapp(member: {
+  phone?: string | null;
+  whatsapp?: string | null;
+}): boolean {
+  return [member.phone, member.whatsapp].some(
     (value) => typeof value === 'string' && value.trim() !== ''
   );
 }
@@ -75,7 +87,7 @@ export const DUPLICATE_WARNING_MESSAGES: Record<DuplicateWarning, string> = {
   email: 'E-mail já usado por outro membro.',
 };
 
-export const MISSING_CONTACT_WARNING = 'Sem telefone, WhatsApp ou e-mail.';
+export const MISSING_CONTACT_WARNING = 'Maior de 18 anos sem telefone ou WhatsApp.';
 
 const MEMBER_CONTROL_FIELDS = [
   'groups',

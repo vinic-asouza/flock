@@ -1,7 +1,7 @@
 ---
 type: banco-de-dados
-ultima_atualizacao: 2026-09-15
-versao: "1.6"
+ultima_atualizacao: 2026-12-22
+versao: "1.7"
 banco: PostgreSQL 17.4 (Supabase flock-app-01, sa-east-1)
 orm: nenhum (@supabase/supabase-js ^2.38 — PostgREST)
 tags: [arquitetura, banco-de-dados, schema, ERD]
@@ -25,7 +25,7 @@ tags: [arquitetura, banco-de-dados, schema, ERD]
 | ORM | **Nenhum** — acesso via `@supabase/supabase-js` (^2.38.0) |
 | Cliente backend | `supabaseAdmin` / `db` com **service_role** (bypassa RLS) |
 | Cliente auth | `supabase` anon key — apenas `supabase.auth.*` |
-| Schema de domínio | `public` (inclui `teaching_*`) + `auth.users` (Supabase Auth) |
+| Schema de domínio | `public` (tabelas core + `teaching_*` + `events*`) + `auth.users` (Supabase Auth) |
 | Estratégia de IDs | **UUID**; default `gen_random_uuid()` ou `extensions.uuid_generate_v4()` |
 | Nomenclatura | Tabelas/colunas em **snake_case** (inglês); enums misturam PT/EN |
 | Soft delete | **Não há `deleted_at`**. Flags: `members.active`, links `is_active`, grupos `status` (bool), calendário `status` text. Muitos recursos usam **DELETE físico**. |
@@ -733,8 +733,28 @@ erDiagram
 
 ---
 
+#### member_registration_requests
+> Fila de cadastros enviados por link público de autocadastro, aguardando aprovação de Admin/Editor (DEV-281). **Não** aparece em members/relatórios/cota. Migration versionada em `supabase/migrations/20261217230000_dev_281_member_registration_requests.sql` (aplicação manual).
+
+| Campo | Tipo | Restrições | Default | Descrição |
+| --- | --- | --- | --- | --- |
+| id | uuid | PK | `gen_random_uuid()` | Identificador |
+| church_id | uuid | NOT NULL | — | Tenant |
+| link_id | uuid | NULL, FK SET NULL → public_registration_links | — | Link de origem |
+| link_name | text | NULL | — | Nota do link (para exibição/auditoria) |
+| congregation_id | uuid | NOT NULL, FK CASCADE → congregations | — | Congregação do link |
+| name | text | NOT NULL | — | Nome (exibição na fila) |
+| payload | jsonb | NOT NULL | — | Dados do formulário (inclui `groups`, `communication_consent`) |
+| created_at | timestamptz | NOT NULL | `now()` | Envio |
+
+**Índices:** `(church_id, created_at)`.  
+**RLS:** habilitada + `deny_anon` restritivo (acesso via service_role).  
+**Ciclo de vida:** aprovar → cria `members` e apaga a linha; rejeitar → apaga a linha (auditoria em `audit_logs`, entity `member`).
+
+---
+
 #### public_registration_links / public_integration_links
-> Links temporários de auto-cadastro (membros vs integração). Espelham estrutura; registration tem `default_congregation_id`.
+> Links temporários de auto-cadastro (membros vs integração). Espelham estrutura; ambos têm `default_congregation_id` (obrigatório na API).
 
 | Campo | Tipo | Restrições | Default | Descrição |
 | --- | --- | --- | --- | --- |
@@ -746,7 +766,7 @@ erDiagram
 | current_uses | int4 | NOT NULL; CHECK ≥ 0 | `0` | Usos atuais |
 | is_active | boolean | NOT NULL | `true` | Soft disable |
 | created_by | uuid | NULL, FK → auth.users | — | Criador |
-| default_congregation_id | uuid | NULL, FK SET NULL | — | Só registration |
+| default_congregation_id | uuid | NULL, FK SET NULL | — | Congregação do autocadastro (registration e integration) |
 | notes | text | NULL | — | Notas |
 | created_at / updated_at | timestamptz | NOT NULL | `now()` | Auditoria |
 

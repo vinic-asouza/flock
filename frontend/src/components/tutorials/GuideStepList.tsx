@@ -6,7 +6,7 @@ interface GuideStepListProps {
 
 export function GuideStepList({ steps }: GuideStepListProps) {
   return (
-    <ol className="list-decimal list-inside space-y-3 text-gray-700 text-sm leading-relaxed">
+    <ol className="list-decimal list-inside space-y-3 text-brand-700 text-sm leading-relaxed">
       {steps.map((step, index) => (
         <li key={index} className="pl-1">
           {step}

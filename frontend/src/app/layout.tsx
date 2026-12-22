@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 
@@ -32,6 +33,14 @@ export default function RootLayout({
         <AuthProvider>
           {children}
         </AuthProvider>
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              maxWidth: 'min(100vw - 2rem, 24rem)',
+            },
+          }}
+        />
       </body>
     </html>
   );

@@ -2,8 +2,10 @@ import { Response } from 'express';
 import { randomBytes } from 'crypto';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { AuthRequest, PublicIntegrationLink, CreateIntegrationLinkData } from '../types';
+import { validateIntegrationLink } from '../validators/integrationLinkValidator';
 import { logAudit } from '../utils/auditLogger';
-import { debug, error as logError } from '../utils/logger';
+import { assertCongregationAccess } from '../utils/congregationScope';
+import { error as logError } from '../utils/logger';
 
 /**
  * Gera um token único e seguro para o link de integração
@@ -166,42 +168,40 @@ export const createIntegrationLink = async (
       });
     }
 
-    // Validar data de expiração
-    const expiresAt = new Date(req.body.expires_at);
-    if (isNaN(expiresAt.getTime())) {
+    const { error: validationError } = validateIntegrationLink(req.body);
+    if (validationError) {
       return res.status(400).json({
-        error: 'Data inválida',
-        details: 'A data de expiração fornecida é inválida'
+        error: 'Dados inválidos',
+        details: validationError.details.map(detail => detail.message)
       });
     }
 
-    if (expiresAt <= new Date()) {
-      return res.status(400).json({
-        error: 'Data inválida',
-        details: 'A data de expiração deve ser no futuro'
-      });
-    }
-
-    // Validar max_uses se fornecido
-    if (req.body.max_uses !== null && req.body.max_uses !== undefined) {
-      if (req.body.max_uses < 1) {
-        return res.status(400).json({
-          error: 'Número de usos inválido',
-          details: 'O número máximo de usos deve ser maior que zero'
-        });
-      }
-    }
-
-    // Buscar a igreja do usuário
     const churchId = req.church!.churchId;
+    const defaultCongregationId = req.body.default_congregation_id as string;
 
+    const { data: congregation, error: congError } = await supabase
+      .from('congregations')
+      .select('id')
+      .eq('id', defaultCongregationId)
+      .eq('church_id', churchId)
+      .single();
 
-    // Gerar token único
+    if (congError || !congregation) {
+      return res.status(400).json({
+        error: 'Congregação inválida',
+        details: 'A congregação especificada não pertence à sua igreja'
+      });
+    }
+
+    const access = assertCongregationAccess(req.church!, defaultCongregationId);
+    if (!access.ok) {
+      return res.status(access.status).json(access.body);
+    }
+
     let token = generateSecureToken();
     let attempts = 0;
     const maxAttempts = 10;
 
-    // Garantir que o token seja único (verificar colisões)
     while (attempts < maxAttempts) {
       const { data: existingLink } = await supabase
         .from('public_integration_links')
@@ -210,7 +210,7 @@ export const createIntegrationLink = async (
         .single();
 
       if (!existingLink) {
-        break; // Token único encontrado
+        break;
       }
 
       token = generateSecureToken();
@@ -224,7 +224,6 @@ export const createIntegrationLink = async (
       });
     }
 
-    // Criar o link
     const linkData = {
       church_id: churchId,
       token,
@@ -233,6 +232,7 @@ export const createIntegrationLink = async (
       current_uses: 0,
       is_active: true,
       created_by: req.user.id,
+      default_congregation_id: defaultCongregationId,
       notes: req.body.notes || null
     };
 
@@ -250,7 +250,6 @@ export const createIntegrationLink = async (
       });
     }
 
-    // Construir URL completa
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
     const linkWithUrl = {
       ...link,
@@ -318,33 +317,74 @@ export const updateIntegrationLink = async (req: AuthRequest, res: Response) => 
       });
     }
 
-    // Validar data de expiração se fornecida
-    if (req.body.expires_at) {
-      const expiresAt = new Date(req.body.expires_at);
-      if (isNaN(expiresAt.getTime())) {
+    if (
+      req.body.expires_at ||
+      req.body.max_uses !== undefined ||
+      req.body.default_congregation_id !== undefined ||
+      req.body.notes !== undefined
+    ) {
+      const expiresAtString = req.body.expires_at
+        ? req.body.expires_at
+        : (existingLink.expires_at instanceof Date
+          ? existingLink.expires_at.toISOString()
+          : typeof existingLink.expires_at === 'string'
+          ? existingLink.expires_at
+          : new Date(existingLink.expires_at).toISOString());
+
+      const validationPayload: CreateIntegrationLinkData = {
+        expires_at: expiresAtString,
+        max_uses: req.body.max_uses !== undefined ? req.body.max_uses : existingLink.max_uses,
+        default_congregation_id:
+          req.body.default_congregation_id ?? existingLink.default_congregation_id ?? '',
+        notes: req.body.notes ?? existingLink.notes ?? null
+      };
+
+      const { error: validationError } = validateIntegrationLink(validationPayload);
+      if (validationError) {
         return res.status(400).json({
-          error: 'Data inválida',
-          details: 'A data de expiração fornecida é inválida'
+          error: 'Dados inválidos',
+          details: validationError.details.map(detail => detail.message)
         });
       }
     }
 
-    // Validar max_uses se fornecido
-    if (req.body.max_uses !== null && req.body.max_uses !== undefined) {
-      if (req.body.max_uses < 1) {
+    if (req.body.default_congregation_id !== undefined) {
+      if (!req.body.default_congregation_id) {
         return res.status(400).json({
-          error: 'Número de usos inválido',
-          details: 'O número máximo de usos deve ser maior que zero'
+          error: 'Dados inválidos',
+          details: ['Congregação é obrigatória']
         });
+      }
+
+      const { data: congregation, error: congError } = await supabase
+        .from('congregations')
+        .select('id')
+        .eq('id', req.body.default_congregation_id)
+        .eq('church_id', churchId)
+        .single();
+
+      if (congError || !congregation) {
+        return res.status(400).json({
+          error: 'Congregação inválida',
+          details: 'A congregação especificada não pertence à sua igreja'
+        });
+      }
+
+      const access = assertCongregationAccess(req.church!, req.body.default_congregation_id);
+      if (!access.ok) {
+        return res.status(access.status).json(access.body);
       }
     }
 
-    // Preparar dados de atualização
-    const updateData: Partial<PublicIntegrationLink> = {};
-    if (req.body.expires_at) updateData.expires_at = new Date(req.body.expires_at) as any;
-    if (req.body.max_uses !== undefined) updateData.max_uses = req.body.max_uses;
-    if (req.body.is_active !== undefined) updateData.is_active = req.body.is_active;
-    if (req.body.notes !== undefined) updateData.notes = req.body.notes || null;
+    const updateData: Partial<PublicIntegrationLink> = {
+      ...(req.body.expires_at && { expires_at: new Date(req.body.expires_at) as any }),
+      ...(req.body.max_uses !== undefined && { max_uses: req.body.max_uses }),
+      ...(req.body.is_active !== undefined && { is_active: req.body.is_active }),
+      ...(req.body.default_congregation_id !== undefined && {
+        default_congregation_id: req.body.default_congregation_id
+      }),
+      ...(req.body.notes !== undefined && { notes: req.body.notes || null })
+    };
 
     // Atualizar o link
     const { data: updatedLink, error: updateError } = await supabase

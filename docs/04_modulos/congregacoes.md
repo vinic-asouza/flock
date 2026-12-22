@@ -3,7 +3,7 @@ type: modulo
 nome: congregacoes
 status: Ativo
 complexidade: Baixa
-ultima_atualizacao: 2026-09-17
+ultima_atualizacao: 2026-12-03
 versao: "1.4"
 owner: (não identificado no código)
 tags: [módulo, congregacoes]
@@ -36,10 +36,10 @@ Produto: [[01_produto/visao-do-produto]] · Glossário: [[01_produto/glossario]]
 - CRUD de `congregations` no tenant autenticado
 - Batch create com unicidade intra-lote e vs existentes (`is_primary: false` em creates manuais)
 - Flag `is_primary` (única por igreja; unique parcial no banco)
-- Unicidade de nome case-insensitive por igreja
+- Unicidade de nome por igreja sob equivalência normalizada (caixa + acento/cedilha; `normalizeCongregationName`)
 - Abreviação opcional (`abbreviation`), única por igreja quando preenchida (case-insensitive; unique parcial no banco)
 - Normalização UF (uppercase), telefone (só dígitos) e abreviação (trim; `''` → `NULL`)
-- Listagem com `search` em nome **ou** abreviação e `activeMembersCount` (membros `active=true`)
+- Listagem com `search` em nome **ou** abreviação, `activeMembersCount` (membros `active=true`) e `memberPreview` (até 4 `{ id, name }` para facepile no hub)
 - Bloquear DELETE se houver membros ativos, se for principal, ou se for a última congregação
 - Auditoria create/update/delete
 - UI: labels Nome completo / Abreviação; display via `getCongregationDisplayName` → `nome` ou `nome (sigla)` nos consumidores
@@ -107,7 +107,7 @@ Unidade local da igreja.
 **Relacionamentos:**
 
 - Pertence a: `churches` (`church_id`)
-- Tem muitos (FKs em outros módulos): `members.congregation_id` (**NOT NULL**, FK **RESTRICT**), `groups`, `calendar_items`, `integration_members.expected_congregation_id`, `public_registration_links.default_congregation_id`
+- Tem muitos (FKs em outros módulos): `members.congregation_id` (**NOT NULL**, FK **RESTRICT**), `groups`, `calendar_items`, `integration_members.expected_congregation_id`, `public_registration_links.default_congregation_id`, `public_integration_links.default_congregation_id`
 
 **Soft delete:** **não**. DELETE físico, bloqueado se houver membros ativos, se `is_primary`, ou se for a última congregação.  
 **Auditoria:** `created_at`/`updated_at` + `audit_logs` entity `congregation`.
@@ -197,7 +197,7 @@ Detalhe: [[02_regras-de-negocio/regras-por-modulo/congregacoes]] (**14** regras)
 | ID | Declaração curta |
 | --- | --- |
 | BR-CON-001 | Campos obrigatórios + abreviação opcional (limites Joi) |
-| BR-CON-002 | Nome completo único na igreja (ilike) |
+| BR-CON-002 | Nome completo único na igreja (normalizado: caixa + acento/cedilha) |
 | BR-CON-003 | Batch: array; sem dup nome/abbr no lote nem vs DB; `is_primary: false` |
 | BR-CON-004 | UF uppercase; telefone só dígitos; abbr trim / ''→NULL |
 | BR-CON-005 | PUT não pode esvaziar name/address/city/state (abbr pode limpar) |
@@ -227,8 +227,9 @@ sequenceDiagram
   U->>API: POST /api/congregations
   activate API
   API->>API: createCongregationSchema.validate
-  API->>DB: ilike name + church_id
-  alt duplicado
+  API->>DB: select id,name by church_id
+  API->>API: normalizeCongregationName vs existentes
+  alt duplicado (caixa/acento/cedilha)
     API-->>U: 400 Congregação já existe
   end
   API->>API: normalize state/phone
@@ -282,7 +283,8 @@ Hub autenticado em `frontend/src/app/(main)/congregations/page.tsx` + `component
 
 **Responsividade (mobile/tablet):** header com label curta em `<sm`; summary bar e cards com wrap/`min-w-0` e alvos touch `min-h-11`. Create/Edit/Delete usam o `Modal` compartilhado em sheet inferior no mobile. Detalhe é **página** (`CongregationDetailView` + `EntityDetailLayout`).
 
-- **Detalhe:** aside (nome/abreviação, endereço, telefone, líder, qtd. membros) + aba **Membros** (`?tab=membros`, default). Ações no header: **Exportar lista** (reader+, disabled se 0 ativos) + Editar/Excluir. Nested modal de campos (`ExportCongregationMembersModal`); o PDF ignora busca/paginação da lista (BR-REL-012). Aside empilha acima do painel em `<md`.
+- **Hub — modos de visualização:** `ViewModeSelector` (Compacto / Detalhado) na summary bar; default **Compacto** (`list`); preferência em `flock_congregation_view_mode` via `useViewMode`. **Detalhado:** grid de cards (ícone, Principal/abreviação, líder, hover `accent-50/40`, contagem + facepile quando `activeMembersCount > 1`, sem Eye; Edit/Delete com `stopPropagation`). **Compacto:** lista empilhada no padrão de Membros (`CardHeader`, `text-sm`, padding/`gap` iguais) com líder + cidade/UF, facepile `inline` e Editar/Excluir.
+- **Detalhe:** aside polishado (nome/abreviação, endereço, telefone, líder, badge de qtd. membros) + aba **Membros** (`?tab=membros`, default). Ações no header: **Exportar lista** (reader+, disabled se 0 ativos) + Editar/Excluir. Na lista, ícone **lixeira** abre `RemoveMemberFromCongregationModal` (exclui o cadastro do membro). Nested modal de campos (`ExportCongregationMembersModal`); o PDF ignora busca/paginação da lista (BR-REL-012). Aside empilha acima do painel em `<md`.
 - **Create/Edit:** CTAs no `footer` do Modal (fora do scroll do formulário), mitigando teclado virtual.
 - **Export PDF do hub:** botão **Exportar PDF** na summary bar gera a **lista de congregações** (não o rol de uma unidade; BR-CON-014 nome completo). Sem CTA de membros nos cards.
 
@@ -397,6 +399,11 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-03 | 1.9 | Unicidade de nome: equivalência por caixa + acento/cedilha (BR-CON-002) | DEV-232 |
+| 2026-12-01 | 1.8 | Modal de exclusão de membro no detalhe (lixeira) | DEV-216 |
+| 2026-12-01 | 1.7 | Compacto default; tipografia alinhada a Membros | DEV-216 |
+| 2026-12-01 | 1.6 | Hub: modos Compacto/Detalhado (lista empilhada + preferência local) | DEV-216 |
+| 2026-12-01 | 1.5 | Hub cards redesign (hover/facepile/badges); `memberPreview` na listagem; aside polish | DEV-216 |
 | 2026-09-17 | 1.4 | Detalhe em página `/congregations/[id]` (aside + aba Membros); remove modal de view | DEV-122 |
 | 2026-07-14 | 1.0 | Documentação inicial do módulo congregações | — |
 | 2026-07-16 | 1.1 | Campo `abbreviation` + regras BR-CON-013/014 + display compacto | DEV-20 |

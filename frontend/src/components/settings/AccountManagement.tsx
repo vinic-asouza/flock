@@ -92,7 +92,7 @@ const deleteAccountSchema = z.object({
 });
 
 export function AccountManagement() {
-  const { logout, user, refreshChurch, currentRole } = useAuth();
+  const { logout, user, refreshChurch, currentRole, updateSessionEmail } = useAuth();
   const isOwner = currentRole === 'owner';
   const [accountData, setAccountData] = useState<AccountData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -231,24 +231,32 @@ export function AccountManagement() {
         return;
       }
 
+      const newEmail = emailData.newEmail;
       await apiService.changeEmail(emailData);
 
-      const refreshed = await apiService.getAccountData();
-      setAccountData({
-        ...(refreshed as unknown as AccountData),
-        email: emailData.newEmail,
-      });
-      
       setSuccess('Email alterado com sucesso! Verifique sua caixa de entrada para confirmar o novo email.');
       toast.success('Email alterado com sucesso! Verifique sua caixa de entrada.');
       setShowEmailModal(false);
       setEmailData({ newEmail: '', password: '' });
-      
+      setEmailError(null);
+      updateSessionEmail(newEmail);
+      setIsSaving(false);
+
+      // Refresh em background — não bloquear o fechamento do modal
+      void apiService.getAccountData()
+        .then((refreshed) => {
+          setAccountData({
+            ...(refreshed as unknown as AccountData),
+            email: newEmail,
+          });
+        })
+        .catch(() => {
+          setAccountData((prev) => (prev ? { ...prev, email: newEmail } : prev));
+        });
     } catch (error: unknown) {
       const errorMessage = formatApiError(error);
       toast.error(errorMessage);
       setEmailError(errorMessage);
-    } finally {
       setIsSaving(false);
     }
   };
@@ -300,26 +308,24 @@ export function AccountManagement() {
     }
   };
 
-  // Função para limpar erros quando modais são fechados
+  // Função para limpar erros e formulários quando modais são fechados
   const handleCloseEmailModal = () => {
     setEmailError(null);
+    setEmailData({ newEmail: '', password: '' });
     setShowEmailModal(false);
   };
 
   const handleClosePasswordModal = () => {
     setPasswordError(null);
+    setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
     setShowPasswordModal(false);
   };
 
-  // const handleClosePhoneModal = () => {
-  //   setPhoneError(null);
-  //   setShowPhoneModal(false);
-  // };
-
-  // const handleCloseDeleteModal = () => {
-  //   setDeleteError(null);
-  //   setShowDeleteModal(false);
-  // };
+  const handleClosePhoneModal = () => {
+    setPhoneError(null);
+    setPhoneData({ newPhone: '', password: '' });
+    setShowPhoneModal(false);
+  };
 
   const handleChangePhone = async () => {
     try {
@@ -425,7 +431,7 @@ export function AccountManagement() {
       {/* Card único com informações da conta */}
       <Card>
         <div className="p-4">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+          <h2 className="text-xl font-semibold text-foreground mb-6">
             Informações da Conta
           </h2>
           
@@ -434,9 +440,9 @@ export function AccountManagement() {
               {/* Email */}
               <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Mail className="shrink-0 text-gray-500" size={20} />
+                  <Mail className="shrink-0 text-muted" size={20} />
                   <div className="min-w-0">
-                    <p className="break-all font-medium text-gray-900">{accountData.email}</p>
+                    <p className="break-all font-medium text-foreground">{accountData.email}</p>
                   </div>
                 </div>
                 <Button
@@ -451,14 +457,14 @@ export function AccountManagement() {
               </div>
 
               {/* Linha divisória */}
-              <div className="border-t border-gray-200"></div>
+              <div className="border-t border-primary/10"></div>
 
               {/* Telefone - Desabilitado temporariamente */}
               <div className="flex flex-col gap-3 py-3 opacity-50 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Phone className="shrink-0 text-gray-400" size={20} />
+                  <Phone className="shrink-0 text-brand-500" size={20} />
                   <div className="min-w-0">
-                    <p className="break-all font-medium text-gray-500">
+                    <p className="break-all font-medium text-muted">
                       {accountData.phone ? formatPhone(accountData.phone) : 'Não informado'}
                     </p>
                   </div>
@@ -610,12 +616,12 @@ export function AccountManagement() {
       {/* Modal para alterar telefone */}
       <Modal
         isOpen={showPhoneModal}
-        onClose={() => setShowPhoneModal(false)}
+        onClose={handleClosePhoneModal}
         title="Alterar Telefone"
         footer={
           <div className="flex flex-col-reverse gap-2 p-4 sm:flex-row sm:justify-end sm:gap-3 sm:p-6">
             <Button
-              onClick={() => setShowPhoneModal(false)}
+              onClick={handleClosePhoneModal}
               variant="secondary"
               className="min-h-11 w-full sm:w-auto"
             >

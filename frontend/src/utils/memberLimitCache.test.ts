@@ -4,6 +4,7 @@ import {
   clearMemberLimitCache,
   getCachedMemberLimit,
   getMemberLimitInflight,
+  invalidateMemberLimitCache,
   setCachedMemberLimit,
   setMemberLimitInflight,
   type MemberLimitPayload,
@@ -45,5 +46,19 @@ describe('memberLimitCache', () => {
     setCachedMemberLimit('church-a', sample);
     clearMemberLimitCache();
     assert.equal(getCachedMemberLimit('church-a'), null);
+  });
+
+  it('invalidates cached value without dropping inflight promise', async () => {
+    let resolve!: (v: MemberLimitPayload) => void;
+    const promise = new Promise<MemberLimitPayload>((r) => {
+      resolve = r;
+    });
+    setCachedMemberLimit('church-a', sample);
+    setMemberLimitInflight('church-a', promise);
+    invalidateMemberLimitCache();
+    assert.equal(getCachedMemberLimit('church-a'), null);
+    assert.equal(getMemberLimitInflight('church-a'), promise);
+    resolve(sample);
+    await promise;
   });
 });

@@ -2,9 +2,6 @@
 
 import { X, RefreshCcw } from 'lucide-react';
 import { MemberFilters } from '@/app/(main)/members/page';
-import { useFiltersData } from '@/hooks/useFiltersData';
-import { Congregation } from '@/types/congregation';
-import { getCongregationDisplayName } from '@/utils/congregation';
 import { MEMBER_SITUATION_LABELS, isMemberSituation } from '@/lib/memberSituation';
 
 interface ActiveFiltersChipsProps {
@@ -20,8 +17,6 @@ interface ActiveFiltersChipsProps {
     sort_by: string;
     sort_order: 'asc' | 'desc';
   };
-  /** Quando passado pela página de membros, usa dados já carregados */
-  congregations?: Congregation[];
 }
 
 export function ActiveFiltersChips({ 
@@ -31,11 +26,7 @@ export function ActiveFiltersChips({
   sorting, 
   onRemoveSorting,
   defaultSorting = { sort_by: 'created_at', sort_order: 'desc' },
-  congregations: congregationsProp,
 }: ActiveFiltersChipsProps) {
-  const fromHook = useFiltersData();
-  const congregations = congregationsProp ?? fromHook.congregations;
-
   // Função para obter o label de ordenação
   const getSortingLabel = () => {
     if (!sorting) return null;
@@ -45,11 +36,19 @@ export function ActiveFiltersChips({
       birth: 'Idade',
       baptism_date: 'Data de Batismo',
       admission_date: 'Data de Recebimento',
-      created_at: 'Data de Cadastro'
+      created_at: 'Data de Criação'
     };
     
     const fieldLabel = labels[sorting.sort_by as keyof typeof labels] || sorting.sort_by;
-    const orderLabel = sorting.sort_order === 'asc' ? 'Crescente' : 'Decrescente';
+    const useAgeOrder =
+      sorting.sort_by === 'birth' || sorting.sort_by === 'age';
+    const orderLabel = useAgeOrder
+      ? sorting.sort_order === 'asc'
+        ? 'Menor'
+        : 'Maior'
+      : sorting.sort_order === 'asc'
+        ? 'Crescente'
+        : 'Decrescente';
     
     return `${fieldLabel} (${orderLabel})`;
   };
@@ -61,10 +60,8 @@ export function ActiveFiltersChips({
         if (value === 'all') return 'Todos';
         if (isMemberSituation(value)) return MEMBER_SITUATION_LABELS[value];
         return value === 'active' ? 'Ativo' : value === 'inactive' ? 'Inativo' : value;
-      case 'congregationId': {
-        const congregation = congregations.find(c => c.id === value);
-        return congregation ? getCongregationDisplayName(congregation) : '';
-      }
+      case 'congregationId':
+        return null; // escopo controlado pela sticky
       case 'gender':
         return value;
       case 'maritalStatus':
@@ -177,15 +174,17 @@ export function ActiveFiltersChips({
 
   // Obter filtros ativos com lógica especial para idade e datas
   const activeFilters = Object.entries(filters).filter(([key, value]) => {
+    if (key === 'congregationId') {
+      return false; // escopo controlado pela sticky
+    }
     if (key === 'ageFrom' || key === 'ageTo') {
-      // Só mostrar se ambos os campos de idade estão preenchidos ou se há um range válido
       const ageFrom = filters.ageFrom;
       const ageTo = filters.ageTo;
-      if (key === 'ageFrom' && ageFrom && ageTo) {
-        return true; // Mostrar apenas o "de"
+      if (key === 'ageFrom' && ageFrom?.trim()) {
+        return true;
       }
-      if (key === 'ageTo' && ageTo && !ageFrom) {
-        return true; // Mostrar apenas o "até" se não há "de"
+      if (key === 'ageTo' && ageTo?.trim() && !ageFrom?.trim()) {
+        return true;
       }
       return false;
     }
@@ -245,13 +244,13 @@ export function ActiveFiltersChips({
         return (
           <span
             key={key}
-            className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700"
+            className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700"
           >
             <span>{label}</span>
             <button
               type="button"
               onClick={() => onRemoveFilter(key as keyof MemberFilters)}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+              className="text-brand-500 hover:text-muted transition-colors"
             >
               <X size={14} />
             </button>
@@ -260,12 +259,12 @@ export function ActiveFiltersChips({
       })}
 
       {hasActiveSorting && sortingLabel && onRemoveSorting && (
-        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700">
+        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700">
           <span>Ordenar por: {sortingLabel}</span>
           <button
             type="button"
             onClick={onRemoveSorting}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-brand-500 hover:text-muted transition-colors"
           >
             <X size={14} />
           </button>
@@ -275,7 +274,7 @@ export function ActiveFiltersChips({
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-primary transition-colors"
+        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-primary transition-colors"
       >
         <RefreshCcw size={14} />
         Limpar filtros

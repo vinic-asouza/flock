@@ -7,6 +7,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -33,6 +34,7 @@ function LoginPageComponent() {
   // ACHADO 05: removidas variáveis de módulo globais — estado apenas via useState
   const [error, setError] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const { login, isOperationLoading, user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,6 +45,11 @@ function LoginPageComponent() {
     if (message === 'email_confirm_required') {
       setError('Confirme seu email para continuar');
       setErrorDetails('Enviamos um link de confirmação para seu email. Por favor, confirme seu email antes de fazer login.');
+      setSuccessMessage(null);
+    } else if (message === 'password_reset') {
+      setSuccessMessage('Senha redefinida com sucesso! Faça login com a nova senha.');
+      setError(null);
+      setErrorDetails(null);
     }
   }, [message]);
 
@@ -116,9 +123,22 @@ function LoginPageComponent() {
       }
 
       const combined = `${errorMessage} ${errorDetailsValue || ''}`.toLowerCase();
-      if (combined.includes('email não confirmado') || combined.includes('confirm')) {
+      if (combined.includes('email não confirmado') || combined.includes('email not confirmed') || combined.includes('confirm your email')) {
         errorMessage = 'Necessário realizar confirmação de email';
         errorDetailsValue = 'Verifique sua caixa de entrada e clique no link de confirmação.';
+      } else if (
+        combined.includes('credenciais inválidas') ||
+        combined.includes('invalid login') ||
+        combined.includes('invalid credentials')
+      ) {
+        errorMessage = 'Credenciais inválidas';
+        errorDetailsValue = null;
+      } else if (errorDetailsValue && /[A-Za-z]/.test(errorDetailsValue) && !/[àáâãéêíóôõúç]/i.test(errorDetailsValue)) {
+        // Evita ecoar detalhes técnicos/em inglês (ex.: mensagem crua do Supabase)
+        const looksEnglish = /\b(invalid|credentials|login|error|allowed|required|empty)\b/i.test(errorDetailsValue);
+        if (looksEnglish) {
+          errorDetailsValue = null;
+        }
       }
 
       setError(errorMessage);
@@ -130,20 +150,25 @@ function LoginPageComponent() {
   return (
     <div className="space-y-8">
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Entrar no Flock</h1>
-        <p className="mt-2 text-gray-600">
+        <h1 className="text-3xl font-semibold tracking-tight text-primary">Entrar no Flock</h1>
+        <p className="mt-2 text-muted">
           Acesse sua conta para gerenciar sua igreja
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {successMessage && (
+          <Alert
+            variant="success"
+            message={successMessage}
+          />
+        )}
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm font-medium text-red-600">{error}</p>
-            {errorDetails && (
-              <p className="text-sm text-red-500 mt-1">{errorDetails}</p>
-            )}
-          </div>
+          <Alert
+            variant="error"
+            title={errorDetails ? error : undefined}
+            message={errorDetails || error}
+          />
         )}
 
         <Input
@@ -182,8 +207,8 @@ function LoginPageComponent() {
         </Button>
       </form>
 
-      <div className="text-center pt-4 border-t border-gray-200 space-y-1">
-        <p className="text-sm text-gray-600">Ainda não possui conta?</p>
+      <div className="text-center pt-4 border-t border-primary/10 space-y-1">
+        <p className="text-sm text-muted">Ainda não possui conta?</p>
         <Link
           href={`${process.env.NEXT_PUBLIC_LANDING_URL || 'http://localhost:3000'}#pricing`}
           className="inline-block text-sm text-primary hover:text-primary/80 font-medium underline"

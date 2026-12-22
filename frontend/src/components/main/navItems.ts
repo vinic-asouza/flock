@@ -15,8 +15,8 @@ export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Visual separator before this item (e.g. settings section). */
-  sectionStart?: boolean;
+  /** Pin to the bottom of the sidebar / drawer (settings, tutorials). */
+  footer?: boolean;
 };
 
 export const NAV_ITEMS: NavItem[] = [
@@ -27,9 +27,13 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Congregações', href: '/congregations', icon: Layers },
   { label: 'Eventos', href: '/events', icon: CalendarDays },
   { label: 'Ensino', href: '/teaching', icon: GraduationCap },
-  { label: 'Configurações', href: '/settings', icon: Settings, sectionStart: true },
-  { label: 'Tutoriais', href: '/tutorials', icon: BookOpen },
+  // Calendário oculto no MVP (DEV-128); rethink via Eventos (DEV-102)
+  { label: 'Configurações', href: '/settings', icon: Settings, footer: true },
+  { label: 'Tutoriais', href: '/tutorials', icon: BookOpen, footer: true },
 ];
+
+export const NAV_PRIMARY_ITEMS = NAV_ITEMS.filter((item) => !item.footer);
+export const NAV_FOOTER_ITEMS = NAV_ITEMS.filter((item) => item.footer);
 
 export function isNavItemActive(pathname: string, href: string): boolean {
   return pathname === href || (href !== '/' && pathname.startsWith(href));

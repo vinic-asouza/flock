@@ -125,9 +125,9 @@ const integrationMemberSchema = Joi.object<Partial<IntegrationMember>>({
   notes: Joi.string()
     .optional()
     .allow(null, '')
-    .max(5000)
+    .max(1000)
     .messages({
-      'string.max': 'Observações não podem ter mais de 5000 caracteres'
+      'string.max': 'Observações não podem ter mais de 1000 caracteres'
     }),
 
   // BR-INT-003 / BR-INT-016: questionário eclesiástico (opcional)

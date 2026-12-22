@@ -1,5 +1,6 @@
 import {
   birthKey,
+  collapseMemberName,
   collectDuplicateWarnings,
   normalizeMemberName,
   resolveConsentForCreate,
@@ -7,6 +8,10 @@ import {
 } from '../memberIdentity';
 
 describe('memberIdentity', () => {
+  it('collapses spaces while preserving capitalization', () => {
+    expect(collapseMemberName("  E2E Membro  Açúcar D'Ávila ")).toBe("E2E Membro Açúcar D'Ávila");
+  });
+
   it('normalizes accents, case and extra spaces', () => {
     expect(normalizeMemberName('  José   da   SILVA ')).toBe('jose da silva');
   });

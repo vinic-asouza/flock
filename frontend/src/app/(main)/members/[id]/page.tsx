@@ -3,13 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import {
-  Download,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react';
+import { Download, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -17,9 +13,10 @@ import {
   MemberDetailView,
   type MemberDetail,
 } from '@/components/members/MemberDetailView';
-import { EditMemberModal } from '@/components/members/EditMemberModal';
+import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
 import { useAuth } from '@/context/AuthContext';
 import {
   memberSituationBadgeVariant,
@@ -30,9 +27,16 @@ import {
 } from '@/lib/memberSituation';
 import apiService, { formatApiError } from '@/services/api';
 import { formatMemberName } from '@/utils/formatMemberName';
-import { getNameInitials } from '@/utils/getNameInitials';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+const MEMBERS_LIST_QS_KEY = 'flock_members_list_qs';
+
+function getMembersBackHref(): string {
+  if (typeof window === 'undefined') return '/members';
+  const qs = sessionStorage.getItem(MEMBERS_LIST_QS_KEY)?.trim();
+  return qs ? `/members?${qs}` : '/members';
+}
 
 function MemberDetailContent() {
   const { canEdit } = useAuth();
@@ -46,9 +50,14 @@ function MemberDetailContent() {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditMemberData>();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [situationOpen, setSituationOpen] = useState(false);
+  const [backHref, setBackHref] = useState('/members');
+
+  useEffect(() => {
+    setBackHref(getMembersBackHref());
+  }, []);
 
   const loadMember = useCallback(async () => {
     if (!memberId) return;
@@ -82,11 +91,19 @@ function MemberDetailContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membro-${member.name.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+      const safeName = member.name
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, '');
+      link.download = `ficha-${safeName || 'membro'}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
+      toast.success('Ficha de cadastro baixada com sucesso!');
     } catch (err) {
       toast.error(formatApiError(err));
     } finally {
@@ -108,6 +125,7 @@ function MemberDetailContent() {
             }
           : prev
       );
+      window.dispatchEvent(new CustomEvent('memberUpdated'));
       toast.success(result.message || 'Situação atualizada');
     } catch (err) {
       toast.error(formatApiError(err));
@@ -119,7 +137,7 @@ function MemberDetailContent() {
     return (
       <div className="space-y-4">
         <EntityDetailPageHeader
-          backHref="/members"
+          backHref={backHref}
           backLabel="Voltar aos membros"
           title="Membro"
         />
@@ -137,17 +155,12 @@ function MemberDetailContent() {
   return (
     <div className="space-y-4">
       <EntityDetailPageHeader
-        backHref="/members"
+        backHref={backHref}
         backLabel="Voltar aos membros"
         title={
           member ? (
             <span className="inline-flex min-w-0 items-center gap-3">
-              <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-400 text-sm font-semibold text-gray-900"
-                aria-hidden
-              >
-                {getNameInitials(member.name)}
-              </span>
+              <MemberAvatar name={member.name} size="md" />
               <span className="min-w-0">{formatMemberName(member.name)}</span>
             </span>
           ) : (
@@ -173,7 +186,7 @@ function MemberDetailContent() {
                 disabled={exporting}
               >
                 {exporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner size="sm" className="mr-2" aria-hidden />
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
@@ -182,11 +195,22 @@ function MemberDetailContent() {
               <Button
                 variant="secondary"
                 className="min-h-11"
-                disabled={readOnly}
+                disabled={readOnly || editPrefetch.opening}
+                aria-busy={editPrefetch.opening}
                 title={readOnly ? READER_TOOLTIP : undefined}
-                onClick={() => setEditOpen(true)}
+                onClick={() => {
+                  if (!memberId) return;
+                  void editPrefetch.openWith(
+                    () => apiService.getMember(memberId) as Promise<EditMemberData>,
+                    memberId,
+                  );
+                }}
               >
-                <Pencil className="mr-2 h-4 w-4" />
+                {editPrefetch.opening ? (
+                  <Spinner size="sm" className="mr-2" aria-hidden />
+                ) : (
+                  <Pencil className="mr-2 h-4 w-4" />
+                )}
                 Editar
               </Button>
               <Button
@@ -215,10 +239,7 @@ function MemberDetailContent() {
       />
 
       {loading || !member ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
+        <PageLoadingState />
       ) : (
         <MemberDetailView member={member} />
       )}
@@ -226,11 +247,11 @@ function MemberDetailContent() {
       {member ? (
         <>
           <EditMemberModal
-            isOpen={editOpen}
-            onClose={() => setEditOpen(false)}
-            memberId={member.id}
+            isOpen={editPrefetch.isOpen}
+            onClose={editPrefetch.close}
+            member={editPrefetch.data}
             onSuccess={async () => {
-              setEditOpen(false);
+              editPrefetch.close();
               await loadMember();
             }}
           />
@@ -241,7 +262,7 @@ function MemberDetailContent() {
             memberName={member.name}
             onSuccess={() => {
               setDeleteOpen(false);
-              router.push('/members');
+              router.push(backHref);
             }}
           />
           <ConfirmSituationChangeModal
@@ -259,14 +280,7 @@ function MemberDetailContent() {
 
 export default function MemberDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState />}>
       <MemberDetailContent />
     </Suspense>
   );

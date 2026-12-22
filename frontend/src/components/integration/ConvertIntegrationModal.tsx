@@ -1,10 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MemberForm } from '@/components/members/MemberForm';
 import apiService, { formatApiError } from '@/services/api';
 import { IntegrationMember } from '@/types';
+
+const FORM_ID = 'convert-integration-member-form';
 
 interface ConvertIntegrationModalProps {
   isOpen: boolean;
@@ -107,19 +110,24 @@ export function ConvertIntegrationModal({
   const handleSubmit = async (formData: { name: string; [key: string]: unknown }) => {
     if (!integrationMember) return;
 
-    try {
-      setIsLoading(true);
-      setError(null);
+    setIsLoading(true);
+    setError(null);
 
+    try {
       const result = await apiService.convertIntegrationMember(integrationMember.id, formData);
       onSuccess(result);
       onClose();
-    } catch (err: unknown) {
-      const errorMessage = formatApiError(err);
-      setError(errorMessage);
-      // Não resetar o formulário - os dados devem permanecer
-    } finally {
       setIsLoading(false);
+    } catch (err: unknown) {
+      setIsLoading(false);
+      const status = (err as { status?: number }).status;
+      // 409 de duplicidade: MemberForm trata o banner de confirmação
+      if (status === 409) {
+        throw err;
+      }
+      setError(formatApiError(err));
+      // Relançar para o MemberForm não limpar o formulário em mode="create"
+      throw err;
     }
   };
 
@@ -138,34 +146,49 @@ export function ConvertIntegrationModal({
       size="xl"
       closeOnOverlayClick={!isLoading}
       closeOnEscape={!isLoading}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            isLoading={isLoading}
+            className="min-h-11 w-full sm:w-auto"
+          >
+            Criar Membro
+          </Button>
+        </div>
+      }
     >
       <div className="flex flex-col min-h-0">
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 mx-4 sm:mx-6 mt-4 rounded-md text-sm break-words">
-            {error}
-          </div>
-        )}
-
         {integrationMember && (
-          <div className="bg-blue-50 border-b border-blue-200 text-blue-800 px-4 sm:px-6 py-3 text-sm">
+          <div className="bg-accent-50 border-b border-accent-500/20 text-accent-600 px-4 sm:px-6 py-3 text-sm">
             <p className="font-medium">
               Os campos abaixo foram preenchidos com as informações fornecidas durante a integração. Complete os dados obrigatórios para concluir o cadastro.
             </p>
           </div>
         )}
 
-        <div className="flex-1 min-h-0 p-4 sm:p-6">
-          <MemberForm
-            key={integrationMember?.id || 'new'}
-            mode="create"
-            member={initialMemberData}
-            onSubmit={handleSubmit}
-            onCancel={handleClose}
-            isLoading={isLoading}
-          />
-        </div>
+        <MemberForm
+          key={integrationMember?.id || 'new'}
+          formId={FORM_ID}
+          showActions={false}
+          mode="create"
+          member={initialMemberData}
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+          isLoading={isLoading}
+          error={error}
+        />
       </div>
     </Modal>
   );
 }
-

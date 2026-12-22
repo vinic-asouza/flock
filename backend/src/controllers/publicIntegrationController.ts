@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { supabaseAdmin as supabase } from '../services/supabase';
 import { PublicIntegrationRequest, IntegrationMember } from '../types';
 import { validateIntegrationMember } from '../validators/integrationMemberValidator';
+import { validateIntegrationMemberNameUniqueness } from '../utils/integrationValidations';
 import { error as logError } from '../utils/logger';
 import { normalizeMemberDates } from '../utils/dateNormalizer';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
@@ -21,11 +22,9 @@ export const validateIntegrationLink = async (
   res: Response
 ) => {
   try {
-    // O middleware já validou o link e adicionou ao request
     const integrationLink = req.integrationLink!;
     const churchId = req.churchId!;
 
-    // Buscar informações da igreja
     const { data: church, error: churchError } = await supabase
       .from('churches')
       .select('id, name')
@@ -39,13 +38,32 @@ export const validateIntegrationLink = async (
       });
     }
 
-    // Buscar congregações da igreja para o formulário público (sem autenticação)
-    const { data: congregations } = await supabase
+    if (!integrationLink.default_congregation_id) {
+      return res.status(400).json({
+        valid: false,
+        error: 'Link mal configurado',
+        details: 'Este link de integração não tem congregação definida. Solicite um novo link à secretaria da igreja.',
+        church_name: church.name,
+        blocked_reason: 'missing_congregation',
+      });
+    }
+
+    const { data: congregation } = await supabase
       .from('congregations')
       .select('id, name, abbreviation')
+      .eq('id', integrationLink.default_congregation_id)
       .eq('church_id', churchId)
-      .eq('active', true)
-      .order('name');
+      .single();
+
+    if (!congregation) {
+      return res.status(400).json({
+        valid: false,
+        error: 'Link mal configurado',
+        details: 'A congregação associada a este link não está disponível. Solicite um novo link à secretaria da igreja.',
+        church_name: church.name,
+        blocked_reason: 'invalid_congregation',
+      });
+    }
 
     res.json({
       valid: true,
@@ -56,7 +74,8 @@ export const validateIntegrationLink = async (
       remaining_uses: integrationLink.max_uses 
         ? integrationLink.max_uses - integrationLink.current_uses 
         : null,
-      congregations: congregations || []
+      default_congregation_id: congregation.id,
+      default_congregation: congregation,
     });
 
   } catch (error) {
@@ -75,7 +94,7 @@ export const validateIntegrationLink = async (
  * 1. Valida dados do integrante
  * 2. Valida limite de usos do link (ANTES de criar)
  * 3. Normaliza datas
- * 4. Cria integrante
+ * 4. Cria integrante com expected_congregation_id do link
  * 5. Incrementa contador de usos do link
  * 
  * @param req - Request com integrationLink e churchId já validados pelo middleware, e dados do integrante no body
@@ -87,11 +106,9 @@ export const createIntegrationMemberViaPublicLink = async (
   res: Response
 ) => {
   try {
-    // O middleware já validou o link e adicionou ao request
     const integrationLink = req.integrationLink!;
     const churchId = req.churchId!;
 
-    // Validar dados do integrante
     const { error: validationError } = validateIntegrationMember(req.body);
     if (validationError) {
       return res.status(400).json({
@@ -100,7 +117,6 @@ export const createIntegrationMemberViaPublicLink = async (
       });
     }
 
-    // ✅ Validar limite de usos ANTES de criar o integrante
     if (integrationLink.max_uses !== null && integrationLink.max_uses !== undefined && integrationLink.max_uses > 0) {
       if (integrationLink.current_uses >= integrationLink.max_uses) {
         return res.status(403).json({
@@ -110,34 +126,51 @@ export const createIntegrationMemberViaPublicLink = async (
       }
     }
 
-    // Normalizar datas antes de criar o integrante (evita problemas de timezone)
-    const normalizedData = normalizeMemberDates(req.body as unknown as Record<string, unknown>);
-
-    if (normalizedData.expected_congregation_id) {
-      const congregationCheck = await validateCongregationBelongsToChurch(
-        normalizedData.expected_congregation_id as string,
-        churchId
-      );
-      if (!congregationCheck.valid) {
-        return res.status(400).json({
-          error: 'Congregação inválida',
-          details: congregationCheck.message,
-        });
-      }
+    const congregationId = integrationLink.default_congregation_id;
+    if (!congregationId) {
+      return res.status(400).json({
+        error: 'Link mal configurado',
+        details: 'Este link de integração não tem congregação definida. Solicite um novo link à secretaria da igreja.',
+      });
     }
 
-    // Preparar dados do integrante
+    const congregationCheck = await validateCongregationBelongsToChurch(congregationId, churchId);
+    if (!congregationCheck.valid) {
+      return res.status(400).json({
+        error: 'Congregação inválida',
+        details: congregationCheck.message,
+      });
+    }
+
+    // BR-INT-002: mesma unicidade do painel, sem expor dados de outro integrante
+    const nameForCheck =
+      typeof req.body?.name === 'string' ? req.body.name : '';
+    const nameUniqueness = await validateIntegrationMemberNameUniqueness(
+      nameForCheck,
+      churchId
+    );
+    if (!nameUniqueness.isValid) {
+      return res.status(400).json({
+        error: 'Nome já cadastrado',
+        details: 'Já existe um integrante cadastrado com este nome completo',
+        field: 'name',
+      });
+    }
+
+    const normalizedData = normalizeMemberDates(req.body as unknown as Record<string, unknown>);
+    // Congregação vem exclusivamente do link (ignora override do body)
+    delete normalizedData.expected_congregation_id;
+
     const integrationMemberData: Partial<IntegrationMember> = {
       ...normalizedData,
       church_id: churchId,
       status: 'em_progresso',
-      // Campos não permitidos no formulário público devem ser undefined
+      expected_congregation_id: congregationId,
       expected_admission_type: undefined,
       mentor_id: null,
       notes: null
     };
 
-    // Criar o integrante
     const { data: integrationMember, error: memberError } = await supabase
       .from('integration_members')
       .insert([integrationMemberData])
@@ -178,7 +211,37 @@ export const createIntegrationMemberViaPublicLink = async (
       }
     }
 
-    // Buscar informações da igreja para resposta
+    const actorId = integrationLink.created_by
+      ?? (
+        await supabase
+          .from('churches')
+          .select('user_id')
+          .eq('id', churchId)
+          .maybeSingle()
+      ).data?.user_id
+      ?? null;
+
+    if (actorId && integrationMember.id) {
+      const { error: auditError } = await supabase.from('audit_logs').insert({
+        user_id: actorId,
+        church_id: churchId,
+        entity: 'integration_member',
+        entity_id: integrationMember.id,
+        action: 'create',
+        changes_before: null,
+        changes_after: {
+          name: integrationMember.name,
+          event: 'public_integration',
+          link_name: integrationLink.notes?.trim() || null,
+        },
+        ip: null,
+        user_agent: 'public-integration-link',
+      });
+      if (auditError) {
+        logError('Falha ao registrar audit do cadastro público de integração:', auditError);
+      }
+    }
+
     const { data: church } = await supabase
       .from('churches')
       .select('name')
@@ -199,4 +262,3 @@ export const createIntegrationMemberViaPublicLink = async (
     });
   }
 };
-

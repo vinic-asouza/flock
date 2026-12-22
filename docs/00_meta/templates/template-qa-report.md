@@ -2,7 +2,8 @@
 type: template-linear
 agente: QA Analyst
 destino: Issue Linear via MCP
-ultima_atualizacao: 2026-07-14
+versao: "2.0.0"
+ultima_atualizacao: 2026-12-04
 ---
 
 # Template — Relatório de QA (Linear)
@@ -33,8 +34,8 @@ _Resultado geral: aprovado / aprovado com ressalvas / reprovado._
 | Branch | |
 | Backend URL | |
 | Frontend URL | |
-| Roles usadas | owner / admin / editor / reader |
-| Tenant (`X-Church-Id`) | |
+| Papéis / perfis usados | _(os do projeto — ver `knowledge/01_produto/` e `knowledge/03_arquitetura/seguranca.md`)_ |
+| Tenant / contexto isolado | _(se o produto for multi-tenant)_ |
 
 ### Casos de Teste
 | ID | Cenário | Resultado Esperado | Resultado Obtido | Status |
@@ -46,13 +47,19 @@ _Resultado geral: aprovado / aprovado com ressalvas / reprovado._
 | --- | --- | --- |
 | Campos vazios | | |
 | Role inadequada | | |
-| Cross-tenant | | |
+| Isolamento entre tenants / contas _(se aplicável)_ | | |
 | Payload inválido | | |
 
 ### Bugs Encontrados
 | Severidade | Descrição | Bloqueante? |
 | --- | --- | --- |
 | | | Sim / Não |
+
+### Correções obrigatórias
+- [nenhuma / listar]
+
+### Sugestões opcionais
+- [nenhuma / listar]
 
 ### Regressão
 - Fluxos críticos considerados:
@@ -69,7 +76,7 @@ Document · ou retorno aos Engineers (In Progress)
 
 ## Handoff
 **Status:** concluído | requer ajustes | bloqueado
-**Próximo agente recomendado:** Technical Writer / Documentation Writer / Backend Engineer / Frontend Engineer
+**Próximo agente recomendado:** Technical Writer / User Docs Writer (se ativo) / Backend Engineer / Frontend Engineer
 **Motivo:**
 **Pontos de atenção:**
 - 

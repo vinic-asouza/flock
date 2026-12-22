@@ -26,6 +26,7 @@ import { sendEmail } from '../services/emailService';
 import { getWelcomeEmailTemplate, getNewUserNotificationTemplate } from '../templates/emailTemplates';
 import { createPrimaryCongregationForChurch } from '../utils/primaryCongregation';
 import { recordRegistrationAudits } from '../utils/registrationAudit';
+import { resolveEmailGreetingName } from '../utils/emailGreeting';
 
 export const register = async (req: Request<{}, {}, ChurchRegistrationData>, res: Response) => {
   try {
@@ -244,8 +245,8 @@ export const register = async (req: Request<{}, {}, ChurchRegistrationData>, res
     // Usar IIFE para executar assincronamente sem await
     (async () => {
       try {
-        const userName = churchData.name || email.split('@')[0];
         const churchName = churchRecord.name || churchData.name || 'Igreja';
+        const userName = resolveEmailGreetingName(churchData.name || churchName, email);
 
         // Email de boas-vindas para o usuário
         await sendEmail({
@@ -317,12 +318,27 @@ export const login = async (req: Request<{}, {}, { email: string; password: stri
       }
       return res.status(401).json({
         error: 'Credenciais inválidas',
-        details: authError?.message
+        details: 'Email ou senha incorretos. Verifique e tente novamente.'
       });
     }
 
     const memberships = await listChurchMembershipsForUser(authData.user.id);
     if (memberships.length === 0) {
+      // Distinguir usuário desativado (church_users.status=disabled) de sem vínculo
+      const { data: disabledRows } = await supabaseAdmin
+        .from('church_users')
+        .select('id')
+        .eq('user_id', authData.user.id)
+        .eq('status', 'disabled')
+        .limit(1);
+
+      if (disabledRows && disabledRows.length > 0) {
+        return res.status(403).json({
+          error: 'Conta desativada',
+          details: 'Sua conta foi desativada. Contate o administrador da igreja.',
+        });
+      }
+
       return res.status(404).json({
         error: 'Igreja não encontrada',
         details: 'Usuário não está vinculado a nenhuma igreja.',

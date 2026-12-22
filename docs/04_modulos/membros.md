@@ -3,8 +3,8 @@ type: modulo
 nome: membros
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-10-01
-versao: "1.10"
+ultima_atualizacao: 2026-12-17
+versao: "1.16"
 owner: (não identificado no código)
 tags: [módulo, membros]
 depende_de: [auth, igreja-config, billing, congregacoes, grupos]
@@ -39,7 +39,8 @@ Produto: [[01_produto/visao-do-produto]].
 - Unicidade de nome/e-mail na igreja; validação Joi do formulário
 - `checkMemberLimit` no create/batch/import/público
 - Links `public_registration_links` (CRUD autenticado + deactivate)
-- Autocadastro `GET/POST /api/public/registration/:token` (+ groups do form)
+- Autocadastro `GET/POST /api/public/registration/:token` (+ groups do form): o POST cria **solicitação pendente**
+- Fila de aprovação do autocadastro (`member_registration_requests`): listar, contar, aprovar (com edição opcional) e rejeitar (BR-MEM-024)
 - Listagem paginada/filtros, aniversários, `GET /members/reports`
 - Auditoria `logAudit` em create/update/delete/status
 - Aviso de proximidade de limite (e-mail Resend via `planLimits`)
@@ -66,6 +67,7 @@ backend/src/
 │   ├── memberController.ts        → núcleo CRUD/list/status/batch/reports
 │   ├── memberImportController.ts  → validate/import HTTP
 │   ├── publicRegistrationController.ts
+│   ├── pendingRegistrationController.ts → fila de aprovação (DEV-281)
 │   └── registrationLinkController.ts
 ├── services/ (import)
 │   └── memberImportService.ts     → parse CSV, skipDuplicates, inserts
@@ -148,6 +150,10 @@ N:N membro↔grupo (escrito no create/update de membros).
 
 UNIQUE `(member_id, group_id)`.
 
+### member_registration_requests
+
+Cadastros do autocadastro aguardando aprovação (DEV-281). Detalhe de colunas em [[03_arquitetura/banco-de-dados]]. Não conta na cota nem aparece em listas/relatórios; ao aprovar vira `members` e a linha é apagada; ao rejeitar, a linha é apagada.
+
 ### public_registration_links
 
 Capability de autocadastro.
@@ -187,6 +193,10 @@ Capability de autocadastro.
 | POST | `/api/members/import/validate` | ✅ | ≥ editor | Valida CSV (BR-MEM-018) |
 | POST | `/api/members/import` | ✅ | ≥ editor | Importa CSV; `congregation_id` vem do modal |
 | GET | `/api/members/:id` | ✅ | ≥ reader | Detalhe |
+| GET | `/api/members/pending-registrations` | ✅ | ≥ editor | Lista cadastros pendentes (escopo por congregação) |
+| GET | `/api/members/pending-registrations/count` | ✅ | ≥ editor | Contador (badge do menu) |
+| POST | `/api/members/pending-registrations/:id/approve` | ✅ | ≥ editor | Aprova (body opcional `{ member }` = editar e aprovar) |
+| DELETE | `/api/members/pending-registrations/:id` | ✅ | ≥ editor | Rejeita (exclui dados + audita) |
 | POST | `/api/members/` | ✅ | ≥ editor | Criar |
 | POST | `/api/members/batch` | ✅ | ≥ editor | Lote |
 | PUT | `/api/members/:id` | ✅ | ≥ editor | Atualizar |
@@ -210,11 +220,15 @@ Capability de autocadastro.
 | --- | --- | --- | --- | --- |
 | GET | `/registration/:token` | 🔗 | — | Validar link; retorna `default_congregation_id` (sem lista de congregações) |
 | GET | `/registration/:token/groups` | 🔗 | — | Ministérios da congregação do link |
-| POST | `/registration/:token` | 🔗 | — | Criar membro na congregação do link (RL 15/15min; body não redefine congregação) |
+| POST | `/registration/:token` | 🔗 | — | Registrar **cadastro pendente** na congregação do link (RL 15/15min; não cria membro nem consome cota; 201 `status: pending`) |
 
-**Total aprox.:** **21** endpoints do domínio membros.
+**Total aprox.:** **25** endpoints do domínio membros.
 
 ### UI — lista de membros (`/members`)
+
+**Lista compacta empilhada (modo lista):** sem gap entre cards; `border-radius` só no primeiro/último da página (`single`/`first`/`middle`/`last` via `lib/stackedListPosition`); hover leve; clique no card abre `/members/[id]` (ações e contatos com `stopPropagation`). O mesmo padrão vale para listagens de pessoa em Integração, detalhe de congregação/ministério, modais de relatório/seleção e aniversariantes. Modo **card/grid** permanece com cards soltos.
+
+**Escopo por congregação (`ActiveViewStickyBar`):** sticky fixa no topo com “Visualizando” + Select (**Todas as igrejas** | congregações). Só aparece com ≥2 congregações acessíveis (`hideWhenSingleCongregation`). Default = Todas as igrejas. Deep link `?congregation_id=` hidrata o sticky. O filtro de congregação **não** fica no corpo da filter bar/chips — só situação, ordenação, busca e avançados.
 
 | Ação | Visibilidade | Descrição |
 | --- | --- | --- |
@@ -226,7 +240,7 @@ Entre o título da página e a busca. Visível para reader+ (quem já abre o hub
 
 - Mês corrente ao entrar; setas trocam mês e ano.
 - Contagem e lista usam `GET /api/members/birthdays/count` e `/list` ([[BR-REL-004]]): só membros ativos com data de nascimento.
-- `congregation_id` enviado = filtro de congregação da lista. Busca, status e filtros avançados da lista não entram na consulta.
+- `congregation_id` enviado = escopo da sticky (não filtro no corpo). Busca, status e filtros avançados da lista não entram na consulta.
 - Contagem maior que zero: **Ver** abre o modal do mês. Clique no nome vai para `/members/[id]`.
 - O Calendário mantém o próprio card e modal ([[04_modulos/calendario]]).
 
@@ -240,10 +254,15 @@ Fonte de labels: `memberCsvFieldLabels` em `utils/pdf/listFields.ts`. Modelo: `f
 - **Fora:** questionário eclesiástico.
 - **Legado só no import** (aliases; colunas no final do modelo): `nationality`, `document`, `baptism_date`.
 - **Skip no import:** cabeçalhos Idade / Status / Congregação não viram cadastro. Congregação = modal (BR-MEM-017).
+- **Defaults de situação no import:** o serviço injeta `situation=ativo` e `situation_changed_at`; o Joi de `validateMember` (modo `import`) aceita esses campos — o modelo CSV **não** os declara como colunas.
 - **Export:** `POST /api/export/members/list/csv` ([[04_modulos/relatorios]]); UI sem nationality/document/baptism; labels oficiais reimportáveis.
 - **Permissões:** import editor+; export reader+.
 
 **Responsividade (mobile/tablet):** toolbar e filtros fazem wrap; labels curtas em `<sm`; alvos touch `min-h-11`. CRUD, import, export PDF/CSV e links de autocadastro usam o `Modal` compartilhado (`frontend/src/components/ui/Modal.tsx`) em sheet inferior no mobile (`dvh`, safe-area, scroll interno; props opcionais `description` / `footer`). Export de lista PDF/CSV também passa por esse `Modal` (não overlay ad hoc). Desktop (≥`md`/`sm` conforme componente) permanece equivalente.
+
+### UI — cadastros pendentes (`/members`)
+
+Visível só para Admin/Editor. Botão **Pendentes (N)** no cabeçalho e badge no item **Membros** do menu (contador via `PendingRegistrationsProvider`). O modal lista cada cadastro (nome, idade, congregação, contato, data e link de origem) com **Aprovar**, **Editar e aprovar** (reusa `MemberForm` em modo edição) e **Rejeitar** (confirmação). Cota cheia bloqueia a aprovação com aviso no próprio modal. A tela pública `/public/register/[token]` informa "Cadastro enviado!" (aguardando revisão da secretaria).
 
 ### UI — detalhe do membro (`/members/[id]`)
 
@@ -294,6 +313,7 @@ Hub `/members` abre o detalhe em **página** (não modal). Shell: `EntityDetailL
 ```typescript
 // Query: page (default 1), limit (1–100), search, active, congregation_id,
 // gender, marital_status, city, state, date ranges, age_from/to,
+// has_children=true|false (JSONB children.length > 0; filtro em memória + paginação),
 // sort_by whitelist, sort_order
 
 // 200:
@@ -390,16 +410,15 @@ sequenceDiagram
 
   V->>API: POST /public/registration/:token + body
   activate API
-  API->>LIM: checkMemberLimit
   API->>API: congregation_id := link.default_congregation_id
-  API->>API: validateMember
-  API->>DB: INSERT member
+  API->>API: validateMember + grupos
+  API->>DB: INSERT member_registration_requests (pendente, sem cota)
   API->>DB: increment current_uses
   alt race max_uses
-    API->>DB: DELETE member (rollback)
+    API->>DB: DELETE solicitação (rollback)
     API-->>V: 409
   end
-  API-->>V: 201
+  API-->>V: 201 (status pending)
   deactivate API
 ```
 
@@ -590,6 +609,7 @@ graph LR
 8. Após hard delete, FKs SET NULL / CASCADE (calendar, groups) — familiarizar-se com efeitos.  
 9. **UI edição (`MemberForm` mode=edit):** validação Zod no cliente antes do `PUT`. Campos opcionais vindos do Postgres como `null` (enums/booleanos) devem ser normalizados para `undefined`/string vazia no hydrate — senão o submit falha. Em submit inválido, exibir banner + scroll ao campo (`onInvalid`); sucesso mostra toast e fecha o modal. Não hidratar `document` no form (campo sem UI de edição).
 10. **Mobile / `Modal`:** evitar `min-h-[70–75vh]` dentro do conteúdo do `Modal` (conflita com flex + `dvh`). Preferir `min-h-0` e deixar o body do Modal rolar; CTAs longos no footer sticky (`footer` prop) ou empilhados no form.
+11. **Deploy do autocadastro (DEV-281):** aplicar a migration `member_registration_requests` no Supabase **antes** do deploy do backend; sem ela o POST público falha.
 
 ---
 
@@ -597,6 +617,11 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-17 | 1.16 | Autocadastro passa por fila de aprovação (Admin/Editor): tabela `member_registration_requests`, rotas `/pending-registrations`, BR-MEM-024; envio não consome cota | DEV-281 |
+| 2026-12-03 | 1.15 | Import CSV: `validateMember` aceita `situation` / `situation_changed_at` (defaults do import) | DEV-230 |
+| 2026-12-02 | 1.14 | Listagem: filtro `has_children` (drill-down Filhos no Painel) | DEV-220 |
+| 2026-12-01 | 1.13 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
+| 2026-12-01 | 1.12 | Sticky de escopo (Dados Gerais \| igrejas) no hub; remove filtro de congregação do corpo | DEV-209 |
 | 2026-10-19 | 1.11 | Link público: congregação obrigatória na criação; form anônimo sem campo; ministérios da cong. do link (BR-MEM-019) | DEV-157 |
 | 2026-10-01 | 1.10 | Ficha: iniciais no header; coluna esquerda com Informações Eclesiásticas e Contatos; recebimento sai de Dados; batismo fora da UI | DEV-132 |
 | 2026-10-01 | 1.9 | Faixa de aniversariantes no hub `/members` (mês, congregação da lista, nome abre a ficha). Calendário permanece | DEV-131 |

@@ -13,11 +13,18 @@ import { useMemberOptions } from '@/hooks/useMemberOptions';
 import { getPrimaryCongregationId, getCongregationDisplayName } from '@/utils/congregation';
 
 const groupSchema = z.object({
-  name: z.string()
-    .min(2, 'Nome deve ter pelo menos 2 caracteres')
-    .max(100, 'Nome não pode ter mais de 100 caracteres'),
-  description: z.string()
-    .max(5000, 'A descrição não pode ter mais de 5000 caracteres')
+  name: z
+    .string()
+    .transform((value) => value.trim().replace(/\s+/g, ' '))
+    .pipe(
+      z
+        .string()
+        .min(2, 'O nome do ministério deve ter pelo menos 2 caracteres')
+        .max(100, 'O nome do ministério não pode ter mais de 100 caracteres')
+    ),
+  description: z
+    .string()
+    .max(5000, 'A descrição do ministério não pode ter mais de 5000 caracteres')
     .optional()
     .or(z.literal('')),
   congregation_id: z
@@ -70,6 +77,25 @@ export function GroupForm({
 
   const selectedCongregation = watch('congregation_id');
   const responsibleId = watch('responsible_id') ?? '';
+
+  const congregationSelectOptions = useMemo(
+    () =>
+      (congregations || []).map((cong) => ({
+        value: cong.id,
+        label: getCongregationDisplayName(cong),
+      })),
+    [congregations]
+  );
+
+  const selectedCongregationLabel = useMemo(() => {
+    if (!selectedCongregation) return null;
+    const match = congregationSelectOptions.find((option) => option.value === selectedCongregation);
+    return match?.label ?? (selectedCongregation ? 'Congregação selecionada' : null);
+  }, [congregationSelectOptions, selectedCongregation]);
+
+  const congregationPlaceholder =
+    selectedCongregationLabel ??
+    (filtersLoading && !selectedCongregation ? 'Carregando...' : 'Selecione a congregação');
 
   const congregationIdForSearch = selectedCongregation || selectedCongregationId || undefined;
 
@@ -167,7 +193,7 @@ export function GroupForm({
       className="space-y-6 p-4 sm:p-6"
     >
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -181,14 +207,14 @@ export function GroupForm({
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-brand-700 mb-2">
               Descrição
             </label>
             <textarea
               {...register('description')}
               placeholder="Descreva o propósito e função do ministério"
               rows={3}
-              className={`block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-[15px] text-[#222] placeholder-[#888] font-sans focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none transition-colors ${
+              className={`block w-full rounded-lg border border-primary/15 bg-white py-2 px-3 text-[15px] text-[#222] placeholder-[#888] font-sans focus:border-accent-500 focus:ring-1 focus:ring-accent-500/25 focus:outline-none transition-colors ${
                 errors.description ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''
               } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
               disabled={isLoading}
@@ -201,7 +227,7 @@ export function GroupForm({
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Vínculos
         </h3>
 
@@ -214,13 +240,10 @@ export function GroupForm({
               setValue('responsible_id', null);
               setSelectedResponsibleLabel('');
             }}
-            options={(congregations || []).map((cong) => ({
-              value: cong.id,
-              label: getCongregationDisplayName(cong),
-            }))}
-            disabled={filtersLoading || isLoading}
+            options={congregationSelectOptions}
+            disabled={(filtersLoading && !selectedCongregation) || isLoading}
             error={errors.congregation_id?.message}
-            placeholder={filtersLoading ? 'Carregando...' : 'Selecione a congregação'}
+            placeholder={congregationPlaceholder}
           />
 
           <Select
@@ -233,13 +256,13 @@ export function GroupForm({
             placeholder={loadingMembers ? 'Carregando membros...' : 'Digite para buscar o responsável'}
             searchable={true}
             onSearchChange={setMemberSearch}
-            helperText="Digite o nome do membro para buscar"
+            helperText="Digite para buscar o responsável"
           />
         </div>
       </div>
 
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+      <div className="space-y-4 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Status
         </h3>
 
@@ -250,16 +273,16 @@ export function GroupForm({
             checked={watch('status')}
             onChange={(e) => setValue('status', e.target.checked)}
             disabled={isLoading}
-            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+            className="h-5 w-5 shrink-0 rounded border-primary/15 text-primary focus:ring-accent-500"
           />
-          <label htmlFor="status" className="text-sm font-medium text-gray-700">
+          <label htmlFor="status" className="text-sm font-medium text-brand-700">
             Ministério ativo
           </label>
         </div>
       </div>
 
       {showActions && (
-        <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-6 sm:flex-row sm:justify-end sm:gap-3">
+        <div className="flex flex-col-reverse gap-2 border-t border-primary/10 pt-6 sm:flex-row sm:justify-end sm:gap-3">
           <Button
             type="button"
             variant="secondary"

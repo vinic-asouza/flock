@@ -1,27 +1,37 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { FileText, LinkIcon, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { IntegrationList } from '@/components/integration/IntegrationList';
 import { CreateIntegrationModal } from '@/components/integration/CreateIntegrationModal';
 import { EditIntegrationModal } from '@/components/integration/EditIntegrationModal';
 import { DeleteIntegrationModal } from '@/components/integration/DeleteIntegrationModal';
 import { ConvertIntegrationModal } from '@/components/integration/ConvertIntegrationModal';
 import { IntegrationProvider, useIntegration } from '@/context/IntegrationContext';
-import { useFiltersData } from '@/hooks/useFiltersData';
 import { IntegrationFilters, IntegrationMember } from '@/types';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { IntegrationFiltersBar } from '@/components/integration/IntegrationFiltersBar';
 import { IntegrationActiveFiltersChips } from '@/components/integration/IntegrationActiveFiltersChips';
-import { MembersSkeleton } from '@/components/members/MembersSkeleton';
+import { ListPageSkeleton } from '@/components/ui/ListPageSkeleton';
 import { ExportIntegrationModal } from '@/components/integration/ExportIntegrationModal';
-import { IntegrationLinksModal } from '@/components/integration/IntegrationLinksModal';
-import apiService from '@/services/api';
+import {
+  IntegrationLinksModal,
+  prefetchIntegrationLinksData,
+  type IntegrationLinksInitialData,
+} from '@/components/integration/IntegrationLinksModal';
+import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
+import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { Spinner } from '@/components/ui/Spinner';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
+import apiService, { formatApiError } from '@/services/api';
+import { formatMemberName } from '@/utils/formatMemberName';
+import { saveViewingCongregationId } from '@/utils/viewingScope';
 
 const initialFilters: IntegrationFilters = {
   search: '',
@@ -35,8 +45,9 @@ const initialFilters: IntegrationFilters = {
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
 
 function IntegrationPageContent() {
-  const { canEdit } = useAuth();
-  const router = useRouter();
+  const { canEdit, currentRole } = useAuth();
+  const canHardDelete = currentRole === 'admin' || currentRole === 'owner';
+  const { navigate } = useNavigationFeedback();
   const {
     loading,
     loadIntegrationMembers,
@@ -45,21 +56,22 @@ function IntegrationPageContent() {
     removeIntegrationMemberOptimistic
   } = useIntegration();
 
-  const { congregations, loading: filtersLoading, error: filtersError } = useFiltersData();
-
   const [filters, setFilters] = useState<IntegrationFilters>(initialFilters);
   const [currentPage, setCurrentPage] = useState(1);
   const [isInitializing, setIsInitializing] = useState(true);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const [hardDeleteModalOpen, setHardDeleteModalOpen] = useState(false);
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<IntegrationMember | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportingList, setExportingList] = useState(false);
   const [preRegistrationLoading, setPreRegistrationLoading] = useState(false);
-  const [integrationLinksModalOpen, setIntegrationLinksModalOpen] = useState(false);
+  const integrationLinksPrefetch = usePrefetchOpen<IntegrationLinksInitialData>();
 
   useEffect(() => {
     const initialize = async () => {
@@ -103,8 +115,19 @@ function IntegrationPageContent() {
   };
 
   const handleClearAllFilters = () => {
-    setFilters(initialFilters);
+    setFilters((prev) => ({
+      ...initialFilters,
+      expectedCongregationId: prev.expectedCongregationId,
+    }));
     setCurrentPage(1);
+  };
+
+  const handleScopeChange = (view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
+    handleFilterChange({
+      expectedCongregationId: nextCongregationId,
+    });
   };
 
   const handlePageChange = (page: number) => {
@@ -122,12 +145,35 @@ function IntegrationPageContent() {
     setSelectedMember(null);
   };
 
-  const handleDeleteSuccess = () => {
+  const handleDiscardConfirm = async () => {
+    if (!selectedMember) return;
+    try {
+      setDiscarding(true);
+      setDiscardError(null);
+      // update exige name; status-only com name é suficiente
+      const updated = await apiService.updateIntegrationMember(selectedMember.id, {
+        name: selectedMember.name,
+        status: 'descartado',
+      });
+      updateIntegrationMemberOptimistic(updated.id, updated);
+      setDiscardModalOpen(false);
+      setSelectedMember(null);
+      toast.success('Integrante descartado');
+      void loadIntegrationMembers(filters, currentPage);
+    } catch (err) {
+      setDiscardError(formatApiError(err));
+    } finally {
+      setDiscarding(false);
+    }
+  };
+
+  const handleHardDeleteSuccess = () => {
     if (selectedMember) {
       removeIntegrationMemberOptimistic(selectedMember.id);
     }
-    setDeleteModalOpen(false);
+    setHardDeleteModalOpen(false);
     setSelectedMember(null);
+    void loadIntegrationMembers(filters, currentPage);
   };
 
   const handleConvertSuccess = (result: { member: unknown; integrationMember: IntegrationMember }) => {
@@ -180,7 +226,7 @@ function IntegrationPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `lista-integrantes-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `lista-integrantes-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -193,13 +239,22 @@ function IntegrationPageContent() {
     }
   };
 
-  const isPageReady = !isInitializing && !filtersLoading;
+  const isPageReady = !isInitializing;
   if (!isPageReady) {
-    return <MembersSkeleton />;
+    return <ListPageSkeleton />;
   }
 
+  const scopeViewMode: ScopeViewMode = filters.expectedCongregationId ? 'congregation' : 'all';
+
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <ActiveViewStickyBar
+        viewMode={scopeViewMode}
+        selectedCongregationId={filters.expectedCongregationId || undefined}
+        onScopeChange={handleScopeChange}
+        hideWhenSingleCongregation
+      />
+      <div className="flex flex-col gap-6">
       <PageHeader
         title="Integração"
         subtitle="Gerencie integrantes em processo de integração e converta-os em membros."
@@ -217,12 +272,20 @@ function IntegrationPageContent() {
               <span className="sm:hidden">Ficha</span>
             </Button>
             <Button
-              onClick={() => setIntegrationLinksModalOpen(true)}
+              onClick={() => {
+                void integrationLinksPrefetch.openWith(prefetchIntegrationLinksData);
+              }}
               variant="secondary"
               className="inline-flex items-center justify-center gap-2 min-h-11"
+              disabled={integrationLinksPrefetch.opening}
+              aria-busy={integrationLinksPrefetch.opening}
               title={canEdit === false ? 'Visualizar e copiar links de autocadastro' : undefined}
             >
-              <LinkIcon size={18} className="shrink-0" />
+              {integrationLinksPrefetch.opening ? (
+                <Spinner size="sm" className="shrink-0" />
+              ) : (
+                <LinkIcon size={18} className="shrink-0" />
+              )}
               <span className="hidden sm:inline">Links de Autocadastro</span>
               <span className="sm:hidden">Links</span>
             </Button>
@@ -242,7 +305,7 @@ function IntegrationPageContent() {
 
       <div className="flex flex-col gap-3 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1 flex flex-col gap-1">
-          <label htmlFor="integration-search" className="block text-xs font-medium text-gray-600">
+          <label htmlFor="integration-search" className="block text-xs font-medium text-muted">
             Busca
           </label>
           <MemberSearchInput
@@ -256,9 +319,6 @@ function IntegrationPageContent() {
           <IntegrationFiltersBar
             filters={filters}
             onChange={handleFilterChange}
-            congregations={congregations}
-            filtersLoading={filtersLoading}
-            filtersError={filtersError}
           />
         </div>
       </div>
@@ -267,11 +327,11 @@ function IntegrationPageContent() {
         filters={filters}
         onRemoveFilter={handleRemoveFilter}
         onClearAll={handleClearAllFilters}
-        congregations={congregations}
       />
 
       <IntegrationList
         canEdit={canEdit}
+        canHardDelete={canHardDelete}
         onEdit={(member) => {
           setSelectedMember(member);
           setEditModalOpen(true);
@@ -280,16 +340,22 @@ function IntegrationPageContent() {
           setSelectedMember(member);
           setConvertModalOpen(true);
         }}
-        onDelete={(member) => {
+        onDiscard={(member) => {
           setSelectedMember(member);
-          setDeleteModalOpen(true);
+          setDiscardError(null);
+          setDiscardModalOpen(true);
+        }}
+        onHardDelete={(member) => {
+          setSelectedMember(member);
+          setHardDeleteModalOpen(true);
         }}
         onView={(member) => {
-          router.push(`/integration/${member.id}`);
+          navigate(`/integration/${member.id}`);
         }}
         onPageChange={handlePageChange}
         onExport={() => setExportModalOpen(true)}
         onRetry={() => loadIntegrationMembers(filters, currentPage)}
+        onCreate={() => setCreateModalOpen(true)}
         isExporting={exportingList}
         filters={filters}
         currentPage={currentPage}
@@ -311,15 +377,39 @@ function IntegrationPageContent() {
         onSuccess={handleEditSuccess}
       />
 
-      <DeleteIntegrationModal
-        isOpen={deleteModalOpen}
+      <ConfirmDeleteModal
+        isOpen={discardModalOpen}
         onClose={() => {
-          setDeleteModalOpen(false);
+          if (!discarding) {
+            setDiscardModalOpen(false);
+            setDiscardError(null);
+            setSelectedMember(null);
+          }
+        }}
+        onConfirm={handleDiscardConfirm}
+        title="Descartar integrante"
+        message={
+          selectedMember
+            ? `Tem certeza de que deseja descartar ${formatMemberName(selectedMember.name)}? O registro permanece na lista com status Descartado e o status pode ser alterado depois.`
+            : 'Tem certeza de que deseja descartar este integrante? O registro permanece na lista e o status pode ser alterado depois.'
+        }
+        confirmLabel="Descartar"
+        isLoading={discarding}
+        error={discardError}
+        variant="danger"
+        size="md"
+      />
+
+      <DeleteIntegrationModal
+        isOpen={hardDeleteModalOpen}
+        onClose={() => {
+          setHardDeleteModalOpen(false);
           setSelectedMember(null);
         }}
         memberId={selectedMember?.id}
         memberName={selectedMember?.name}
-        onSuccess={handleDeleteSuccess}
+        onSuccess={handleHardDeleteSuccess}
+        permanentDelete
       />
 
       <ConvertIntegrationModal
@@ -339,11 +429,13 @@ function IntegrationPageContent() {
       />
 
       <IntegrationLinksModal
-        isOpen={integrationLinksModalOpen}
-        onClose={() => setIntegrationLinksModalOpen(false)}
+        isOpen={integrationLinksPrefetch.isOpen}
+        onClose={integrationLinksPrefetch.close}
+        initialData={integrationLinksPrefetch.data}
         canEdit={canEdit}
       />
-    </div>
+      </div>
+    </>
   );
 }
 

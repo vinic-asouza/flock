@@ -1,19 +1,28 @@
 'use client';
 
-import { Eye, Edit, RefreshCw, Church, Users } from 'lucide-react';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { Edit, RefreshCw, Church, Users } from 'lucide-react';
 import { formatMemberName } from '@/utils/formatMemberName';
 import { calculateAge } from '@/utils';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { CardHeader } from '@/components/ui/CardHeader';
 import { ContactLinks } from '@/components/ui/ContactLinks';
+import { MemberAvatar } from '@/components/members/MemberAvatar';
+import { Spinner } from '@/components/ui/Spinner';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import {
   memberSituationBadgeVariant,
   memberSituationLabel,
   resolveMemberSituation,
 } from '@/lib/memberSituation';
+import {
+  STACKED_LIST_POSITION_CLASSES,
+  type StackedListPosition,
+} from '@/lib/stackedListPosition';
 
 const READER_TOOLTIP = 'Seu usuário tem permissão apenas de leitura nesta igreja.';
+
+export type MemberCardListPosition = StackedListPosition;
 
 interface MemberCardProps {
   member: {
@@ -36,89 +45,121 @@ interface MemberCardProps {
     email?: string | null;
   };
   canEdit?: boolean;
+  /** Posição na lista compacta: controla raio e bordas empilhadas. */
+  listPosition?: MemberCardListPosition;
+  /** Prefetch do modal de edição em andamento (LOAD-008). */
+  isEditOpening?: boolean;
   onView?: () => void;
   onEdit?: () => void;
   onChangeSituation?: () => void;
 }
 
-export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSituation }: MemberCardProps) {
+export function MemberCard({
+  member,
+  canEdit = true,
+  listPosition = 'single',
+  isEditOpening = false,
+  onView,
+  onEdit,
+  onChangeSituation,
+}: MemberCardProps) {
   const readOnly = canEdit === false;
   const idade = calculateAge(member.birth);
   const situation = resolveMemberSituation(member.situation, member.active);
+
+  const stopCardNavigation = (event: MouseEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+
   return (
-    <div className={`flex flex-col gap-0.5 sm:gap-1 border border-gray-200 rounded-lg px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 ${!member.active ? 'bg-gray-100' : 'bg-white'}`}>
-      <div className="flex-1 min-w-0">
-        {/* Linha 1: Nome e selos */}
-        <CardHeader
-          title={formatMemberName(member.name)}
-          badges={[
-            <StatusBadge key="status" variant={memberSituationBadgeVariant(situation)} label={memberSituationLabel(situation)} size="sm" />,
-            <span key="congregation" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 max-w-full">
-              <Church size={12} className="text-gray-600 shrink-0" />
-              <span className="truncate">{getCongregationDisplayName(member.congregation) || '—'}</span>
-            </span>,
-            ...(member.groups && member.groups.length > 0
-              ? member.groups
-                  .filter(group => group.status)
-                  .slice(0, 3)
-                  .map((group) => (
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={onView}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onView?.();
+        }
+      }}
+      className={`flex flex-col gap-0.5 sm:gap-1 px-3 py-2.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between min-w-0 cursor-pointer transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${!member.active ? 'bg-gray-100 hover:bg-gray-200/40' : 'bg-white hover:bg-accent-50/40'}`}
+    >
+      <div className="flex flex-1 min-w-0 gap-3 items-start md:items-center">
+        <MemberAvatar name={member.name} size="sm" className="mt-0.5 md:mt-0" />
+        <div className="flex-1 min-w-0">
+          {/* Linha 1: Nome e selos */}
+          <CardHeader
+            title={formatMemberName(member.name)}
+            badges={[
+              <StatusBadge key="status" variant={memberSituationBadgeVariant(situation)} label={memberSituationLabel(situation)} size="sm" />,
+              <span key="congregation" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-brand-700 max-w-full">
+                <Church size={12} className="text-muted shrink-0" />
+                <span className="truncate">{getCongregationDisplayName(member.congregation) || '—'}</span>
+              </span>,
+              ...(member.groups && member.groups.length > 0
+                ? member.groups
+                    .filter(group => group.status)
+                    .slice(0, 3)
+                    .map((group) => (
+                      <span
+                        key={group.id}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700"
+                        title={group.name}
+                      >
+                        <Users size={12} className="text-purple-600" />
+                        <span>{group.name}</span>
+                      </span>
+                    ))
+                : []),
+              ...(member.groups && member.groups.filter(group => group.status).length > 3
+                ? [
                     <span
-                      key={group.id}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700"
-                      title={group.name}
+                      key="more-groups"
+                      className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700"
                     >
-                      <Users size={12} className="text-purple-600" />
-                      <span>{group.name}</span>
-                    </span>
-                  ))
-              : []),
-            ...(member.groups && member.groups.filter(group => group.status).length > 3
-              ? [
-                  <span
-                    key="more-groups"
-                    className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700"
-                  >
-                    +{member.groups.filter(group => group.status).length - 3}
-                  </span>,
-                ]
-              : []),
-          ]}
-        />
-        {/* Mobile: só contato (WhatsApp > telefone). Desktop: idade + contatos completos */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-gray-600 mt-0.5 sm:mt-0">
-          <span className="hidden md:inline">{idade !== null ? `${idade} Anos` : '-'}</span>
-          <ContactLinks
-            whatsapp={member.whatsapp}
-            phone={member.phone}
-            className="md:hidden gap-2"
+                      +{member.groups.filter(group => group.status).length - 3}
+                    </span>,
+                  ]
+                : []),
+            ]}
           />
-          <ContactLinks
-            whatsapp={member.whatsapp}
-            phone={member.phone}
-            email={member.email}
-            className="hidden md:flex gap-4"
-          />
+          {/* Mobile: só contato (WhatsApp > telefone). Desktop: idade + contatos completos */}
+          <div
+            className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-muted mt-0.5 sm:mt-0"
+            onClick={stopCardNavigation}
+            onKeyDown={stopCardNavigation}
+          >
+            <span className="hidden md:inline">{idade !== null ? `${idade} Anos` : '-'}</span>
+            <ContactLinks
+              whatsapp={member.whatsapp}
+              phone={member.phone}
+              className="md:hidden gap-2"
+            />
+            <ContactLinks
+              whatsapp={member.whatsapp}
+              phone={member.phone}
+              email={member.email}
+              className="hidden md:flex gap-4"
+            />
+          </div>
         </div>
       </div>
       {/* Ações */}
-      <div className="flex flex-wrap gap-1 mt-2 sm:mt-3 md:mt-0 md:ml-4 shrink-0">
-        <button
-          type="button"
-          title="Visualizar"
-          onClick={onView}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors"
-        >
-          <Eye size={18} />
-        </button>
-        {member.active && (
+      <div
+        className="flex flex-wrap gap-1 mt-2 sm:mt-3 md:mt-0 md:ml-4 shrink-0"
+        onClick={stopCardNavigation}
+        onKeyDown={stopCardNavigation}
+      >
+        {onEdit && (
           <button
             type="button"
             title={readOnly ? READER_TOOLTIP : 'Editar'}
             onClick={onEdit}
-            disabled={readOnly}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={readOnly || isEditOpening}
+            aria-busy={isEditOpening}
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Edit size={18} />
+            {isEditOpening ? <Spinner size="sm" /> : <Edit size={18} />}
           </button>
         )}
         <button
@@ -126,7 +167,7 @@ export function MemberCard({ member, canEdit = true, onView, onEdit, onChangeSit
           title={readOnly ? READER_TOOLTIP : 'Alterar situação'}
           onClick={onChangeSituation}
           disabled={readOnly}
-          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-gray-100 text-gray-500 hover:text-blue-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center min-h-11 min-w-11 rounded hover:bg-accent-50 text-muted hover:text-accent-600 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <RefreshCw size={18} />
         </button>

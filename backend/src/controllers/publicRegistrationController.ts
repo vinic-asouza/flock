@@ -1,12 +1,13 @@
 import { Response } from 'express';
 import { supabaseAdmin as supabase } from '../services/supabase';
-import { PublicRegistrationRequest, Member } from '../types';
+import { PublicRegistrationRequest } from '../types';
 import { validateMember } from '../validators/memberValidator';
-import { findMemberDuplicateWarnings } from '../utils/memberValidations';
-import { omitMemberControlFields, resolveConsentForCreate } from '../utils/memberIdentity';
+import { validateGroups } from '../utils/memberValidations';
+import { collapseMemberName } from '../utils/memberIdentity';
 import { normalizeMemberDates } from '../utils/dateNormalizer';
-import { checkMemberLimit } from '../utils/planLimits';
+import { PENDING_REGISTRATIONS_CAP, buildPendingPayload } from '../utils/pendingRegistration';
 import { validateCongregationBelongsToChurch } from '../utils/congregationValidation';
+import { applySpouseFieldsByMaritalStatus } from '../utils/spouseFieldsByMaritalStatus';
 
 /**
  * Valida um link de registro público (sem criar membro)
@@ -33,16 +34,7 @@ export const validateRegistrationLink = async (
       });
     }
 
-    const limitCheck = await checkMemberLimit(churchId, 1);
-    if (!limitCheck.canAdd) {
-      return res.status(403).json({
-        valid: false,
-        error: 'Limite de membros atingido',
-        details: 'O limite de membros da igreja foi atingido. Entre em contato com a administração.',
-        church_name: church.name,
-        blocked_reason: 'plan_limit',
-      });
-    }
+    // DEV-281: o envio não consome cota (cadastro vai para aprovação); o limite do plano é checado na aprovação.
 
     if (!registrationLink.default_congregation_id) {
       return res.status(400).json({
@@ -155,7 +147,9 @@ export const listPublicRegistrationGroups = async (
 };
 
 /**
- * Cria um novo membro através de link público de registro
+ * Recebe um cadastro enviado por link público (DEV-281).
+ * Não cria `members`: registra uma solicitação pendente que Admin/Editor aprova depois
+ * (a cota do plano só é consumida na aprovação).
  */
 export const createMemberViaPublicLink = async (
   req: PublicRegistrationRequest,
@@ -164,19 +158,6 @@ export const createMemberViaPublicLink = async (
   try {
     const registrationLink = req.registrationLink!;
     const churchId = req.churchId!;
-
-    const limitCheck = await checkMemberLimit(churchId, 1);
-    if (!limitCheck.canAdd) {
-      await supabase
-        .from('public_registration_links')
-        .update({ is_active: false })
-        .eq('id', registrationLink.id);
-
-      return res.status(403).json({
-        error: 'Limite de membros atingido',
-        details: 'O limite de membros da igreja foi atingido. Entre em contato com a administração para mais informações.',
-      });
-    }
 
     // Congregação vem exclusivamente do link (não aceitar override do body)
     const congregationId = registrationLink.default_congregation_id;
@@ -192,6 +173,9 @@ export const createMemberViaPublicLink = async (
       ...req.body,
       congregation_id: congregationId,
     };
+    if (payload.name != null) {
+      payload.name = collapseMemberName(payload.name as string);
+    }
 
     const { error: validationError } = validateMember(payload, { mode: 'create' });
     if (validationError) {
@@ -201,12 +185,8 @@ export const createMemberViaPublicLink = async (
       });
     }
 
-    const normalizedData = normalizeMemberDates(payload);
-    const duplicateWarnings = await findMemberDuplicateWarnings(churchId, {
-      name: normalizedData.name as string,
-      birth: normalizedData.birth,
-      email: normalizedData.email as string,
-    });
+    let normalizedData = normalizeMemberDates(payload);
+    normalizedData = applySpouseFieldsByMaritalStatus(normalizedData);
 
     const congregationCheck = await validateCongregationBelongsToChurch(congregationId, churchId);
     if (!congregationCheck.valid) {
@@ -216,70 +196,66 @@ export const createMemberViaPublicLink = async (
       });
     }
 
-    const communicationConsent = Boolean((req.body as { communication_consent?: boolean }).communication_consent);
-    const groups = Array.isArray((req.body as { groups?: unknown }).groups)
-      ? (req.body as { groups: string[] }).groups
+    const rawGroups = (req.body as { groups?: unknown }).groups;
+    const groups = Array.isArray(rawGroups)
+      ? rawGroups.filter((g): g is string => typeof g === 'string' && g.trim() !== '')
       : [];
-    const memberData: Partial<Member> = {
-      ...omitMemberControlFields(normalizedData),
-      ...resolveConsentForCreate(communicationConsent, 'public'),
-      minor_without_own_contact: Boolean(normalizedData.minor_without_own_contact),
-      duplicate_review_pending: duplicateWarnings.length > 0,
-      church_id: churchId,
-      active: true,
-      situation: 'ativo',
-      situation_changed_at: new Date().toISOString(),
-      congregation_id: congregationId,
-      children: normalizedData.children && Array.isArray(normalizedData.children)
-        ? normalizedData.children
-        : []
-    };
-
-    const { data: member, error: memberError } = await supabase
-      .from('members')
-      .insert([memberData])
-      .select()
-      .single();
-
-    if (memberError) {
-      console.error('Erro ao criar membro via link público:', memberError);
+    const groupsValidation = await validateGroups(groups, churchId);
+    if (!groupsValidation.isValid) {
       return res.status(400).json({
-        error: 'Erro ao criar membro',
-        details: memberError.message
+        error: 'Erro ao validar grupos',
+        details: groupsValidation.errorMessage || 'Um ou mais grupos são inválidos',
       });
     }
 
-    if (groups && Array.isArray(groups) && groups.length > 0 && member.id) {
-      for (const groupId of groups) {
-        try {
-          const { data: group } = await supabase
-            .from('groups')
-            .select('id')
-            .eq('id', groupId)
-            .eq('church_id', churchId)
-            .single();
+    const { count: pendingCount, error: pendingCountError } = await supabase
+      .from('member_registration_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('church_id', churchId);
 
-          if (group) {
-            const { data: existingLink } = await supabase
-              .from('member_groups')
-              .select('id')
-              .eq('member_id', member.id)
-              .eq('group_id', groupId)
-              .single();
+    if (pendingCountError) {
+      console.error('Erro ao contar cadastros pendentes:', pendingCountError.message);
+      return res.status(500).json({
+        error: 'Erro interno do servidor',
+        details: 'Não foi possível registrar o cadastro. Tente novamente.',
+      });
+    }
 
-            if (!existingLink) {
-              await supabase
-                .from('member_groups')
-                .insert([{
-                  member_id: member.id,
-                  group_id: groupId
-                }]);
-            }
-          }
-        } catch (groupError) {
-          console.error('Erro ao vincular grupo:', groupError);
-        }
-      }
+    if ((pendingCount ?? 0) >= PENDING_REGISTRATIONS_CAP) {
+      return res.status(409).json({
+        error: 'Fila de cadastros cheia',
+        code: 'PENDING_QUEUE_FULL',
+        details: 'Há muitos cadastros aguardando aprovação. Tente novamente mais tarde ou contate a secretaria da igreja.',
+      });
+    }
+
+    const pendingPayload = buildPendingPayload(normalizedData, {
+      congregationId,
+      groups,
+      communicationConsent: (req.body as { communication_consent?: unknown }).communication_consent,
+    });
+
+    const { data: pendingRequest, error: insertError } = await supabase
+      .from('member_registration_requests')
+      .insert([
+        {
+          church_id: churchId,
+          link_id: registrationLink.id,
+          link_name: registrationLink.notes?.trim() || null,
+          congregation_id: congregationId,
+          name: pendingPayload.name as string,
+          payload: pendingPayload,
+        },
+      ])
+      .select('id')
+      .single();
+
+    if (insertError || !pendingRequest) {
+      console.error('Erro ao registrar cadastro pendente:', insertError?.message);
+      return res.status(400).json({
+        error: 'Erro ao registrar cadastro',
+        details: insertError?.message ?? 'Não foi possível registrar o cadastro.',
+      });
     }
 
     if (registrationLink.max_uses !== null) {
@@ -293,7 +269,7 @@ export const createMemberViaPublicLink = async (
         .single();
 
       if (claimError || !claimed) {
-        await supabase.from('members').delete().eq('id', member.id);
+        await supabase.from('member_registration_requests').delete().eq('id', pendingRequest.id);
         return res.status(409).json({
           error: 'Limite de usos atingido',
           details: 'O limite máximo de cadastros deste link foi atingido. Tente novamente ou contate a igreja.'
@@ -310,56 +286,20 @@ export const createMemberViaPublicLink = async (
       }
     }
 
-    const actorId = registrationLink.created_by
-      ?? (
-        await supabase
-          .from('churches')
-          .select('user_id')
-          .eq('id', churchId)
-          .maybeSingle()
-      ).data?.user_id
-      ?? null;
-
-    if (actorId && member.id) {
-      const { error: auditError } = await supabase.from('audit_logs').insert({
-        user_id: actorId,
-        church_id: churchId,
-        entity: 'member',
-        entity_id: member.id,
-        action: 'create',
-        changes_before: null,
-        changes_after: {
-          name: member.name,
-          event: 'public_registration',
-          link_name: registrationLink.notes?.trim() || null,
-        },
-        ip: null,
-        user_agent: 'public-registration-link',
-      });
-      if (auditError) {
-        console.error('Falha ao registrar audit do cadastro público:', auditError);
-      }
-    }
-
     const { data: church } = await supabase
       .from('churches')
       .select('name')
       .eq('id', churchId)
       .single();
 
-    const {
-      duplicate_review_pending: _duplicateReviewPending,
-      ...publicMember
-    } = member;
-
     res.status(201).json({
-      message: 'Membro cadastrado com sucesso',
-      member: publicMember,
+      message: 'Cadastro enviado para aprovação',
+      status: 'pending',
       church_name: church?.name || 'Igreja'
     });
 
   } catch (error) {
-    console.error('Erro ao criar membro via link público:', error);
+    console.error('Erro ao registrar cadastro via link público:', error);
     res.status(500).json({
       error: 'Erro interno do servidor',
       details: error instanceof Error ? error.message : 'Erro desconhecido'

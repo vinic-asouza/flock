@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ViewSelector, type ViewMode } from '@/components/reports/ViewSelector';
+import { ActiveViewStickyBar, type ViewMode } from '@/components/reports/ActiveViewStickyBar';
 
 export function useTeachingViewParams() {
   const router = useRouter();
@@ -43,10 +43,11 @@ export function useTeachingViewParams() {
 export function TeachingViewSelector() {
   const { view, congregationId, setView } = useTeachingViewParams();
   return (
-    <ViewSelector
-      selectedView={view}
+    <ActiveViewStickyBar
+      viewMode={view}
       selectedCongregationId={congregationId}
-      onViewChange={setView}
+      onScopeChange={setView}
+      hideWhenSingleCongregation
     />
   );
 }

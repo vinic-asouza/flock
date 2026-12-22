@@ -1,15 +1,90 @@
-import { parseCSV, mapColumns, normalizeRow, CSVRow } from '../utils/csvParser';
+import {
+  CsvDelimiterAmbiguousError,
+  parseCSV,
+  mapColumns,
+  normalizeRow,
+  normalizeDate,
+  collectInvalidChildBirthDates,
+  listSkippedImportHeaders,
+  CSVRow,
+} from '../utils/csvParser';
 import { validateMember } from '../validators/memberValidator';
 import { Member } from '../types';
 import { supabaseAdmin as supabase } from './supabase';
 import {
+  collapseMemberName,
   collectDuplicateWarnings,
   DUPLICATE_WARNING_MESSAGES,
-  hasAnyContact,
+  hasPhoneOrWhatsapp,
   MemberIdentityRow,
   MISSING_CONTACT_WARNING,
   resolveConsentForCreate,
 } from '../utils/memberIdentity';
+import { calculateAge } from '../utils/ageCalculator';
+
+/** Datas preenchidas e inválidas → erro explícito (antes do normalize limpar o valor). */
+function collectInvalidDateErrors(row: CSVRow, rowNumber: number): ValidationError[] {
+  const checks: Array<{ field: keyof CSVRow; label: string }> = [
+    { field: 'birth', label: 'nascimento' },
+    { field: 'baptism_date', label: 'batismo' },
+    { field: 'admission_date', label: 'recebimento' },
+    { field: 'wedding_date', label: 'casamento' },
+  ];
+
+  const errors: ValidationError[] = [];
+  for (const { field, label } of checks) {
+    const raw = row[field];
+    if (typeof raw !== 'string' || raw.trim() === '') continue;
+    if (normalizeDate(raw) === null) {
+      errors.push({
+        row: rowNumber,
+        field: String(field),
+        message: `Data de ${label} inválida. Use DD/MM/AAAA`,
+        value: raw,
+      });
+    }
+  }
+
+  for (const { value } of collectInvalidChildBirthDates(row.children)) {
+    errors.push({
+      row: rowNumber,
+      field: 'children.birth',
+      message: 'Data de nascimento do filho inválida. Use DD/MM/AAAA',
+      value,
+    });
+  }
+
+  return errors;
+}
+
+export function collectRowValidationErrors(
+  mapped: CSVRow,
+  memberData: Partial<Member>,
+  rowNumber: number
+): ValidationError[] {
+  const rowErrors: ValidationError[] = collectInvalidDateErrors(mapped, rowNumber);
+  const invalidDateFields = new Set(rowErrors.map((e) => e.field));
+  const seen = new Set(rowErrors.map((e) => `${e.field}::${e.message}`));
+
+  const { error: validationError } = validateMember(memberData, { mode: 'import' });
+  if (validationError) {
+    for (const detail of validationError.details) {
+      const field = detail.path.join('.');
+      if (invalidDateFields.has(field)) continue;
+      const key = `${field}::${detail.message}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rowErrors.push({
+        row: rowNumber,
+        field,
+        message: detail.message,
+        value: detail.context?.value as string | undefined,
+      });
+    }
+  }
+
+  return rowErrors;
+}
 
 export interface ValidationError {
   row: number;
@@ -32,6 +107,8 @@ export interface ValidationResult {
     messages: string[];
   }>;
   preview: Partial<Member>[];
+  /** Colunas do CSV ignoradas (ex.: Idade, Status, Congregação) — aviso, não erro */
+  ignoredColumns?: string[];
 }
 
 export interface ImportResult {
@@ -107,7 +184,7 @@ function buildMemberFromCSVRow(
     : undefined;
 
   return {
-    name: row.name || '',
+    name: collapseMemberName(row.name || ''),
     birth: birthDate,
     gender: row.gender as 'Masculino' | 'Feminino' | undefined,
     marital_status: maritalStatus as Member['marital_status'],
@@ -171,52 +248,30 @@ export async function validateCSV(
           }]
         }],
         warnings: [],
-        preview: []
+        preview: [],
+        ignoredColumns: [],
       };
     }
+
+    const ignoredColumns = listSkippedImportHeaders(Object.keys(csvRows[0]));
     
     // Mapeia colunas
     const mappedRows = mapColumns(csvRows);
-    
-    // Normaliza dados
-    const normalizedRows = mappedRows.map(normalizeRow);
-    
-    // Prepara todos os dados dos membros primeiro
-    const memberDataList: Array<{ data: Partial<Member>; rowNumber: number }> = [];
-    
-    for (let i = 0; i < normalizedRows.length; i++) {
-      const row = normalizedRows[i];
-      const rowNumber = i + 2; // +2 porque linha 1 é cabeçalho e arrays começam em 0
-      
-      const memberData = buildMemberFromCSVRow(row, congregationId, rowNumber);
-      memberDataList.push({ data: memberData, rowNumber });
-    }
-    
+
     const knownMembers = await loadChurchIdentities(churchId);
     const errors: Array<{ row: number; errors: ValidationError[] }> = [];
     const warnings: Array<{ row: number; messages: string[] }> = [];
     const validRows: Partial<Member>[] = [];
-    
-    for (const { data: memberData, rowNumber } of memberDataList) {
-      const rowErrors: ValidationError[] = [];
-      
-      const { error: validationError } = validateMember(memberData, { mode: 'import' });
-      
-      if (validationError) {
-        const validationRowErrors: ValidationError[] = validationError.details.map(detail => ({
-          row: rowNumber,
-          field: detail.path.join('.'),
-          message: detail.message,
-          value: detail.context?.value as string | undefined
-        }));
-        rowErrors.push(...validationRowErrors);
-      }
-      
+
+    for (let i = 0; i < mappedRows.length; i++) {
+      const mapped = mappedRows[i];
+      const rowNumber = i + 2; // +2 porque linha 1 é cabeçalho e arrays começam em 0
+      const normalized = normalizeRow(mapped);
+      const memberData = buildMemberFromCSVRow(normalized, congregationId, rowNumber);
+      const rowErrors = collectRowValidationErrors(mapped, memberData, rowNumber);
+
       if (rowErrors.length > 0) {
-        errors.push({
-          row: rowNumber,
-          errors: rowErrors
-        });
+        errors.push({ row: rowNumber, errors: rowErrors });
         continue;
       }
 
@@ -232,21 +287,22 @@ export async function validateCSV(
       });
       validRows.push(memberData);
     }
-    
-    // Preview de todas as linhas válidas
-    const preview = validRows;
-    
+
     return {
       valid: errors.length === 0,
-      totalRows: normalizedRows.length,
+      totalRows: mappedRows.length,
       validRows: validRows.length,
       invalidRows: errors.length,
       errors,
       warnings,
-      preview
+      preview: validRows,
+      ignoredColumns,
     };
     
   } catch (error) {
+    if (error instanceof CsvDelimiterAmbiguousError) {
+      throw error;
+    }
     return {
       valid: false,
       totalRows: 0,
@@ -261,7 +317,8 @@ export async function validateCSV(
         }]
       }],
       warnings: [],
-      preview: []
+      preview: [],
+      ignoredColumns: [],
     };
   }
 }
@@ -282,7 +339,8 @@ async function loadChurchIdentities(churchId: string): Promise<MemberIdentityRow
 
 function memberRowWarnings(member: Partial<Member>, knownMembers: MemberIdentityRow[]): string[] {
   const messages: string[] = [];
-  if (!hasAnyContact(member)) {
+  const age = calculateAge(member.birth);
+  if (age !== null && age >= 18 && !hasPhoneOrWhatsapp(member)) {
     messages.push(MISSING_CONTACT_WARNING);
   }
   for (const warning of collectDuplicateWarnings(member, knownMembers)) {
@@ -325,23 +383,27 @@ export async function importMembers(
     }
 
     const mappedRows = mapColumns(csvRows);
-    const normalizedRows = mappedRows.map(normalizeRow);
     const errors: Array<{ row: number; errors: string[] }> = [];
     const warnings: Array<{ row: number; messages: string[] }> = [];
     const membersToImport: Array<{ rowNumber: number; member: Partial<Member> }> = [];
     const knownMembers = await loadChurchIdentities(churchId);
     const consent = resolveConsentForCreate(communicationConsent, 'import');
 
-    for (let i = 0; i < normalizedRows.length; i++) {
-      const row = normalizedRows[i];
+    for (let i = 0; i < mappedRows.length; i++) {
+      const mapped = mappedRows[i];
       const rowNumber = i + 2;
-      const memberData = buildMemberFromCSVRow(row, congregationId, rowNumber);
-      const { error: validationError } = validateMember(memberData, { mode: 'import' });
+      const normalized = normalizeRow(mapped);
+      const memberData = buildMemberFromCSVRow(normalized, congregationId, rowNumber);
+      const rowValidationMessages = collectRowValidationErrors(
+        mapped,
+        memberData,
+        rowNumber
+      ).map((e) => e.message);
 
-      if (validationError) {
+      if (rowValidationMessages.length > 0) {
         errors.push({
           row: rowNumber,
-          errors: validationError.details.map(detail => detail.message)
+          errors: rowValidationMessages,
         });
         continue;
       }
@@ -398,7 +460,7 @@ export async function importMembers(
 
     return {
       success: importedCount > 0,
-      totalRows: normalizedRows.length,
+      totalRows: mappedRows.length,
       importedRows: importedCount,
       errorRows: errors.length + importErrors.length,
       skippedRows: 0,
@@ -407,6 +469,9 @@ export async function importMembers(
       warnings,
     };
   } catch (error) {
+    if (error instanceof CsvDelimiterAmbiguousError) {
+      throw error;
+    }
     return {
       success: false,
       totalRows: 0,

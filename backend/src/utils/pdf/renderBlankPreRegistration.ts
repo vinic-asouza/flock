@@ -8,6 +8,7 @@ import {
   drawUnderlineField,
   endPdfResponse,
 } from './index';
+import { formatDateForFilename } from './format';
 
 export const PRE_REGISTRATION_PDF_TITLE = 'Ficha de pré-cadastro';
 
@@ -25,7 +26,7 @@ export function buildPreRegistrationFilename(
   date: Date = new Date()
 ): string {
   const churchSlug = slugifyChurchName(churchName);
-  const exportDate = date.toISOString().split('T')[0];
+  const exportDate = formatDateForFilename(date);
   return `ficha-pre-cadastro-${churchSlug}-${exportDate}.pdf`;
 }
 

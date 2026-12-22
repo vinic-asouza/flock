@@ -1,67 +1,75 @@
 'use client';
 
 import { BarChartData } from '@/types';
+import { CHART_STROKE } from '@/utils/chartPalette';
+import { formatPercentPtBr } from '@/utils';
 
 interface BarChartProps {
   data: BarChartData[];
   orientation?: 'horizontal' | 'vertical';
   maxBars?: number;
   showPercentage?: boolean;
+  /** `max` = maior barra 100%; `total` = largura/altura = valor/soma (proporção real). */
+  scaleBy?: 'max' | 'total';
 }
 
-export function BarChart({ 
-  data, 
-  orientation = 'vertical', 
+export function BarChart({
+  data,
+  orientation = 'vertical',
   maxBars = 10,
-  showPercentage = false
+  showPercentage = false,
+  scaleBy = 'max',
 }: BarChartProps) {
   if (!data || data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500">
+      <div className="flex h-64 items-center justify-center text-gray-500">
         Nenhum dado disponível
       </div>
     );
   }
 
-  // Limitar número de barras e ordenar por valor
-  const sortedData = data
-    .sort((a, b) => b.value - a.value)
-    .slice(0, maxBars);
+  const sortedData = [...data].sort((a, b) => b.value - a.value).slice(0, maxBars);
+  const seriesWithoutTotal = sortedData.filter((item) => item.label !== 'Total');
+  const maxValue = Math.max(...sortedData.map((item) => item.value), 1);
+  const totalValue = seriesWithoutTotal.reduce((sum, item) => sum + item.value, 0);
+  const scaleDenominator = scaleBy === 'total' ? Math.max(totalValue, 1) : maxValue;
 
-  const maxValue = Math.max(...sortedData.map(item => item.value));
-  
-  // Calcular total real (excluindo itens com label "Total" para cálculo de porcentagem)
-  const totalForPercentage = showPercentage 
-    ? sortedData
-        .filter(item => item.label !== 'Total')
-        .reduce((sum, item) => sum + item.value, 0)
-    : 0;
+  const totalForPercentage = showPercentage ? totalValue : 0;
 
   if (orientation === 'horizontal') {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {sortedData.map((item, index) => {
-          const percentage = (item.value / maxValue) * 100;
-          
+          const percentage = (item.value / scaleDenominator) * 100;
+          const color = item.color || CHART_STROKE;
+
           return (
-            <div key={index} className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-700 truncate">{item.label}</span>
-                <span className="text-gray-600 font-medium">
-                  {item.value}
+            <div key={`${item.label}-${index}`} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="flex min-w-0 items-center gap-2 text-gray-700">
+                  <span className="truncate">{item.label}</span>
+                  {item.badge ? (
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  <span className="font-semibold text-primary">{item.value.toLocaleString('pt-BR')}</span>
                   {showPercentage && item.label !== 'Total' && totalForPercentage > 0 && (
-                    <span className="text-gray-500 ml-1">
-                      ({(item.value / totalForPercentage * 100).toFixed(1)}%)
+                    <span className="ml-1 text-gray-500">
+                      ({formatPercentPtBr((item.value / totalForPercentage) * 100)})
                     </span>
                   )}
                 </span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent-50">
                 <div
-                  className="h-2 rounded-full transition-all duration-300"
+                  className="h-full rounded-full"
                   style={{
                     width: `${percentage}%`,
-                    backgroundColor: item.color,
+                    backgroundColor: color,
+                    minWidth: item.value > 0 ? '6px' : '0px',
                   }}
                 />
               </div>
@@ -72,27 +80,27 @@ export function BarChart({
     );
   }
 
-  // Gráfico vertical
   return (
-    <div className="flex items-end justify-between h-64 space-x-2">
+    <div className="flex h-64 items-end justify-between gap-2">
       {sortedData.map((item, index) => {
-        const percentage = (item.value / maxValue) * 100;
-        const height = (percentage / 100) * 200; // Altura máxima de 200px
-        
+        const percentage = (item.value / scaleDenominator) * 100;
+        const barHeight = (percentage / 100) * 200;
+        const color = item.color || CHART_STROKE;
+
         return (
-          <div key={index} className="flex flex-col items-center flex-1">
-            <div className="text-xs text-gray-600 mb-1 text-center">
-              {item.value}
+          <div key={`${item.label}-${index}`} className="flex flex-1 flex-col items-center">
+            <div className="mb-1 text-center text-xs font-semibold tabular-nums text-primary">
+              {item.value.toLocaleString('pt-BR')}
             </div>
             <div
-              className="w-full rounded-t transition-all duration-300 hover:opacity-80"
+              className="w-full rounded-t-md hover:opacity-90"
               style={{
-                height: `${height}px`,
-                backgroundColor: item.color,
+                height: `${barHeight}px`,
+                backgroundColor: color,
                 minHeight: item.value > 0 ? '4px' : '0px',
               }}
             />
-            <div className="text-xs text-gray-700 mt-2 text-center transform -rotate-45 origin-left">
+            <div className="mt-2 origin-left -rotate-45 text-center text-xs text-gray-600">
               {item.label}
             </div>
           </div>

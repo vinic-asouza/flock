@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import {
   MEMBER_EXPORT_CATEGORIES,
-  MEMBER_EXPORT_FIELD_OPTIONS,
+  MEMBER_PDF_EXPORT_FIELD_OPTIONS,
   type MemberExportFieldCategory,
 } from './memberExportFields';
+import toast from 'react-hot-toast';
 
 interface ExportMembersModalProps {
   isOpen: boolean;
@@ -16,12 +18,13 @@ interface ExportMembersModalProps {
   onExport: (selectedFields: string[]) => Promise<void>;
 }
 
-const FIELD_OPTIONS = MEMBER_EXPORT_FIELD_OPTIONS;
+const FIELD_OPTIONS = MEMBER_PDF_EXPORT_FIELD_OPTIONS;
 const CATEGORIES = MEMBER_EXPORT_CATEGORIES;
 
 export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersModalProps) {
   const [selectedFields, setSelectedFields] = useState<string[]>(['name', 'phone', 'email']);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const handleClose = () => {
     if (!exporting) onClose();
@@ -46,12 +49,15 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
 
   const handleExport = async () => {
     if (selectedFields.length === 0) {
-      alert('Selecione pelo menos um campo para exportar');
+      const message = 'Selecione pelo menos um campo para exportar.';
+      setExportError(message);
+      toast.error(message);
       return;
     }
 
     try {
       setExporting(true);
+      setExportError(null);
       await onExport(selectedFields);
       onClose();
     } catch {
@@ -86,12 +92,12 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
           </Button>
           <Button
             onClick={handleExport}
-            disabled={exporting || selectedFields.length === 0}
+            disabled={exporting}
             className="inline-flex items-center justify-center gap-2 min-h-11 w-full sm:w-auto"
           >
             {exporting ? (
               <>
-                <Loader2 size={18} className="animate-spin" />
+                <Spinner size={18} />
                 Exportando...
               </>
             ) : (
@@ -105,9 +111,24 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
       }
     >
       <div className="p-4 sm:p-6">
+        {exportError && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="break-words text-sm text-red-700">{exportError}</p>
+          </div>
+        )}
+
+        {selectedFields.length === 0 && !exportError && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="break-words text-sm text-amber-800">
+              Selecione pelo menos um campo para exportar.
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 mb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-gray-600">
-            <span className="font-medium text-gray-900">{selectedFields.length}</span> campos selecionados
+          <div className="text-sm text-muted">
+            <span className="font-medium text-foreground">{selectedFields.length}</span>{' '}
+            {selectedFields.length === 1 ? 'campo selecionado' : 'campos selecionados'}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -122,7 +143,7 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-sm text-gray-600 hover:text-gray-800 font-medium transition-colors min-h-9 px-2"
+              className="text-sm text-muted hover:text-foreground font-medium transition-colors min-h-9 px-2"
               disabled={exporting}
             >
               Limpar seleção
@@ -133,7 +154,7 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
         <div className="space-y-6">
             {(Object.keys(CATEGORIES) as MemberExportFieldCategory[]).map((category) => (
             <div key={category}>
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">
+              <h3 className="text-sm font-semibold text-foreground mb-3">
                 {CATEGORIES[category]}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -144,7 +165,7 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
                       flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all min-h-11
                       ${selectedFields.includes(field.id)
                         ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        : 'border-primary/10 hover:border-primary/15 bg-white'
                       }
                       ${exporting ? 'opacity-50 cursor-not-allowed' : ''}
                     `}
@@ -154,9 +175,9 @@ export function ExportMembersModal({ isOpen, onClose, onExport }: ExportMembersM
                       checked={selectedFields.includes(field.id)}
                       onChange={() => handleToggleField(field.id)}
                       disabled={exporting}
-                      className="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary focus:ring-2"
+                      className="w-4 h-4 text-primary border-primary/15 rounded focus:ring-accent-500 focus:ring-2"
                     />
-                    <span className="text-sm font-medium text-gray-700">
+                    <span className="text-sm font-medium text-brand-700">
                       {field.label}
                     </span>
                   </label>

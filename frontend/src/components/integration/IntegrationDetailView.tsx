@@ -1,6 +1,7 @@
 'use client';
 
-import { Clipboard, Info, Loader2, Trash2, User, UserPlus, XCircle } from 'lucide-react';
+import { Clipboard, Info, Trash2, User, UserPlus, XCircle } from 'lucide-react';
+import { Spinner } from '@/components/ui/Spinner';
 import { EntityDetailLayout, useEntityTab } from '@/components/entity-detail';
 import { ContactRowsList } from '@/components/ui/ContactRow';
 import { Button } from '@/components/ui/Button';
@@ -8,15 +9,11 @@ import { Card } from '@/components/ui/Card';
 import { Tabs } from '@/components/ui/Tabs';
 import { IntegrationMember } from '@/types';
 import { formatPhone } from '@/utils';
-import { getCongregationDisplayName } from '@/utils/congregation';
-import { formatMemberName } from '@/utils/formatMemberName';
-import { getNameInitials } from '@/utils/getNameInitials';
 import {
   admissionLabels,
   buildEcclesiasticalItems,
   genderLabels,
   maritalLabels,
-  statusClasses,
   statusLabels
 } from './integrationLabels';
 
@@ -35,17 +32,29 @@ const DETAIL_GRID = 'grid grid-cols-1 gap-6 min-[1920px]:grid-cols-2';
 interface IntegrationDetailViewProps {
   member: IntegrationMember;
   readOnly?: boolean;
+  canHardDelete?: boolean;
   discarding?: boolean;
   onConvert?: () => void;
   onDiscard?: () => void;
+  onHardDelete?: () => void;
   onRemove?: () => void;
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <div className="min-w-0 overflow-hidden border-b border-primary/10">
+      <h2 className="-mb-px inline-flex min-h-11 items-center border-b-2 border-primary py-2 text-sm font-medium text-primary">
+        {children}
+      </h2>
+    </div>
+  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm font-medium text-gray-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-gray-900">{children}</dd>
+      <dt className="text-sm font-medium text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -64,6 +73,19 @@ function formatDateSafe(date?: string | null): string {
   const parsed = new Date(date);
   if (isNaN(parsed.getTime())) return '—';
   return parsed.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}
+
+function formatDateTimeSafe(date?: string | null): string {
+  if (!date) return '—';
+  const parsed = new Date(date);
+  if (isNaN(parsed.getTime())) return formatDateSafe(date);
+  return parsed.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function calculateAgeSafe(birth?: string | null): number | null {
@@ -89,105 +111,116 @@ function calculateAgeSafe(birth?: string | null): number | null {
 export function IntegrationDetailView({
   member,
   readOnly = false,
+  canHardDelete = false,
   discarding = false,
   onConvert,
   onDiscard,
+  onHardDelete,
   onRemove
 }: IntegrationDetailViewProps) {
   const { activeTab, setActiveTab } = useEntityTab(INTEGRATION_TABS, 'ficha');
   const age = calculateAgeSafe(member.birth);
   const ecclesiasticalItems = buildEcclesiasticalItems(member);
-  const initials = getNameInitials(member.name);
   const inProgress = member.status === 'em_progresso';
   const integrated = member.status === 'integrado';
+  const discarded = member.status === 'descartado';
+  const hasContact = Boolean(member.phone || member.whatsapp);
   const admissionLabel = member.expected_admission_type
     ? admissionLabels[member.expected_admission_type] || member.expected_admission_type
     : null;
+  const showHardDelete = canHardDelete && !integrated && Boolean(onHardDelete);
+  // Remover da lista chama DELETE (admin/owner); editor não vê ação que falharia com 403
+  const showRemoveFromList = integrated && canHardDelete && Boolean(onRemove);
+  const showActions = inProgress || showRemoveFromList || showHardDelete;
 
   return (
     <EntityDetailLayout
       aside={
-        <Card className="space-y-4">
-          <div className="flex items-center gap-3">
-            <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-              aria-hidden
-            >
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium uppercase text-gray-900">
-                {formatMemberName(member.name)}
-              </p>
-              <span
-                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                  statusClasses[member.status] ?? 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                {statusLabels[member.status] ?? member.status}
-              </span>
-            </div>
-          </div>
+        <>
+          <section className="space-y-4">
+            <SectionTitle>Contatos</SectionTitle>
+            <Card>
+              {hasContact ? (
+                <ContactRowsList labeled phone={member.phone} whatsapp={member.whatsapp} />
+              ) : (
+                <p className="text-sm text-muted">Nenhum contato informado.</p>
+              )}
+            </Card>
+          </section>
 
-          <dl className="space-y-3">
-            <Field label="Congregação prevista">
-              {getCongregationDisplayName(member.expected_congregation) || 'Não definida'}
-            </Field>
-            <Field label="Atualizado em">{formatDateSafe(member.updated_at)}</Field>
-          </dl>
+          <div className="space-y-4">
+            <dl>
+              <Field label="Atualizado em">{formatDateTimeSafe(member.updated_at)}</Field>
+            </dl>
 
-          <ContactRowsList phone={member.phone} whatsapp={member.whatsapp} />
-
-          {inProgress || integrated ? (
-            <div className="flex flex-col gap-2 border-t border-gray-200 pt-4">
-              {inProgress ? (
-                <>
+            {showActions ? (
+              <div className="flex flex-col gap-2 border-t border-primary/10 pt-4">
+                {inProgress ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      onClick={onConvert}
+                      disabled={readOnly}
+                      title={readOnly ? READER_TOOLTIP : undefined}
+                      className="min-h-11 w-full"
+                    >
+                      <UserPlus size={16} className="mr-2 shrink-0" />
+                      Integrar
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={onDiscard}
+                      disabled={readOnly || discarding}
+                      title={readOnly ? READER_TOOLTIP : undefined}
+                      className="min-h-11 w-full"
+                    >
+                      {discarding ? (
+                        <>
+                          <Spinner size="sm" className="mr-2 shrink-0" />
+                          Descartando...
+                        </>
+                      ) : (
+                        <>
+                          <XCircle size={16} className="mr-2 shrink-0" />
+                          Descartar
+                        </>
+                      )}
+                    </Button>
+                  </>
+                ) : null}
+                {showRemoveFromList ? (
                   <Button
-                    variant="primary"
-                    onClick={onConvert}
+                    variant="danger"
+                    onClick={onRemove}
                     disabled={readOnly}
                     title={readOnly ? READER_TOOLTIP : undefined}
                     className="min-h-11 w-full"
                   >
-                    <UserPlus size={16} className="mr-2 shrink-0" />
-                    Integrar
+                    <Trash2 size={16} className="mr-2 shrink-0" />
+                    Remover da lista
                   </Button>
+                ) : null}
+                {showHardDelete ? (
                   <Button
                     variant="danger"
-                    onClick={onDiscard}
-                    disabled={readOnly || discarding}
+                    onClick={onHardDelete}
+                    disabled={readOnly}
                     title={readOnly ? READER_TOOLTIP : undefined}
                     className="min-h-11 w-full"
                   >
-                    {discarding ? (
-                      <>
-                        <Loader2 size={16} className="mr-2 shrink-0 animate-spin" />
-                        Descartando...
-                      </>
-                    ) : (
-                      <>
-                        <XCircle size={16} className="mr-2 shrink-0" />
-                        Descartar
-                      </>
-                    )}
+                    <Trash2 size={16} className="mr-2 shrink-0" />
+                    Excluir
                   </Button>
-                </>
-              ) : null}
-              {integrated ? (
-                <Button
-                  variant="danger"
-                  onClick={onRemove}
-                  disabled={readOnly}
-                  title={readOnly ? READER_TOOLTIP : undefined}
-                  className="min-h-11 w-full"
-                >
-                  <Trash2 size={16} className="mr-2 shrink-0" />
-                  Remover da lista
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </Card>
+                ) : null}
+                {discarded && !showHardDelete ? (
+                  <p className="text-xs text-muted">
+                    Status Descartado. Altere o status em Editar para reativar o integrante.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </>
       }
     >
       <Tabs
@@ -201,13 +234,13 @@ export function IntegrationDetailView({
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {activeTab === 'ficha' ? (
           <div className={DETAIL_GRID}>
             <Card className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                <User className="h-4 w-4 text-gray-400" />
+              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <User className="h-4 w-4 text-brand-500" />
                 Informações pessoais
               </h3>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -222,39 +255,13 @@ export function IntegrationDetailView({
                     : '—'}
                 </Field>
                 <Field label="Tipo de recebimento previsto">{admissionLabel || '—'}</Field>
-                <Field label="Telefone">
-                  {member.phone ? (
-                    <a
-                      href={`tel:${member.phone.replace(/\D/g, '')}`}
-                      className="text-primary hover:underline"
-                    >
-                      {formatPhone(member.phone)}
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </Field>
-                <Field label="WhatsApp">
-                  {member.whatsapp ? (
-                    <a
-                      href={`https://wa.me/${member.whatsapp.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      {formatPhone(member.whatsapp)}
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </Field>
               </dl>
             </Card>
 
             {ecclesiasticalItems.length > 0 ? (
               <Card className="space-y-4">
-                <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-                  <Clipboard className="h-4 w-4 text-gray-400" />
+                <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Clipboard className="h-4 w-4 text-brand-500" />
                   Informações eclesiásticas
                 </h3>
                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -271,8 +278,8 @@ export function IntegrationDetailView({
 
         {activeTab === 'acompanhamento' ? (
           <Card className="space-y-4">
-            <h3 className="flex items-center gap-2 text-sm font-medium text-gray-900">
-              <Info className="h-4 w-4 text-gray-400" />
+            <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Info className="h-4 w-4 text-brand-500" />
               Acompanhamento
             </h3>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -283,8 +290,8 @@ export function IntegrationDetailView({
               <Field label="Status">{statusLabels[member.status] ?? member.status}</Field>
             </dl>
             <div>
-              <dt className="text-sm font-medium text-gray-500">Observações</dt>
-              <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-900">
+              <dt className="text-sm font-medium text-muted">Observações</dt>
+              <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-foreground">
                 {member.notes || 'Nenhuma anotação registrada'}
               </dd>
             </div>

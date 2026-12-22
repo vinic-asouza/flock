@@ -8,24 +8,22 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useIbgeData } from '@/hooks/useIbgeData';
-
-// Regex para validar telefone brasileiro
-const phoneRegex = /^[\d\s\(\)\-]{10,15}$/;
+import { maskPhoneInput, normalizeBrazilPhoneDigits } from '@/utils';
 
 // Função para criar schema de validação (permite acesso às cidades do estado)
 const createCongregationSchema = (cities: Array<{ nome: string }> = []) => z.object({
-  name: z.string()
+  name: z.string({ required_error: 'Nome é obrigatório' })
     .min(2, 'Nome deve ter pelo menos 2 caracteres')
     .max(100, 'Nome não pode ter mais de 100 caracteres'),
   abbreviation: z.string()
     .max(20, 'Abreviação não pode ter mais de 20 caracteres')
     .optional()
     .or(z.literal('')),
-  address: z.string()
+  address: z.string({ required_error: 'Endereço é obrigatório' })
     .min(5, 'Endereço deve ter pelo menos 5 caracteres')
     .max(255, 'Endereço não pode ter mais de 255 caracteres'),
-  city: z.string()
-    .min(2, 'Cidade é obrigatória')
+  city: z.string({ required_error: 'Cidade é obrigatória' })
+    .min(1, 'Cidade é obrigatória')
     .max(100, 'Cidade não pode ter mais de 100 caracteres')
     .refine((val: string) => {
       if (!val || val.trim() === '') return false;
@@ -37,7 +35,8 @@ const createCongregationSchema = (cities: Array<{ nome: string }> = []) => z.obj
     }, {
       message: 'A cidade selecionada não pertence ao estado escolhido'
     }),
-  state: z.string()
+  state: z.string({ required_error: 'Estado é obrigatório' })
+    .min(1, 'Estado é obrigatório')
     .length(2, 'Estado deve ser uma sigla de 2 caracteres (ex: SP, RJ)'),
   leader: z.string()
     .max(100, 'Nome do líder não pode ter mais de 100 caracteres')
@@ -49,9 +48,8 @@ const createCongregationSchema = (cities: Array<{ nome: string }> = []) => z.obj
     .or(z.literal(''))
     .refine((val: string | undefined) => {
       if (!val || val.trim() === '') return true; // Opcional
-      // Remover formatação para validar apenas números
-      const numbersOnly = val.replace(/\D/g, '');
-      return numbersOnly.length >= 10 && numbersOnly.length <= 11 && phoneRegex.test(val);
+      const numbersOnly = normalizeBrazilPhoneDigits(val);
+      return numbersOnly.length >= 10 && numbersOnly.length <= 11;
     }, {
       message: 'Telefone inválido. Deve conter 10 ou 11 dígitos (com ou sem formatação)'
     }),
@@ -86,16 +84,6 @@ interface CongregationFormProps {
   onSubmitBlockedChange?: (blocked: boolean) => void;
 }
 
-// Função para formatar telefone
-const formatPhone = (value: string): string => {
-  const numbers = value.replace(/\D/g, '');
-  if (numbers.length <= 10) {
-    return numbers.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
-  } else {
-    return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
-  }
-};
-
 export function CongregationForm({
   congregation,
   onSubmit,
@@ -129,12 +117,22 @@ export function CongregationForm({
     setValue,
     watch,
     reset,
+    clearErrors,
+    trigger,
   } = useForm<CongregationFormData>({
     resolver: zodResolver(dynamicSchema),
     mode: 'onChange', // Validar enquanto o usuário digita
-    defaultValues: mode === 'create' ? {} : {
-      // Para modo edit, deixar vazio e usar reset
-    },
+    defaultValues: mode === 'create'
+      ? {
+          name: '',
+          abbreviation: '',
+          address: '',
+          city: '',
+          state: '',
+          leader: '',
+          phone: '',
+        }
+      : undefined,
   });
 
   const selectedState = watch('state');
@@ -188,18 +186,31 @@ export function CongregationForm({
 
   // Inicializar display formatado
   useEffect(() => {
-    if (congregation && congregation.phone) {
-      setPhoneDisplay(formatPhone(congregation.phone));
+    if (congregation?.phone) {
+      setPhoneDisplay(maskPhoneInput(congregation.phone));
     } else {
       setPhoneDisplay('');
     }
   }, [congregation]);
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    const formatted = formatPhone(value);
+  const applyPhoneFromRaw = (raw: string) => {
+    const digits = normalizeBrazilPhoneDigits(raw);
+    const formatted = maskPhoneInput(raw);
     setPhoneDisplay(formatted);
-    setValue('phone', value.replace(/\D/g, ''));
+    setValue('phone', digits, { shouldValidate: true, shouldDirty: true });
+    if (digits.length === 0 || (digits.length >= 10 && digits.length <= 11)) {
+      clearErrors('phone');
+    }
+  };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    applyPhoneFromRaw(e.target.value);
+  };
+
+  // Colar "+55 (11) 3333-1202" passa do maxLength do input; ler clipboard cru
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    applyPhoneFromRaw(e.clipboardData.getData('text'));
   };
 
   const handleFormSubmit = async (data: CongregationFormData) => {
@@ -209,11 +220,11 @@ export function CongregationForm({
     try {
       await onSubmit(data);
 
-      // Limpar displays formatados após sucesso
+      // Limpar displays formatados apenas após sucesso
       setPhoneDisplay('');
       reset();
     } catch {
-      // Erro será tratado pelo componente pai
+      // Erro tratado pelo componente pai — preservar campos do formulário
     }
   };
 
@@ -225,7 +236,7 @@ export function CongregationForm({
     >
       {/* Informações Básicas */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Informações Básicas
         </h3>
 
@@ -266,7 +277,7 @@ export function CongregationForm({
 
       {/* Localização */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+        <h3 className="text-lg font-medium text-foreground border-b border-primary/10 pb-2">
           Localização
         </h3>
 
@@ -331,6 +342,10 @@ export function CongregationForm({
             placeholder="(11) 99999-9999"
             value={phoneDisplay}
             onChange={handlePhoneChange}
+            onPaste={handlePhonePaste}
+            onBlur={() => {
+              void trigger('phone');
+            }}
             maxLength={20}
             isLoading={isLoading}
             disabled={isLoading}
@@ -339,7 +354,7 @@ export function CongregationForm({
         </div>
 
         {errorStates && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700 mb-2">
               Não foi possível carregar a lista de estados: {errorStates}
             </p>
@@ -350,7 +365,7 @@ export function CongregationForm({
         )}
 
         {errorCities && selectedStateMeta && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-sm text-red-700 mb-2">
               Não foi possível carregar as cidades de {selectedStateMeta.nome}: {errorCities}
             </p>
@@ -373,7 +388,7 @@ export function CongregationForm({
       )}
 
       {showActions && (
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-gray-200 bg-white/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-primary/10 bg-white/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
           <Button
             type="button"
             variant="secondary"

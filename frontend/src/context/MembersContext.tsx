@@ -121,15 +121,19 @@ export function MembersProvider({ children }: { children: ReactNode }) {
     sort_order: 'desc'
   });
   const loadRequestRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Função para carregar membros do servidor.
-  // Só a última chamada atualiza a lista: uma resposta antiga não pode
-  // recolocar dados velhos nem tirar o loading de uma busca ainda em curso.
+  // Cancela a requisição anterior via AbortController e só aplica a última resposta.
   const loadMembers = useCallback(async (
     filters: MemberFilters, 
     sorting: { sort_by: string; sort_order: 'asc' | 'desc' }, 
     page: number
   ) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     const requestId = ++loadRequestRef.current;
     setLoading(true);
     setError(null);
@@ -147,12 +151,12 @@ export function MembersProvider({ children }: { children: ReactNode }) {
         limit: 10
       };
 
-      const response = await apiService.listMembers(params);
+      const response = await apiService.listMembers(params, { signal: controller.signal });
       if (requestId !== loadRequestRef.current) return;
       setMembers(response.data);
       setPagination(response.pagination);
     } catch (err: unknown) {
-      if (requestId !== loadRequestRef.current) return;
+      if (controller.signal.aborted || requestId !== loadRequestRef.current) return;
       const errorMessage = err instanceof Error ? err.message : 'Erro desconhecido';
       setError(`Erro ao carregar membros: ${errorMessage}`);
     } finally {
@@ -256,8 +260,13 @@ function filtersToApiParams(filters: MemberFilters, sorting?: { sort_by: string;
   if (filters.state && filters.state.trim()) params.state = filters.state.trim();
   if (filters.city && filters.city.trim()) params.city = filters.city.trim();
   if (filters.neighborhood && filters.neighborhood.trim()) params.neighborhood = filters.neighborhood.trim();
-  if (filters.ageFrom && filters.ageFrom.trim()) params.age_from = parseInt(filters.ageFrom);
-  if (filters.ageTo && filters.ageTo.trim()) params.age_to = parseInt(filters.ageTo);
+  let ageFrom = filters.ageFrom?.trim() ? parseInt(filters.ageFrom.trim(), 10) : undefined;
+  let ageTo = filters.ageTo?.trim() ? parseInt(filters.ageTo.trim(), 10) : undefined;
+  if (ageFrom !== undefined && ageTo !== undefined && !Number.isNaN(ageFrom) && !Number.isNaN(ageTo) && ageFrom > ageTo) {
+    [ageFrom, ageTo] = [ageTo, ageFrom];
+  }
+  if (ageFrom !== undefined && !Number.isNaN(ageFrom)) params.age_from = ageFrom;
+  if (ageTo !== undefined && !Number.isNaN(ageTo)) params.age_to = ageTo;
   if (filters.occupation && filters.occupation.trim()) params.occupation = filters.occupation.trim();
   if (filters.birthDateFrom && filters.birthDateFrom.trim()) params.birth_date_from = filters.birthDateFrom.trim();
   if (filters.birthDateTo && filters.birthDateTo.trim()) params.birth_date_to = filters.birthDateTo.trim();

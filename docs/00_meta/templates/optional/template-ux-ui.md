@@ -2,15 +2,16 @@
 type: template-linear
 agente: UX/UI Designer
 destino: Issue Linear via MCP
-ultima_atualizacao: 2026-08-31
+versao: "2.0.0"
+ultima_atualizacao: 2026-12-04
 ---
 
 # Template — Especificação de UX/UI (Linear)
 
 > **Não salve este conteúdo como arquivo no repositório.**  
-> Publique na **própria Issue do Linear** via MCP, **depois** do Product Analyst e **antes** do Software Architect.  
-> Workflow: `docs/00_meta/linear-cursor-workflow.md` §8.3  
-> MDC: `.cursor/rules/ux-ui-designer.mdc`
+> Publique na **própria Issue do Linear** via MCP, na etapa `Todo`, após o Product Analyst e antes do Software Architect.  
+> Workflow: `knowledge/00_meta/linear-cursor-workflow.md` §8.3  
+> MDC: `.cursor/rules/optional/ux-ui-designer.mdc`
 
 Escolha **um** dos três blocos conforme a classificação aplicada.
 
@@ -88,17 +89,17 @@ Use para telas, seções e componentes grandes.
 _Problema de uso + direção da solução, 2–4 frases._
 
 ### Superfícies e Personas
-- Superfície: Painel / landing / público / auth / Admin OPS
+- Superfície: [as superfícies do projeto, ver KB]
 - Personas/roles:
 - Jornada: J# —
 
-Consulte: `docs/01_produto/personas-e-usuarios.md`, `docs/01_produto/jornadas-de-usuario.md`
+Consulte: `knowledge/01_produto/personas-e-usuarios.md`, `knowledge/01_produto/jornadas-de-usuario.md`
 
 ### Diagnóstico
 **Problema atual:**
 **Causa de fricção:**
 **Reutilizar (kit / padrão do módulo):**
-- `frontend/src/components/ui/` …
+- _(componentes e padrões da KB / design system do projeto)_
 
 ### Arquitetura de Informação / Fluxo
 1. 
@@ -110,15 +111,15 @@ Consulte: `docs/01_produto/personas-e-usuarios.md`, `docs/01_produto/jornadas-de
 #### [Nome da tela / rota]
 - **Mobile (~375 / < md):**
 - **Desktop (md+):**
-- **Componentes:** PageHeader / Button / Input / Modal / …
+- **Componentes:**
 - **Estados:** loading / empty / error / success / permissão / limite
 - **Copy (PT-BR / glossário):**
 
 ### Acessibilidade e Touch
 - [ ] Contraste e foco visível
 - [ ] Labels / teclado / Modal (Esc, foco)
-- [ ] Alvos `min-h-11`
-- [ ] Input ≥16px no mobile
+- [ ] Alvos táteis adequados
+- [ ] Input legível no mobile
 
 ### Critérios de UX
 - [ ] **UX-01:** …

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import toast from 'react-hot-toast';
 import { apiService, formatApiError } from '@/services/api';
 import { Group } from '@/types';
 import { UserCog, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getCongregationDisplayName } from '@/utils/congregation';
+import { formatPercentPtBr } from '@/utils';
 
 interface GroupsChartsProps {
   loading?: boolean;
@@ -21,9 +21,10 @@ interface ChartDataItem {
   id: string;
   color: string;
   congregationName?: string | null;
+  inactive?: boolean;
 }
 
-const MINISTRY_COLOR = '#3B82F6';
+const MINISTRY_COLOR = '#5346f0';
 
 export function GroupsCharts({
   viewMode = 'all',
@@ -51,14 +52,13 @@ export function GroupsCharts({
       if (requestId !== loadGroupsRequestIdRef.current) {
         return;
       }
-      const activeGroups = (data || []).filter((group: Group) => group.status === true);
-      setGroups(activeGroups);
+      // Inclui ativos e inativos (DEV-237 / J3) — inativos aparecem no painel.
+      setGroups(data || []);
     } catch (err) {
       if (requestId !== loadGroupsRequestIdRef.current) {
         return;
       }
       const errorMessage = formatApiError(err);
-      toast.error(errorMessage);
       setError(errorMessage);
       setGroups([]);
     } finally {
@@ -76,14 +76,20 @@ export function GroupsCharts({
 
   const ministriesData = useMemo((): ChartDataItem[] => {
     return groups
-      .sort((a, b) => (b.memberCount || 0) - (a.memberCount || 0))
+      .slice()
+      .sort((a, b) => {
+        if (Boolean(a.status) !== Boolean(b.status)) return a.status ? -1 : 1;
+        return (b.memberCount || 0) - (a.memberCount || 0);
+      })
       .map((group) => ({
         label: group.name,
         value: group.memberCount || 0,
         id: group.id,
-        color: MINISTRY_COLOR,
+        color: group.status ? MINISTRY_COLOR : '#9ca3af',
         congregationName:
-          getCongregationDisplayName(group.congregations) || (group.congregation_id ? null : 'Todas as congregações'),
+          getCongregationDisplayName(group.congregations) ||
+          (group.congregation_id ? null : 'Todas as congregações'),
+        inactive: !group.status,
       }));
   }, [groups]);
 
@@ -127,8 +133,8 @@ export function GroupsCharts({
     return (
       <div className="space-y-6">
         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[#090725]/10">
-            <UserCog size={16} className="text-[#090725]" />
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+            <UserCog size={16} className="text-accent-500" />
           </div>
           Ministérios
         </h2>
@@ -144,14 +150,14 @@ export function GroupsCharts({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-[#090725]/10">
-            <UserCog size={16} className="text-[#090725]" />
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-accent-50 to-accent-100">
+            <UserCog size={16} className="text-accent-500" />
           </div>
           Ministérios
         </h2>
         <button
           onClick={handleManageMinistries}
-          className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-[#090725] bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
+          className="inline-flex items-center justify-center gap-2 min-h-11 px-3 py-2 text-sm font-medium text-primary bg-gray-100 hover:bg-gray-200 rounded-lg touch-manipulation transition-colors"
         >
           <Settings size={14} />
           Gerenciar Ministérios
@@ -165,7 +171,7 @@ export function GroupsCharts({
               <div className="flex items-center justify-between text-sm">
                 <span className="text-gray-600">
                   {totalValue} {totalValue === 1 ? 'membro' : 'membros'} de {totalMembers} (
-                  {((totalValue / totalMembers) * 100).toFixed(1)}%)
+                  {formatPercentPtBr((totalValue / totalMembers) * 100)})
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-1.5">
@@ -199,6 +205,11 @@ export function GroupsCharts({
                   <h4 className="font-medium text-gray-900 text-sm flex-1 truncate">
                     {ministry.label}
                   </h4>
+                  {ministry.inactive ? (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-600 whitespace-nowrap flex-shrink-0">
+                      Inativo
+                    </span>
+                  ) : null}
                   {ministry.congregationName && (
                     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-700 whitespace-nowrap flex-shrink-0">
                       {ministry.congregationName}
@@ -209,7 +220,7 @@ export function GroupsCharts({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-gray-600">{ministry.value} membros</span>
-                    <span className="text-gray-500">{percentage.toFixed(1)}%</span>
+                    <span className="text-gray-500">{formatPercentPtBr(percentage)}</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div

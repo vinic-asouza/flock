@@ -2,8 +2,6 @@
 
 import { X, RefreshCcw } from 'lucide-react';
 import { GroupFilters, GroupSorting } from '@/types';
-import { useFiltersData } from '@/hooks/useFiltersData';
-import { getCongregationDisplayName } from '@/utils/congregation';
 
 interface GroupActiveFiltersChipsProps {
   filters: GroupFilters;
@@ -33,23 +31,16 @@ export function GroupActiveFiltersChips({
   onClearAll,
   sorting,
   onRemoveSorting,
-  defaultSorting = { sort_by: 'name', sort_order: 'asc' },
+  // Mantido na API para compatibilidade; chip de ordenação agora aparece sempre que houver sorting.
+  defaultSorting: _defaultSorting = { sort_by: 'name', sort_order: 'asc' },
 }: GroupActiveFiltersChipsProps) {
-  const { congregations } = useFiltersData();
+  void _defaultSorting;
   const activeChips: { key: keyof GroupFilters; label: string }[] = [];
 
   if (filters.search.trim()) {
     activeChips.push({
       key: 'search',
       label: `Busca: ${filters.search.trim()}`,
-    });
-  }
-
-  if (filters.congregationId) {
-    const label = getCongregationDisplayName(congregations.find(c => c.id === filters.congregationId)) || 'Congregação selecionada';
-    activeChips.push({
-      key: 'congregationId',
-      label: `Congregação: ${label}`,
     });
   }
 
@@ -60,13 +51,16 @@ export function GroupActiveFiltersChips({
     });
   }
 
-  const hasActiveSorting = Boolean(
-    sorting &&
-      (sorting.sort_by !== defaultSorting.sort_by || sorting.sort_order !== defaultSorting.sort_order)
-  );
+  const hasActiveSorting = Boolean(sorting && onRemoveSorting);
+
+  const sortingOrderLabel = (field: GroupSorting['sort_by'], order: 'asc' | 'desc') => {
+    if (field === 'name') return order === 'asc' ? 'A-Z' : 'Z-A';
+    if (field === 'status') return order === 'asc' ? 'Inativo→Ativo' : 'Ativo→Inativo';
+    return order === 'asc' ? 'Antiga' : 'Recente';
+  };
 
   const sortingLabel = sorting
-    ? `${SORT_LABELS[sorting.sort_by]} (${sorting.sort_order === 'asc' ? 'Crescente' : 'Decrescente'})`
+    ? `${SORT_LABELS[sorting.sort_by]} (${sortingOrderLabel(sorting.sort_by, sorting.sort_order)})`
     : null;
 
   if (activeChips.length === 0 && !hasActiveSorting) {
@@ -78,13 +72,13 @@ export function GroupActiveFiltersChips({
       {activeChips.map(chip => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700"
+          className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700"
         >
           {chip.label}
           <button
             type="button"
             onClick={() => onRemoveFilter(chip.key)}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-brand-500 hover:text-muted transition-colors"
           >
             <X size={14} />
           </button>
@@ -92,12 +86,12 @@ export function GroupActiveFiltersChips({
       ))}
 
       {hasActiveSorting && sortingLabel && onRemoveSorting && (
-        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-gray-700">
+        <span className="inline-flex items-center gap-2 px-3 py-1 text-sm rounded-full bg-gray-200 text-brand-700">
           Ordenação: {sortingLabel}
           <button
             type="button"
             onClick={onRemoveSorting}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-brand-500 hover:text-muted transition-colors"
           >
             <X size={14} />
           </button>
@@ -107,7 +101,7 @@ export function GroupActiveFiltersChips({
       <button
         type="button"
         onClick={onClearAll}
-        className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-primary transition-colors"
+        className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-primary transition-colors"
       >
         <RefreshCcw size={14} />
         Limpar filtros

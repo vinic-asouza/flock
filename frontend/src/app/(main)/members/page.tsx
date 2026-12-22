@@ -3,13 +3,15 @@
 import { MemberList } from '@/components/members/MemberList';
 import { MemberSearchInput } from '@/components/members/MemberSearchInput';
 import { ViewModeSelector } from '@/components/members/ViewModeSelector';
-import { useState, useCallback, useEffect, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MemberFiltersBar } from '@/components/members/MemberFiltersBar';
 import { MemberFiltersAdvanced } from '@/components/members/MemberFiltersAdvanced';
 import { ActiveFiltersChips } from '@/components/members/ActiveFiltersChips';
 import { CreateMemberModal } from '@/components/members/CreateMemberModal';
-import { EditMemberModal } from '@/components/members/EditMemberModal';
+import { EditMemberModal, type EditMemberData } from '@/components/members/EditMemberModal';
+import { usePrefetchOpen } from '@/hooks/usePrefetchOpen';
+import { useMemberLimit } from '@/hooks/useMemberLimit';
 import { DeleteMemberModal } from '@/components/members/DeleteMemberModal';
 import { ConfirmSituationChangeModal } from '@/components/members/ConfirmSituationChangeModal';
 import {
@@ -21,20 +23,37 @@ import {
 } from '@/lib/memberSituation';
 import { ExportMembersModal } from '@/components/members/ExportMembersModal';
 import { ExportMembersCSVModal } from '@/components/members/ExportMembersCSVModal';
-import { MemberImportModal } from '@/components/members/MemberImportModal';
+import {
+  MemberImportModal,
+  prefetchMemberImportData,
+} from '@/components/members/MemberImportModal';
 import { MembersSkeleton } from '@/components/members/MembersSkeleton';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { MembersBirthdaysBar } from '@/components/members/MembersBirthdaysBar';
-import { Plus, Upload, Link as LinkIcon, FileText } from 'lucide-react';
-import { RegistrationLinksModal } from '@/components/members/RegistrationLinksModal';
+import { Plus, Upload, Link as LinkIcon, FileText, UserCheck } from 'lucide-react';
+import {
+  RegistrationLinksModal,
+  prefetchRegistrationLinksData,
+  type RegistrationLinksInitialData,
+} from '@/components/members/RegistrationLinksModal';
+import type { Congregation } from '@/types/congregation';
 import { MembersProvider, useMembers } from '@/context/MembersContext';
+import { usePendingRegistrations } from '@/context/PendingRegistrationsContext';
+import { PendingRegistrationsModal } from '@/components/members/PendingRegistrationsModal';
 import { useAuth } from '@/context/AuthContext';
+import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 import { useViewMode } from '@/hooks/useViewMode';
-import { useFiltersData } from '@/hooks/useFiltersData';
 import { apiService } from '@/services/api';
 import { Member } from '@/types';
+import { ActiveViewStickyBar, type ViewMode as ScopeViewMode } from '@/components/reports/ActiveViewStickyBar';
 import toast from 'react-hot-toast';
+import { formatDateForFilename } from '@/utils';
+import {
+  loadViewingCongregationId,
+  saveViewingCongregationId,
+} from '@/utils/viewingScope';
 
 export type MemberFilters = {
   search: string;
@@ -83,8 +102,27 @@ const initialSorting = {
   sort_order: 'desc' as 'asc' | 'desc'
 };
 
+const MEMBERS_LIST_QS_KEY = 'flock_members_list_qs';
+
+function buildMembersListQueryString(
+  filters: MemberFilters,
+  page: number,
+  preserve: URLSearchParams
+): string {
+  const params = new URLSearchParams();
+  // Filter state is source of truth for Visualizando (cleared scope must drop URL param)
+  if (filters.congregationId) params.set('congregation_id', filters.congregationId);
+  const status = preserve.get('status');
+  if (status) params.set('status', status);
+  const search = filters.search.trim();
+  if (search) params.set('search', search);
+  if (page > 1) params.set('page', String(page));
+  return params.toString();
+}
+
 function MembersPageContent() {
   const router = useRouter();
+  const { navigate } = useNavigationFeedback();
   const searchParams = useSearchParams();
   // const [total, setTotal] = useState<number | null>(null);
   const [filters, setFilters] = useState<MemberFilters>(initialFilters);
@@ -95,101 +133,78 @@ function MembersPageContent() {
   
   // Estados dos modais
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const editPrefetch = usePrefetchOpen<EditMemberData>();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [situationModalOpen, setSituationModalOpen] = useState(false);
   const [selectedMemberSituation, setSelectedMemberSituation] = useState<MemberSituation>('ativo');
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportCSVModalOpen, setExportCSVModalOpen] = useState(false);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-  const [registrationLinksModalOpen, setRegistrationLinksModalOpen] = useState(false);
+  const importPrefetch = usePrefetchOpen<Congregation[]>();
+  const registrationLinksPrefetch = usePrefetchOpen<RegistrationLinksInitialData>();
   const [registrationFormLoading, setRegistrationFormLoading] = useState(false);
+  const [pendingModalOpen, setPendingModalOpen] = useState(false);
+  const { count: pendingCount } = usePendingRegistrations();
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
   const [selectedMemberName, setSelectedMemberName] = useState<string>('');
-  const [memberLimit, setMemberLimit] = useState<{
-    currentCount: number;
-    limit: number | null;
-    canAdd: boolean;
-    isPastDue?: boolean;
-    message?: string;
-  } | null>(null);
-  // ACHADO 08: estado separado para distinguir "ainda carregando" (null) de "falhou" (true)
-  const [memberLimitLoadError, setMemberLimitLoadError] = useState(false);
+  const { memberLimit, memberLimitLoadFailed: memberLimitLoadError } = useMemberLimit();
 
   const { canEdit } = useAuth();
-  const { loadMembers, addMemberOptimistic, updateMemberOptimistic, removeMemberOptimistic } = useMembers();
-  const { congregations, loading: filtersLoading, error: filtersError } = useFiltersData();
+  const {
+    loadMembers,
+    addMemberOptimistic,
+    updateMemberOptimistic,
+    removeMemberOptimistic,
+    currentPage,
+    setPage,
+  } = useMembers();
 
-  // Função para atualizar o limite de membros
-  const updateMemberLimit = useCallback(async (force = false) => {
-    const loadLimit = () => apiService.getMemberLimit(force ? { force: true } : undefined);
-    try {
-      let limitData;
-      try {
-        limitData = await loadLimit();
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        limitData = await apiService.getMemberLimit({ force: true });
-      }
-      setMemberLimit({
-        currentCount: limitData.currentCount,
-        limit: limitData.limit,
-        canAdd: limitData.canAdd,
-        isPastDue: limitData.isPastDue,
-        message: limitData.message,
-      });
-      setMemberLimitLoadError(false);
-    } catch {
-      setMemberLimitLoadError(true);
-    }
-  }, []);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
 
-  // Carregar informações do limite de membros
-  useEffect(() => {
-    updateMemberLimit();
-  }, [updateMemberLimit]);
-
-  // Atualizar limite quando membros forem atualizados (invalida cache)
-  useEffect(() => {
-    const handleMemberUpdate = () => {
-      void updateMemberLimit(true);
-    };
-
-    window.addEventListener('memberUpdated', handleMemberUpdate);
-    return () => {
-      window.removeEventListener('memberUpdated', handleMemberUpdate);
-    };
-  }, [updateMemberLimit]);
-
-  // Aplicar filtros da URL se presentes e carregar membros
+  // Aplicar filtros da URL no mount (voltar do detalhe / deep link).
+  // Não reexecutar em todo searchParams: sync de search/page na URL não deve
+  // zerar filtros avançados nem disparar reload completo.
   useEffect(() => {
     let cancelled = false;
-    
+
     const initializePage = async () => {
       setIsInitializing(true);
 
       try {
         const congregationIdFromUrl = searchParams.get('congregation_id');
         const statusFromUrl = searchParams.get('status');
-        
+        const searchFromUrl = searchParams.get('search') || '';
+        const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+        const restoredCongregationId =
+          congregationIdFromUrl || loadViewingCongregationId() || '';
+
         const filtersToUse = { ...initialFilters };
-        
-        if (congregationIdFromUrl || statusFromUrl) {
-          if (congregationIdFromUrl) {
-            filtersToUse.congregationId = congregationIdFromUrl;
-          }
-          
-          if (statusFromUrl) {
-            filtersToUse.status = normalizeSituationFilter(statusFromUrl);
-          }
-          
-          if (!cancelled) {
-            setFilters(filtersToUse);
-          }
+
+        if (searchFromUrl) {
+          filtersToUse.search = searchFromUrl;
         }
-        
+
+        if (restoredCongregationId) {
+          filtersToUse.congregationId = restoredCongregationId;
+          saveViewingCongregationId(restoredCongregationId);
+        }
+
+        if (statusFromUrl) {
+          filtersToUse.status = normalizeSituationFilter(statusFromUrl);
+        }
+
         if (!cancelled) {
-          await loadMembers(filtersToUse, sorting, 1);
+          setFilters(filtersToUse);
+          filtersRef.current = filtersToUse;
+          setPage(pageFromUrl);
+          // Sync URL when scope came from sessionStorage (no congregation_id in URL)
+          if (!congregationIdFromUrl && restoredCongregationId) {
+            const qs = buildMembersListQueryString(filtersToUse, pageFromUrl, searchParams);
+            router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
+          }
+          await loadMembers(filtersToUse, sorting, pageFromUrl);
         }
       } finally {
         if (!cancelled) {
@@ -197,30 +212,46 @@ function MembersPageContent() {
         }
       }
     };
-    
+
     void initializePage();
-    
+
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]); // Executar quando searchParams mudar
+  }, []);
+
+  // Estável: não depende de searchParams (evita religar efeito do MemberList)
+  const syncMembersListUrl = useCallback((nextFilters: MemberFilters, page: number) => {
+    const qs = buildMembersListQueryString(nextFilters, page, searchParamsRef.current);
+    router.replace(qs ? `/members?${qs}` : '/members', { scroll: false });
+  }, [router]);
 
   const handleFilterChange = useCallback((changes: Partial<MemberFilters>) => {
-    setFilters((prev) => ({ ...prev, ...changes }));
-  }, []);
+    const next = { ...filtersRef.current, ...changes };
+    filtersRef.current = next;
+    setFilters(next);
+    setPage(1);
+    syncMembersListUrl(next, 1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleSortingChange = useCallback((newSorting: { sort_by: string; sort_order: 'asc' | 'desc' }) => {
     setSorting(newSorting);
-  }, []);
+    setPage(1);
+    syncMembersListUrl(filtersRef.current, 1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleShowAdvanced = useCallback(() => {
     setShowAdvanced((v) => !v);
   }, []);
 
   const handleSearchChange = useCallback((value: string) => {
-    handleFilterChange({ search: value });
-  }, [handleFilterChange]);
+    const next = { ...filtersRef.current, search: value };
+    filtersRef.current = next;
+    setFilters(next);
+    setPage(1);
+    syncMembersListUrl(next, 1);
+  }, [setPage, syncMembersListUrl]);
 
   const handleRemoveFilter = useCallback((filterKey: keyof MemberFilters) => {
     const defaultValue = initialFilters[filterKey];
@@ -228,19 +259,53 @@ function MembersPageContent() {
   }, [handleFilterChange]);
 
   const handleClearAllFilters = useCallback(() => {
-    setFilters(initialFilters);
+    const next = {
+      ...initialFilters,
+      congregationId: filtersRef.current.congregationId,
+    };
+    filtersRef.current = next;
+    setFilters(next);
     setSorting(initialSorting);
-  }, []);
+    setPage(1);
+    syncMembersListUrl(next, 1);
+  }, [setPage, syncMembersListUrl]);
+
+  const handleScopeChange = useCallback((view: ScopeViewMode, congregationId?: string) => {
+    const nextCongregationId = view === 'congregation' && congregationId ? congregationId : '';
+    saveViewingCongregationId(nextCongregationId || null);
+    handleFilterChange({
+      congregationId: nextCongregationId,
+    });
+  }, [handleFilterChange]);
 
   // Handlers dos modais
   const handleViewMember = useCallback((id: string) => {
-    router.push(`/members/${id}`);
-  }, [router]);
+    const qs = buildMembersListQueryString(filtersRef.current, currentPage, searchParamsRef.current);
+    if (typeof window !== 'undefined') {
+      if (qs) {
+        sessionStorage.setItem(MEMBERS_LIST_QS_KEY, qs);
+      } else {
+        sessionStorage.removeItem(MEMBERS_LIST_QS_KEY);
+      }
+    }
+    navigate(`/members/${id}`);
+  }, [navigate, currentPage]);
 
-  const handleEditMember = useCallback((id: string) => {
-    setSelectedMemberId(id);
-    setEditModalOpen(true);
-  }, []);
+  const handleListPageChange = useCallback(
+    (newPage: number) => {
+      setPage(newPage);
+      syncMembersListUrl(filtersRef.current, newPage);
+    },
+    [setPage, syncMembersListUrl]
+  );
+
+  const handleEditMember = useCallback(
+    (id: string) => {
+      setSelectedMemberId(id);
+      void editPrefetch.openWith(() => apiService.getMember(id) as Promise<EditMemberData>, id);
+    },
+    [editPrefetch],
+  );
 
   // const handleDeleteMember = useCallback((id: string, name: string) => {
   //   setSelectedMemberId(id);
@@ -283,25 +348,16 @@ function MembersPageContent() {
     // A API retorna um Member completo, então fazemos cast através de unknown
     addMemberOptimistic(memberData as unknown as Member);
     setCreateModalOpen(false);
-    
-    // Disparar evento para recarregar a lista e atualizar o limite de membros no Header
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('memberUpdated'));
-    }, 100);
+    // Toast + memberUpdated já disparados pelo CreateMemberModal
   }, [addMemberOptimistic]);
 
   const handleEditSuccess = useCallback((memberData: { id: string; [key: string]: unknown }) => {
     // Atualizar otimisticamente
     // A API retorna um Member completo, então fazemos cast através de unknown
     updateMemberOptimistic(memberData.id, memberData as unknown as Partial<Member>);
-    setEditModalOpen(false);
-    toast.success('Membro atualizado com sucesso!');
-    
-    // Disparar evento para recarregar a lista
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('memberUpdated'));
-    }, 100);
-  }, [updateMemberOptimistic]);
+    editPrefetch.close();
+    // Toast + memberUpdated já disparados pelo EditMemberModal
+  }, [updateMemberOptimistic, editPrefetch]);
 
   const handleDeleteSuccess = useCallback((memberId: string) => {
     // Remover otimisticamente
@@ -333,8 +389,17 @@ function MembersPageContent() {
       if (filters.state) params.state = filters.state;
       if (filters.city) params.city = filters.city;
       if (filters.neighborhood) params.neighborhood = filters.neighborhood;
-      if (filters.ageFrom) params.age_from = filters.ageFrom;
-      if (filters.ageTo) params.age_to = filters.ageTo;
+      let ageFrom = filters.ageFrom?.trim();
+      let ageTo = filters.ageTo?.trim();
+      if (ageFrom && ageTo) {
+        const fromNum = parseInt(ageFrom, 10);
+        const toNum = parseInt(ageTo, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          [ageFrom, ageTo] = [ageTo, ageFrom];
+        }
+      }
+      if (ageFrom) params.age_from = ageFrom;
+      if (ageTo) params.age_to = ageTo;
       if (filters.occupation) params.occupation = filters.occupation;
       if (filters.birthDateFrom) params.birth_date_from = filters.birthDateFrom;
       if (filters.birthDateTo) params.birth_date_to = filters.birthDateTo;
@@ -356,7 +421,7 @@ function MembersPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membros-${new Date().toISOString().split('T')[0]}.pdf`;
+      link.download = `membros-${formatDateForFilename()}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -405,8 +470,17 @@ function MembersPageContent() {
       if (filters.state) params.state = filters.state;
       if (filters.city) params.city = filters.city;
       if (filters.neighborhood) params.neighborhood = filters.neighborhood;
-      if (filters.ageFrom) params.age_from = filters.ageFrom;
-      if (filters.ageTo) params.age_to = filters.ageTo;
+      let ageFrom = filters.ageFrom?.trim();
+      let ageTo = filters.ageTo?.trim();
+      if (ageFrom && ageTo) {
+        const fromNum = parseInt(ageFrom, 10);
+        const toNum = parseInt(ageTo, 10);
+        if (!Number.isNaN(fromNum) && !Number.isNaN(toNum) && fromNum > toNum) {
+          [ageFrom, ageTo] = [ageTo, ageFrom];
+        }
+      }
+      if (ageFrom) params.age_from = ageFrom;
+      if (ageTo) params.age_to = ageTo;
       if (filters.occupation) params.occupation = filters.occupation;
       if (filters.birthDateFrom) params.birth_date_from = filters.birthDateFrom;
       if (filters.birthDateTo) params.birth_date_to = filters.birthDateTo;
@@ -428,7 +502,7 @@ function MembersPageContent() {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `membros-${new Date().toISOString().split('T')[0]}.csv`;
+      link.download = `membros-${formatDateForFilename()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -441,14 +515,23 @@ function MembersPageContent() {
     }
   }, [filters, sorting]);
 
-  // Mostrar skeleton até membros, filtros (congregações) e viewMode estarem prontos
-  const isPageReady = !isInitializing && !filtersLoading && isLoaded;
+  // Mostrar skeleton até membros e viewMode estarem prontos
+  const isPageReady = !isInitializing && isLoaded;
   if (!isPageReady) {
     return <MembersSkeleton />;
   }
 
+  const scopeViewMode: ScopeViewMode = filters.congregationId ? 'congregation' : 'all';
+
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <ActiveViewStickyBar
+        viewMode={scopeViewMode}
+        selectedCongregationId={filters.congregationId || undefined}
+        onScopeChange={handleScopeChange}
+        hideWhenSingleCongregation
+      />
+      <div className="flex flex-col gap-6">
       <PageHeader
         title="Membros"
         subtitle="Visualize, cadastre e gerencie os membros da igreja."
@@ -465,6 +548,26 @@ function MembersPageContent() {
             <span className="hidden sm:inline">Ficha de Cadastro</span>
             <span className="sm:hidden">Ficha</span>
           </Button>
+          {canEdit === true ? (
+            <Button
+              variant="secondary"
+              onClick={() => setPendingModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 min-h-11"
+              title="Aprovar ou rejeitar cadastros enviados pelos links de autocadastro"
+            >
+              <UserCheck size={18} className="shrink-0" />
+              <span className="hidden sm:inline">Pendentes</span>
+              <span className="sm:hidden">Pendentes</span>
+              {pendingCount > 0 ? (
+                <span
+                  className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-semibold leading-5 text-primary"
+                  aria-label={`${pendingCount} ${pendingCount === 1 ? 'cadastro pendente' : 'cadastros pendentes'}`}
+                >
+                  {pendingCount}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
           {/* Mostrar botões apenas se:
               - Não houver limite definido (memberLimit === null) OU
               - Puder adicionar (canAdd === true) OU  
@@ -483,22 +586,37 @@ function MembersPageContent() {
             <>
               <Button
                 variant="secondary"
-                onClick={() => setRegistrationLinksModalOpen(true)}
+                onClick={() => {
+                  void registrationLinksPrefetch.openWith(prefetchRegistrationLinksData);
+                }}
                 className="inline-flex items-center justify-center gap-2 min-h-11"
+                disabled={registrationLinksPrefetch.opening}
+                aria-busy={registrationLinksPrefetch.opening}
                 title={canEdit === false ? 'Visualizar e copiar links de autocadastro' : undefined}
               >
-                <LinkIcon size={18} className="shrink-0" />
+                {registrationLinksPrefetch.opening ? (
+                  <Spinner size="sm" className="shrink-0" />
+                ) : (
+                  <LinkIcon size={18} className="shrink-0" />
+                )}
                 <span className="hidden sm:inline">Links de Autocadastro</span>
                 <span className="sm:hidden">Links</span>
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => setImportModalOpen(true)}
+                onClick={() => {
+                  void importPrefetch.openWith(prefetchMemberImportData);
+                }}
                 className="inline-flex items-center justify-center gap-2 min-h-11"
-                disabled={canEdit === false}
+                disabled={canEdit === false || importPrefetch.opening}
+                aria-busy={importPrefetch.opening}
                 title={canEdit === false ? 'Seu usuário tem permissão apenas de leitura nesta igreja.' : undefined}
               >
-                <Upload size={18} className="shrink-0" />
+                {importPrefetch.opening ? (
+                  <Spinner size="sm" className="shrink-0" />
+                ) : (
+                  <Upload size={18} className="shrink-0" />
+                )}
                 <span className="hidden sm:inline">Importar CSV</span>
                 <span className="sm:hidden">Importar</span>
               </Button>
@@ -518,7 +636,7 @@ function MembersPageContent() {
               className={`text-sm italic px-3 py-2 rounded-lg border max-w-full break-words ${
                 memberLimit.isPastDue
                   ? 'text-yellow-800 bg-yellow-50 border-yellow-200'
-                  : 'text-gray-500 bg-gray-50 border-gray-200'
+                  : 'text-muted bg-canvas border-primary/10'
               }`}
             >
               {memberLimit.message ||
@@ -542,7 +660,7 @@ function MembersPageContent() {
       />
       <div className="flex flex-col gap-3 w-full min-w-0 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1 flex flex-col gap-1">
-          <label htmlFor="members-search" className="block text-xs font-medium text-gray-600">
+          <label htmlFor="members-search" className="block text-xs font-medium text-muted">
             Busca
           </label>
           <MemberSearchInput
@@ -560,9 +678,6 @@ function MembersPageContent() {
             showAdvanced={showAdvanced}
             sorting={sorting}
             onSortingChange={handleSortingChange}
-            congregations={congregations}
-            filtersLoading={filtersLoading}
-            filtersError={filtersError}
           />
         </div>
       </div>
@@ -576,17 +691,20 @@ function MembersPageContent() {
         sorting={sorting}
         onRemoveSorting={() => setSorting(initialSorting)}
         defaultSorting={initialSorting}
-        congregations={congregations}
       />
       <MemberList 
         filters={filters} 
         sorting={sorting}
         canEdit={canEdit}
+        onPageChange={handleListPageChange}
         onView={handleViewMember}
         onEdit={handleEditMember}
+        editOpeningId={editPrefetch.openingKey}
         onChangeSituation={handleChangeSituation}
         onExport={handleOpenExport}
         onExportCSV={handleOpenExportCSV}
+        onAddMember={() => setCreateModalOpen(true)}
+        canAddMember={memberLimit === null || memberLimit.canAdd === true || memberLimit.limit === Infinity}
         viewMode={viewMode}
         isViewModeLoaded={isLoaded}
         viewModeSelector={<ViewModeSelector mode={viewMode} onModeChange={setViewMode} />}
@@ -600,9 +718,9 @@ function MembersPageContent() {
       />
 
       <EditMemberModal
-        isOpen={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
-        memberId={selectedMemberId}
+        isOpen={editPrefetch.isOpen}
+        onClose={editPrefetch.close}
+        member={editPrefetch.data}
         onSuccess={handleEditSuccess}
       />
 
@@ -635,8 +753,9 @@ function MembersPageContent() {
       />
 
       <MemberImportModal
-        isOpen={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
+        isOpen={importPrefetch.isOpen}
+        onClose={importPrefetch.close}
+        initialCongregations={importPrefetch.data}
         onSuccess={() => {
           // Recarregar lista de membros após importação
           loadMembers(filters, sorting, 1);
@@ -647,12 +766,22 @@ function MembersPageContent() {
         }}
       />
 
+      <PendingRegistrationsModal
+        isOpen={pendingModalOpen}
+        onClose={() => setPendingModalOpen(false)}
+        onChanged={() => {
+          void loadMembers(filtersRef.current, sorting, 1);
+        }}
+      />
+
       <RegistrationLinksModal
-        isOpen={registrationLinksModalOpen}
-        onClose={() => setRegistrationLinksModalOpen(false)}
+        isOpen={registrationLinksPrefetch.isOpen}
+        onClose={registrationLinksPrefetch.close}
+        initialData={registrationLinksPrefetch.data}
         canEdit={canEdit}
       />
-    </div>
+      </div>
+    </>
   );
 }
 

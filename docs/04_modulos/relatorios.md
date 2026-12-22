@@ -3,8 +3,8 @@ type: modulo
 nome: relatorios
 status: Ativo
 complexidade: Alta
-ultima_atualizacao: 2026-08-31
-versao: "1.8"
+ultima_atualizacao: 2026-12-02
+versao: "1.13"
 owner: (não identificado no código)
 tags: [módulo, relatorios]
 depende_de: [auth, igreja-config, membros, integracao, congregacoes, grupos]
@@ -28,7 +28,11 @@ Resolve a necessidade de indicadores e extratos imprimíveis/compartilháveis se
 No sistema é **consumidor read-only** dos módulos de domínio; a Home do frontend (`app/(main)/page.tsx`) é a UI principal do painel.  
 Produto: [[01_produto/visao-do-produto]].
 
-**Responsividade (mobile/tablet):** hub com `ViewSelector` e CTAs Atualizar / Exportar PDF tocáveis (`min-h-11`; label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, Groups, ChurchStructure, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
+**Hub escopo (`ActiveViewStickyBar`):** sem card Visualização. Faixa sticky **fixa** no topo (wash azul-navy `#d8dcf0` + blur): texto “Visualizando” + Select (**Todas as igrejas** | congregações com `Nome (SIGLA)`); CTAs Atualizar / PDF à direita. Default = Todas as igrejas. Conta com uma só igreja: força o filtro e omite o Select.
+
+**Ordem das seções (Home):** Summary → Timeline → Demografia → **Congregações** (oculto em filtro de uma congregação) → Ministérios → Distribuição Geográfica → Ocupações. Demografia: Gênero | Estado Civil | Filhos | Faixa Etária (grid 4/2/1); Visualizar em Gênero, Estado Civil, Filhos e Faixa Etária (`has_children` na listagem para Filhos). Congregações e Geografia usam layout ~70% barras + ~30% donut no desktop.
+
+**Responsividade (mobile/tablet):** sticky e CTAs tocáveis (label curta “PDF” no mobile). Seções (SummaryCards, Timeline, Demographics, ChurchStructure/Congregações, Groups, Geography, Occupations) empilham em viewport estreita. Drill-downs usam modais custom em sheet/`dvh` no mobile:
 
 - **`MembersModal` (sideLayout — demografia):** em `<md`, categorias como chips horizontais scrolláveis; em `md+`, sidebar `w-80` (layout desktop).
 - **`MemberModalWithSelect` (geografia / ocupações):** filtros stack + lista scrollável; CTAs Exportar/Fechar tocáveis.
@@ -43,7 +47,7 @@ Desktop (`md+`/`sm` conforme componente) permanece equivalente. Sem rota públic
 ### ✅ Este módulo É responsável por:
 
 - Agregar indicadores de membros + integração (`getMemberReports`)
-- Endpoints de aniversariantes (count/list) no escopo de reports de UX
+- Endpoints de aniversariantes (count/list); a superfície do Painel é a faixa do hub de [[04_modulos/membros]], não o Calendário nem este painel de relatórios
 - Rate limit específico em `GET /members/reports` (10/IP/min)
 - Export PDF: ficha membro (preenchida), **ficha de cadastro em branco** (membro), **ficha de pré-cadastro em branco** (integrante), ficha integração preenchida, dashboard, listas (membros / integração / grupo / grupos / congregações / **membros da congregação**)
 - Export CSV de lista de membros (único CSV do produto; campos selecionáveis alinhados ao cadastro operacional)
@@ -86,9 +90,13 @@ backend/src/
 frontend/src/
 ├── app/page.tsx                  → Home = painel Vision UI
 ├── components/reports/           → cards, charts, filters, skeleton
+│   └── charts/                   → LineChart (área+gradiente accent), PieChart (donut), BarChart (fill em gradiente)
+├── utils/chartPalette.ts         → escala categórica brand/accent + helpers de gradiente
 ├── types/reports.ts              → MemberReports*
 └── components/*/Export*Modal.tsx → dispara /api/export
     members/ExportMemberFieldsModal.tsx → picker compartilhado (grupo + congregação)
+
+**UI dos charts (DEV-218):** tokens `--chart-*` em `globals.css`; stroke/área no accent (`#5346f0`); glow só no hover da linha; KPI cards com ícones em gradiente leve. Sem mudança de métricas/API.
 
 App mounts:
   app.use('/api/export', exportRoutes)
@@ -132,11 +140,12 @@ Tipos espelhados em `frontend/src/types/reports.ts`:
   demographics: {
     gender: Record<string, number>;
     maritalStatus: Record<string, number>;
+    hasChildren: { 'Com filhos': number; 'Sem filhos': number }; // children.length > 0
     ageRanges: { '0-12'|...|'65+': number };
     cities: Record<string, number>;
     states: Record<string, number>;
   };
-  churchStructure: { congregations: Record<string, { count; id }> };
+  churchStructure: { congregations: Record<string, { count; id; is_primary }> };
   timeline: { baptismsByYear; admissionsByYear; baptismsByMonth; admissionsByMonth; membersByYear?; membersByMonth? };
   integration?: { totals; timeline } | null;
   integrationMeta?: { available?: boolean; error?: string };
@@ -301,14 +310,14 @@ CSV de lista de membros (`POST /api/export/members/list/csv`):
 // }  // campos PDF fixos: name, congregation, responsible_name, member_count
 // POST /congregations/list { } // lista do tenant (hub /congregations)
 // POST /congregation/members/list { congregationId: uuid, fields: string[] }
-//   — só active=true; busca da lista no detalhe não entra (BR-REL-012)
+//   — só active=true; busca do modal não entra (BR-REL-012)
 //   — 404 congregação inexistente ≠ 404 sem membros ativos
 //   — filename: congregacao-{slug}-membros-{YYYY-MM-DD}.pdf
 //   — título: "Lista de membros da congregação"; nome completo (BR-CON-014)
 ```
 
 UI: modal `ExportGroupsTypesModal` na tela `/groups` — multi-seleção de tipos antes do PDF (pré-seleciona o tipo do filtro da listagem, se houver).  
-UI congregação: detalhe `/congregations/[id]` (`CongregationDetailView`) → **Exportar lista** → `ExportCongregationMembersModal` (picker `ExportMemberFieldsModal`, compartilhado com o ministério). Hub permanece **Exportar PDF** da lista de unidades.
+UI congregação: `CongregationModal` → **Exportar lista** → `ExportCongregationMembersModal` (picker `ExportMemberFieldsModal`, compartilhado com o grupo). Hub permanece **Exportar PDF** da lista de unidades.
 
 ---
 
@@ -326,7 +335,7 @@ Detalhe: [[02_regras-de-negocio/regras-por-modulo/relatorios]] (**13** regras).
 | BR-REL-006 | Exports scoped ao `church_id` do contexto |
 | BR-REL-007 | PDF/CSV de lista exige `fields[]` com ≥1 campo **válido** (deprecated ignorados) |
 | BR-REL-008 | Lista vazia no filtro → **404** (inclui grupo/congregação sem membros) |
-| BR-REL-009 | Home: `all` \| `congregation`; 1 cong. → texto; sem Estrutura no filtro |
+| BR-REL-009 | Home: `all` \| `congregation`; 1 cong. → texto; sem Congregações no filtro |
 | BR-REL-010 | Export grupos exige `filters.types[]` (min 1, GroupType) |
 | BR-REL-011 | PDFs do tenant usam kit Flock Print (header/footer/orientação) |
 | BR-REL-012 | Export de membros da congregação: endpoint dedicado, só ativos, nome completo |
@@ -574,6 +583,11 @@ graph LR
 
 | Data | Versão | Descrição | Issue |
 | --- | --- | --- | --- |
+| 2026-12-02 | 1.13 | Visualizar no card Filhos (`has_children` na listagem) | DEV-220 |
+| 2026-12-02 | 1.12 | Demografia Filhos; Congregações/Geo 70/30 + donut; rename/ordem; `hasChildren` + `is_primary` | DEV-219 |
+| 2026-12-01 | 1.11 | Sticky: rótulo agregado “Todas as igrejas” (antes Dados Gerais) | DEV-211 |
+| 2026-12-01 | 1.10 | Sticky fixo de escopo (Dados Gerais \| igrejas); remove bloco Visualização / ViewSelector do hub | DEV-196 |
+| 2026-09-30 | 1.9 | Superfície de aniversariantes no hub de Membros; endpoints count/list permanecem | DEV-129 |
 | 2026-08-31 | 1.8 | Ficha em branco e ficha de membro sem questionário; ficha de integrante inclui o bloco | DEV-91 |
 | 2026-08-25 | 1.7 | POST `/export/congregation/members/list` + BR-REL-012 (rol ativo no modal) | DEV-47 |
 | 2026-08-25 | 1.6 | CSV de membros: catálogo operacional, flags de família, BR-REL-007 no CSV; grupos só PDF | DEV-49 |

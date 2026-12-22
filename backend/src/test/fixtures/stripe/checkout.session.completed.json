@@ -1,0 +1,152 @@
+{
+  "id": "evt_1UlYP5FdttjmJlw9fjdpyL3O",
+  "object": "event",
+  "api_version": "2025-11-17.clover",
+  "context": "acct_1SZbbIFdttjmJlw9",
+  "created": 1797013127,
+  "data": {
+    "object": {
+      "id": "cs_live_bg8ZNUgSwJEfHJS4rEKIStpYHfuYxMbA5RgaG21bw7JNQbCcCpU7y74yNi",
+      "object": "checkout.session",
+      "adaptive_pricing": {
+        "enabled": false
+      },
+      "after_expiration": null,
+      "allow_promotion_codes": true,
+      "allowed_payment_method_types": [
+        "card"
+      ],
+      "amount_subtotal": 2999,
+      "amount_total": 0,
+      "automatic_tax": {
+        "address_collection_precision": null,
+        "enabled": false,
+        "liability": null,
+        "provider": null,
+        "status": null
+      },
+      "billing_address_collection": null,
+      "branding_settings": {
+        "background_color": "#ffffff",
+        "border_style": "rounded",
+        "button_color": "#0074d4",
+        "display_name": "Flock",
+        "font_family": "default",
+        "icon": null,
+        "logo": null
+      },
+      "cancel_url": "https://painel.flockapp.com.br/subscription/cancel",
+      "client_reference_id": null,
+      "client_secret": null,
+      "collected_information": {
+        "business_name": null,
+        "individual_name": null,
+        "shipping_details": null
+      },
+      "consent": null,
+      "consent_collection": null,
+      "created": 1797013068,
+      "currency": "brl",
+      "currency_conversion": null,
+      "custom_fields": [],
+      "custom_text": {
+        "after_submit": null,
+        "shipping_address": null,
+        "submit": null,
+        "terms_of_service_acceptance": null
+      },
+      "customer": "cus_Vn8fjkbpfwUudt",
+      "customer_account": null,
+      "customer_creation": null,
+      "customer_details": {
+        "address": {
+          "city": null,
+          "country": "BR",
+          "line1": null,
+          "line2": null,
+          "postal_code": null,
+          "state": null
+        },
+        "business_name": null,
+        "email": "teste@example.com",
+        "individual_name": null,
+        "name": "Cliente Teste",
+        "phone": null,
+        "tax_exempt": "none",
+        "tax_ids": []
+      },
+      "customer_email": null,
+      "discounts": [
+        {
+          "coupon": null,
+          "promotion_code": "promo_1UlYL9FdttjmJlw9gguaEEt0"
+        }
+      ],
+      "expires_at": 1797099467,
+      "integration_identifier": null,
+      "invoice": "in_1UlYP2FdttjmJlw9Ef1cAqsZ",
+      "invoice_creation": null,
+      "livemode": true,
+      "locale": "pt-BR",
+      "managed_payments": {
+        "enabled": false
+      },
+      "marketing_attributions": null,
+      "metadata": {
+        "church_id": "c8932949-c48c-4e56-a60b-e86f21d1e76e",
+        "customer_email": "teste@example.com",
+        "plan": "200"
+      },
+      "mode": "subscription",
+      "origin_context": null,
+      "payment_intent": null,
+      "payment_link": null,
+      "payment_method_collection": "always",
+      "payment_method_configuration_details": null,
+      "payment_method_options": {
+        "card": {
+          "request_three_d_secure": "automatic"
+        }
+      },
+      "payment_method_types": [
+        "card"
+      ],
+      "payment_status": "paid",
+      "permissions": null,
+      "phone_number_collection": {
+        "enabled": false
+      },
+      "recovered_from": null,
+      "saved_payment_method_options": {
+        "allow_redisplay_filters": [
+          "always"
+        ],
+        "payment_method_remove": "disabled",
+        "payment_method_save": null
+      },
+      "setup_intent": null,
+      "shipping_address_collection": null,
+      "shipping_cost": null,
+      "shipping_options": [],
+      "status": "complete",
+      "submit_type": null,
+      "subscription": "sub_1UlYP4FdttjmJlw9QYsJHoI9",
+      "success_url": "https://painel.flockapp.com.br/subscription/success?session_id={CHECKOUT_SESSION_ID}",
+      "total_details": {
+        "amount_discount": 2999,
+        "amount_shipping": 0,
+        "amount_tax": 0
+      },
+      "ui_mode": "hosted",
+      "url": null,
+      "wallet_options": null
+    }
+  },
+  "livemode": true,
+  "pending_webhooks": 0,
+  "request": {
+    "id": null,
+    "idempotency_key": null
+  },
+  "type": "checkout.session.completed"
+}
