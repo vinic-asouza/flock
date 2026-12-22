@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Loader2, Trash2 } from 'lucide-react';
-import { Modal } from '@/components/ui/Modal';
+import { Trash2 } from 'lucide-react';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -91,7 +91,7 @@ export function ProgramFormModal({
       onClose={onClose}
       title={program ? 'Editar programa' : 'Novo programa'}
       footer={
-        <div className="flex flex-wrap gap-2 justify-between w-full p-4 sm:p-6">
+        <div className={`${MODAL_FOOTER_CLASS} sm:justify-between`}>
           {program ? (
             <Button variant="danger" onClick={handleDelete} disabled={deleting || saving} className="min-h-11">
               <Trash2 className="h-4 w-4 mr-2" />
@@ -104,8 +104,13 @@ export function ProgramFormModal({
             <Button variant="secondary" onClick={onClose} className="min-h-11">
               Cancelar
             </Button>
-            <Button onClick={handleSave} disabled={saving || name.trim().length < 2} className="min-h-11">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
+            <Button
+              onClick={handleSave}
+              disabled={saving || name.trim().length < 2}
+              isLoading={saving}
+              className="min-h-11"
+            >
+              Salvar
             </Button>
           </div>
         </div>
@@ -406,7 +411,7 @@ export function ClassFormModal({
       title={teachingClass ? 'Editar turma' : 'Nova turma'}
       size="lg"
       footer={
-        <div className="flex gap-2 justify-end w-full p-4 sm:p-6">
+        <div className={MODAL_FOOTER_CLASS}>
           <Button variant="secondary" onClick={onClose} className="min-h-11">
             Cancelar
           </Button>
@@ -420,9 +425,10 @@ export function ClassFormModal({
               !startDate ||
               name.trim().length < 2
             }
+            isLoading={saving}
             className="min-h-11"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Salvar'}
+            Salvar
           </Button>
         </div>
       }
@@ -431,8 +437,8 @@ export function ClassFormModal({
         <div className="grid gap-4 sm:grid-cols-2">
           {lockedProgramId ? (
             <div className="sm:col-span-2">
-              <p className="text-sm font-medium text-gray-700 mb-1">Programa</p>
-              <p className="text-base text-gray-900 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
+              <p className="text-sm font-medium text-foreground mb-1">Programa</p>
+              <p className="text-base text-foreground rounded-lg border border-primary/10 bg-canvas px-3 py-2.5">
                 {lockedProgramName}
               </p>
             </div>

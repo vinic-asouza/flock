@@ -17,7 +17,6 @@ import {
   ChevronLeft,
   ChevronRight,
   List,
-  Loader2,
   Pencil,
   Plus,
   RotateCw,
@@ -27,7 +26,8 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Select } from '@/components/ui/Select';
 import { Tabs } from '@/components/ui/Tabs';
 import apiService, { formatApiError, getApiErrorStatus } from '@/services/api';
@@ -72,14 +72,14 @@ function LessonButton({
       } ${
         selected
           ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-          : 'border-gray-200 bg-white hover:border-primary/40'
+          : 'border-primary/10 bg-white hover:border-primary/40'
       }`}
     >
-      <span className={`block truncate font-medium text-gray-900 ${compact ? 'text-xs' : 'text-sm'}`}>
+      <span className={`block truncate font-medium text-foreground ${compact ? 'text-xs' : 'text-sm'}`}>
         {compact ? lesson.title : `${formatLessonTime(lesson.start_time)} · ${lesson.title}`}
       </span>
       {!compact ? (
-        <span className="mt-1 block text-xs text-gray-500">
+        <span className="mt-1 block text-xs text-muted">
           {lesson.series_id ? 'Aula recorrente' : 'Aula avulsa'}
         </span>
       ) : null}
@@ -131,10 +131,10 @@ function LessonDetail({
             <div>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="break-words text-lg font-semibold text-gray-900">
+                  <h3 className="break-words text-lg font-semibold text-foreground">
                     {lesson.title}
                   </h3>
-                  <p className="mt-1 text-sm capitalize text-gray-600">
+                  <p className="mt-1 text-sm capitalize text-muted">
                     {formatLessonDate(lesson.lesson_date)} · {formatLessonTime(lesson.start_time)}
                   </p>
                 </div>
@@ -147,13 +147,13 @@ function LessonDetail({
               </div>
             </div>
             <div>
-              <h4 className="text-sm font-medium text-gray-700">Descrição</h4>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-600">
+              <h4 className="text-sm font-medium text-foreground">Descrição</h4>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">
                 {lesson.description || 'Nenhuma descrição informada.'}
               </p>
             </div>
             {!readOnly ? (
-              <div className="flex flex-col gap-2 border-t border-gray-200 pt-4 sm:flex-row">
+              <div className="flex flex-col gap-2 border-t border-primary/10 pt-4 sm:flex-row">
                 <Button variant="secondary" className="min-h-11" onClick={onEdit}>
                   <Pencil className="mr-2 h-4 w-4" />
                   Editar
@@ -368,9 +368,9 @@ export function TeachingLessonsTab({
       onDelete={openDelete}
     />
   ) : (
-    <div className="flex flex-1 items-center justify-center py-12 text-center text-sm text-gray-500">
+    <div className="flex flex-1 items-center justify-center py-12 text-center text-sm text-muted">
       <div>
-        <CalendarDays className="mx-auto mb-2 h-6 w-6 text-gray-400" />
+        <CalendarDays className="mx-auto mb-2 h-6 w-6 text-muted" />
         Selecione uma aula para ver os detalhes e a chamada.
       </div>
     </div>
@@ -378,8 +378,8 @@ export function TeachingLessonsTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1" role="tablist">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1" role="tablist">
           {([
             ['calendar', 'Calendário', CalendarDays],
             ['list', 'Lista', List],
@@ -391,7 +391,7 @@ export function TeachingLessonsTab({
               aria-selected={mode === value}
               onClick={() => setMode(value)}
               className={`min-h-11 rounded-md px-3 text-sm font-medium ${
-                mode === value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+                mode === value ? 'bg-white text-foreground shadow-sm' : 'text-muted'
               }`}
             >
               <Icon className="mr-1 inline h-4 w-4" />
@@ -407,7 +407,7 @@ export function TeachingLessonsTab({
         ) : null}
       </div>
 
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
         <Card className="min-w-0 space-y-4 overflow-hidden">
           <div className="flex items-center justify-between gap-2">
             <Button
@@ -419,7 +419,7 @@ export function TeachingLessonsTab({
               <ChevronLeft className="h-5 w-5" />
             </Button>
             <div className="min-w-0 text-center">
-              <h3 className="truncate text-sm font-semibold capitalize text-gray-900">
+              <h3 className="truncate text-sm font-semibold capitalize text-foreground">
                 {format(month, 'MMMM yyyy', { locale: ptBR })}
               </h3>
               <button
@@ -452,26 +452,23 @@ export function TeachingLessonsTab({
               Tentar novamente
             </Button>
           ) : loading ? (
-            <div className="flex justify-center py-16 text-sm text-gray-500">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Carregando aulas…
-            </div>
+            <PageLoadingState label="Carregando aulas…" />
           ) : mode === 'calendar' ? (
             <div className="min-w-0">
-              <div className="grid grid-cols-7 text-center text-[11px] font-medium text-gray-500 sm:text-xs">
+              <div className="grid grid-cols-7 text-center text-[11px] font-medium text-muted sm:text-xs">
                 {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((day) => (
                   <div key={day} className="py-2">{day}</div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-gray-200">
+              <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-primary/10">
                 {calendarDays.map((day) => {
                   const dateKey = toDateKey(day);
                   const dayLessons = lessonsByDate[dateKey] || [];
                   return (
                     <div
                       key={dateKey}
-                      className={`min-h-20 min-w-0 border-b border-r border-gray-100 p-1 sm:min-h-28 ${
-                        isSameMonth(day, month) ? 'bg-white' : 'bg-gray-50'
+                      className={`min-h-20 min-w-0 border-b border-r border-primary/10 p-1 sm:min-h-28 ${
+                        isSameMonth(day, month) ? 'bg-white' : 'bg-canvas'
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-1">
@@ -479,7 +476,7 @@ export function TeachingLessonsTab({
                           type="button"
                           onClick={() => !readOnly && openCreate(dateKey)}
                           className={`flex h-7 w-7 items-center justify-center rounded-full text-xs ${
-                            isToday(day) ? 'bg-primary font-semibold text-white' : 'text-gray-600'
+                            isToday(day) ? 'bg-primary font-semibold text-white' : 'text-muted'
                           }`}
                           aria-label={`${format(day, "dd 'de' MMMM", { locale: ptBR })}${
                             readOnly ? '' : ', criar aula'
@@ -507,7 +504,7 @@ export function TeachingLessonsTab({
                           />
                         ))}
                         {dayLessons.length > 2 ? (
-                          <p className="truncate text-[10px] text-gray-500">
+                          <p className="truncate text-[10px] text-muted">
                             +{dayLessons.length - 2} aula(s)
                           </p>
                         ) : null}
@@ -526,7 +523,7 @@ export function TeachingLessonsTab({
             <ol className="space-y-3">
               {monthLessons.map((lesson) => (
                 <li key={lesson.id}>
-                  <p className="mb-1 text-xs font-medium capitalize text-gray-500">
+                  <p className="mb-1 text-xs font-medium capitalize text-muted">
                     {formatLessonDate(lesson.lesson_date)}
                   </p>
                   <LessonButton
@@ -540,7 +537,7 @@ export function TeachingLessonsTab({
           )}
 
           {!loading && !error && monthLessons.length === 0 && mode === 'calendar' ? (
-            <p className="text-center text-sm text-gray-500">Nenhuma aula neste período.</p>
+            <p className="text-center text-sm text-muted">Nenhuma aula neste período.</p>
           ) : null}
         </Card>
 
@@ -589,6 +586,16 @@ export function TeachingLessonsTab({
           size="sm"
           closeOnEscape={!deleting}
           closeOnOverlayClick={!deleting}
+          footer={
+            <div className={MODAL_FOOTER_CLASS}>
+              <Button variant="secondary" className="min-h-11" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+                Cancelar
+              </Button>
+              <Button variant="danger" className="min-h-11" onClick={deleteLesson} isLoading={deleting}>
+                {deleteAttendanceConfirmed ? 'Confirmar e excluir presenças' : 'Excluir'}
+              </Button>
+            </div>
+          }
         >
           <div className="space-y-4 p-4 sm:p-6">
             {deleteError ? <Alert variant="error" message={deleteError} /> : null}
@@ -606,15 +613,7 @@ export function TeachingLessonsTab({
                 { value: 'following', label: 'Esta e as próximas' },
               ]}
             />
-            <p className="text-sm text-gray-600">Esta ação não pode ser desfeita.</p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="secondary" className="min-h-11" onClick={() => setDeleteOpen(false)} disabled={deleting}>
-                Cancelar
-              </Button>
-              <Button variant="danger" className="min-h-11" onClick={deleteLesson} isLoading={deleting}>
-                {deleteAttendanceConfirmed ? 'Confirmar e excluir presenças' : 'Excluir'}
-              </Button>
-            </div>
+            <p className="text-sm text-muted">Esta ação não pode ser desfeita.</p>
           </div>
         </Modal>
       ) : (

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, Loader2, Search, UserCheck, Users, X } from 'lucide-react';
+import { Check, Search, UserCheck, Users, X } from 'lucide-react';
 import { Pagination } from '@/components/common/Pagination';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import apiService, { formatApiError } from '@/services/api';
 import type {
   TeachingAttendanceItem,
@@ -140,10 +141,7 @@ export function TeachingLessonAttendance({
 
   if (loading) {
     return (
-      <div className="flex justify-center py-10 text-sm text-gray-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Carregando chamada…
-      </div>
+      <PageLoadingState label="Carregando chamada…" className="py-10" />
     );
   }
 
@@ -176,9 +174,9 @@ export function TeachingLessonAttendance({
           ['Ausentes', summary.absent],
           ['Não registradas', summary.unregistered],
         ] as const).map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-center">
-            <div className="text-lg font-semibold text-gray-900">{value}</div>
-            <div className="text-xs text-gray-500">{label}</div>
+          <div key={label} className="rounded-lg border border-primary/10 bg-canvas p-2 text-center">
+            <div className="text-lg font-semibold text-foreground">{value}</div>
+            <div className="text-xs text-muted">{label}</div>
           </div>
         ))}
       </div>
@@ -207,12 +205,12 @@ export function TeachingLessonAttendance({
       </form>
 
       {summary.total === 0 && !search ? (
-        <div className="rounded-xl border border-dashed border-gray-200 px-4 py-10 text-center">
-          <Users className="mx-auto mb-2 h-5 w-5 text-gray-400" />
-          <p className="text-sm text-gray-500">Nenhum inscrito elegível para esta aula.</p>
+        <div className="rounded-xl border border-dashed border-primary/10 px-4 py-10 text-center">
+          <Users className="mx-auto mb-2 h-5 w-5 text-muted" />
+          <p className="text-sm text-muted">Nenhum inscrito elegível para esta aula.</p>
         </div>
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-gray-500">
+        <p className="py-6 text-center text-sm text-muted">
           Nenhum inscrito corresponde à busca.
         </p>
       ) : (
@@ -220,18 +218,18 @@ export function TeachingLessonAttendance({
           {displayedItems.map((item) => (
             <li
               key={item.enrollment_id}
-              className="grid gap-2 rounded-xl border border-gray-200 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+              className="grid gap-2 rounded-xl border border-primary/10 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-gray-900">{item.display_name}</p>
-                <p className="text-xs text-gray-500">
+                <p className="truncate text-sm font-medium text-foreground">{item.display_name}</p>
+                <p className="text-xs text-muted">
                   {item.kind === 'member' ? 'Membro' : 'Convidado'}
                   {item.removed_from_class ? ' · Removido da turma' : ''}
                 </p>
               </div>
               <div className="flex flex-col gap-1 sm:items-end">
                 {item.status === 'unregistered' ? (
-                  <span className="text-xs text-gray-500">Não registrada</span>
+                  <span className="text-xs text-muted">Não registrada</span>
                 ) : null}
                 <div
                   role="group"
@@ -266,7 +264,7 @@ export function TeachingLessonAttendance({
                         className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60 ${
                           pressed
                             ? option.active
-                            : 'bg-white text-gray-600 ring-gray-200 hover:bg-gray-50'
+                            : 'bg-white text-muted ring-primary/10 hover:bg-canvas'
                         }`}
                         onClick={() => {
                           const next: TeachingAttendanceStatus = pressed
@@ -307,7 +305,7 @@ export function TeachingLessonAttendance({
       />
 
       {!readOnly && summary.total > 0 ? (
-        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-gray-200 bg-white py-3 sm:flex-row sm:justify-end">
+        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-primary/10 bg-white py-3 sm:flex-row sm:justify-end">
           <Button
             variant="secondary"
             className="min-h-11"
@@ -339,13 +337,8 @@ export function TeachingLessonAttendance({
         size="sm"
         closeOnEscape={!saving}
         closeOnOverlayClick={!saving}
-      >
-        <div className="space-y-4 p-4 sm:p-6">
-          <p className="text-sm text-gray-600">
-            Você pode manter quem já está ausente e marcar apenas os não registrados, ou
-            sobrescrever também as ausências.
-          </p>
-          <div className="flex flex-col gap-2">
+        footer={
+          <div className={`${MODAL_FOOTER_CLASS} sm:flex-col sm:items-stretch`}>
             <Button className="min-h-11" onClick={() => markAllPresent(false)} disabled={saving}>
               Manter ausentes
             </Button>
@@ -356,6 +349,13 @@ export function TeachingLessonAttendance({
               Cancelar
             </Button>
           </div>
+        }
+      >
+        <div className="p-4 sm:p-6">
+          <p className="text-sm text-muted">
+            Você pode manter quem já está ausente e marcar apenas os não registrados, ou
+            sobrescrever também as ausências.
+          </p>
         </div>
       </Modal>
     </div>

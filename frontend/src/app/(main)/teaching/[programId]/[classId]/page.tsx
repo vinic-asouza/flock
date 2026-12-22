@@ -3,9 +3,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { ClassFormModal } from '@/components/teaching/TeachingModals';
 import { TeachingClassDetailView } from '@/components/teaching/TeachingClassDetailView';
@@ -157,7 +158,7 @@ function TeachingClassContent() {
               </Button>
             </>
           ) : readOnly ? (
-            <span title={READER_TOOLTIP} className="text-sm text-gray-500">
+            <span title={READER_TOOLTIP} className="text-sm text-muted">
               Somente leitura
             </span>
           ) : null
@@ -165,10 +166,7 @@ function TeachingClassContent() {
       />
 
       {loading || !teachingClass ? (
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          Carregando…
-        </div>
+        <PageLoadingState label="Carregando turma…" />
       ) : (
         <TeachingClassDetailView
           teachingClass={teachingClass}
@@ -223,12 +221,7 @@ function TeachingClassContent() {
 export default function TeachingClassPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          Carregando…
-        </div>
-      }
+      fallback={<PageLoadingState label="Carregando…" />}
     >
       <TeachingClassContent />
     </Suspense>

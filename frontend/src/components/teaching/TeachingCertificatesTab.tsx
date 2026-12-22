@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 import apiService, { formatApiError } from '@/services/api';
 import type { TeachingClass, TeachingEnrollment, TeachingEnrollmentKind } from '@/types';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { TeachingEmptyState } from './TeachingUi';
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -284,15 +285,15 @@ export function TeachingCertificatesTab({
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
-          <h3 className="text-sm font-medium text-gray-900">Configuração desta emissão</h3>
+        <section className="space-y-4 rounded-xl border border-primary/10 bg-white p-4">
+          <h3 className="text-sm font-medium text-foreground">Configuração desta emissão</h3>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-foreground">
               Logo da Igreja <span className="text-red-600">*</span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-primary/15 px-3 py-2 text-sm text-foreground hover:bg-canvas">
                 <Upload className="h-4 w-4" aria-hidden />
                 Enviar imagem
                 <input
@@ -323,12 +324,12 @@ export function TeachingCertificatesTab({
                 className="h-16 w-auto object-contain"
               />
             ) : (
-              <p className="text-xs text-gray-500">PNG ou JPEG, até 2 MB.</p>
+              <p className="text-xs text-muted">PNG ou JPEG, até 2 MB.</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-foreground">
               Logos adicionais (opcional, até {MAX_EXTRA})
             </label>
             <div className="flex flex-wrap gap-2">
@@ -339,12 +340,12 @@ export function TeachingCertificatesTab({
                     <img
                       src={slot.previewUrl}
                       alt={`Logo adicional ${index + 1}`}
-                      className="h-14 w-14 rounded object-contain ring-1 ring-gray-200"
+                      className="h-14 w-14 rounded object-contain ring-1 ring-primary/10"
                     />
                   ) : null}
                   <button
                     type="button"
-                    className="absolute -right-1 -top-1 rounded-full bg-white p-1 text-gray-500 shadow ring-1 ring-gray-200"
+                    className="absolute -right-1 -top-1 rounded-full bg-white p-1 text-muted shadow ring-1 ring-primary/10"
                     aria-label={`Remover logo adicional ${index + 1}`}
                     onClick={() => {
                       setExtraLogos((prev) => {
@@ -360,7 +361,7 @@ export function TeachingCertificatesTab({
                 </div>
               ))}
               {extraLogos.length < MAX_EXTRA ? (
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-primary/15 px-3 py-2 text-sm text-foreground hover:bg-canvas">
                   <Upload className="h-4 w-4" aria-hidden />
                   Adicionar
                   <input
@@ -395,7 +396,7 @@ export function TeachingCertificatesTab({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="cert-primary">
+              <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="cert-primary">
                 Cor primária
               </label>
               <div className="flex items-center gap-2">
@@ -404,7 +405,7 @@ export function TeachingCertificatesTab({
                   type="color"
                   value={primaryColor}
                   onChange={(e) => setPrimaryColor(e.target.value.toUpperCase())}
-                  className="h-11 w-12 cursor-pointer rounded border border-gray-200 bg-white p-1"
+                  className="h-11 w-12 cursor-pointer rounded border border-primary/10 bg-white p-1"
                 />
                 <Input
                   value={primaryColor}
@@ -415,7 +416,7 @@ export function TeachingCertificatesTab({
             </div>
             <div>
               <label
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-foreground"
                 htmlFor="cert-secondary"
               >
                 Cor secundária
@@ -426,7 +427,7 @@ export function TeachingCertificatesTab({
                   type="color"
                   value={secondaryColor}
                   onChange={(e) => setSecondaryColor(e.target.value.toUpperCase())}
-                  className="h-11 w-12 cursor-pointer rounded border border-gray-200 bg-white p-1"
+                  className="h-11 w-12 cursor-pointer rounded border border-primary/10 bg-white p-1"
                 />
                 <Input
                   value={secondaryColor}
@@ -441,16 +442,16 @@ export function TeachingCertificatesTab({
             <p className="text-sm text-red-600">Use cores no formato #RRGGBB.</p>
           ) : null}
 
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted">
             O PDF incluirá: nome do aluno, turma, programa, igreja e data de emissão.
           </p>
         </section>
 
         <section
-          className="rounded-xl border border-gray-200 bg-slate-50 p-4"
+          className="rounded-xl border border-primary/10 bg-slate-50 p-4"
           aria-label="Prévia aproximada do certificado"
         >
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500">
+          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">
             Prévia (aproximação)
           </p>
           <div
@@ -474,29 +475,29 @@ export function TeachingCertificatesTab({
               >
                 CERTIFICADO
               </p>
-              <p className="text-xs text-gray-500">Certificamos que</p>
-              <p className="text-base font-semibold text-gray-900">
+              <p className="text-xs text-muted">Certificamos que</p>
+              <p className="text-base font-semibold text-foreground">
                 {previewStudent ? enrollmentName(previewStudent) : 'Nome do aluno'}
               </p>
-              <p className="text-xs text-gray-500">concluiu a turma</p>
+              <p className="text-xs text-muted">concluiu a turma</p>
               <p
                 className="text-sm font-medium"
                 style={{ color: HEX.test(primaryColor) ? primaryColor : '#1E3A5F' }}
               >
                 {className}
               </p>
-              <p className="text-[11px] text-gray-400">Programa: {programName}</p>
-              <p className="mt-2 text-[11px] text-gray-600">{churchName}</p>
+              <p className="text-[11px] text-muted">Programa: {programName}</p>
+              <p className="mt-2 text-[11px] text-muted">{churchName}</p>
             </div>
           </div>
         </section>
       </div>
 
-      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+      <section className="space-y-3 rounded-xl border border-primary/10 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-medium text-gray-900">
+          <h3 className="text-sm font-medium text-foreground">
             Alunos elegíveis{' '}
-            <span className="font-normal text-gray-500">({selected.size} selecionados)</span>
+            <span className="font-normal text-muted">({selected.size} selecionados)</span>
           </h3>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={selectAllEligible} disabled={loading}>
@@ -521,14 +522,14 @@ export function TeachingCertificatesTab({
         />
 
         {loading ? (
-          <p className="text-sm text-gray-500">Carregando inscritos…</p>
+          <PageLoadingState label="Carregando inscritos…" className="py-8" />
         ) : filteredEligible.length === 0 ? (
           <TeachingEmptyState text="Não há membros ou convidados elegíveis nesta turma." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-gray-100">
+          <div className="overflow-x-auto rounded-lg border border-primary/10">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-gray-200 text-xs text-gray-500">
+                <tr className="border-b border-primary/10 text-xs text-muted">
                   <th className="w-11 px-3 py-2 font-medium">
                     <span className="sr-only">Selecionar</span>
                   </th>
@@ -544,26 +545,26 @@ export function TeachingCertificatesTab({
                   return (
                     <tr
                       key={row.id}
-                      className={`cursor-pointer ${index % 2 === 1 ? 'bg-gray-50' : 'bg-white'}`}
+                      className={`cursor-pointer ${index % 2 === 1 ? 'bg-canvas' : 'bg-white'}`}
                       onClick={() => toggleId(row.id)}
                     >
                       <td className="px-3 py-2">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                          className="h-4 w-4 rounded border-primary/15 text-primary focus:ring-primary"
                           checked={checked}
                           aria-label={enrollmentName(row)}
                           onClick={(event) => event.stopPropagation()}
                           onChange={() => toggleId(row.id)}
                         />
                       </td>
-                      <td className="max-w-[16rem] px-3 py-2 text-gray-900">
+                      <td className="max-w-[16rem] px-3 py-2 text-foreground">
                         <span className="block truncate">{enrollmentName(row)}</span>
                       </td>
                       <td className="px-3 py-2">
                         <KindBadge kind={row.kind} />
                       </td>
-                      <td className="px-3 py-2 text-right text-gray-900">
+                      <td className="px-3 py-2 text-right text-foreground">
                         {rate === undefined || rate === null ? '—' : `${rate}%`}
                       </td>
                     </tr>
@@ -617,7 +618,7 @@ export function TeachingCertificatesTab({
           </a>
         ) : null}
         {!churchLogo.file ? (
-          <p className="text-sm text-gray-500">Envie o logo da Igreja para habilitar a geração.</p>
+          <p className="text-sm text-muted">Envie o logo da Igreja para habilitar a geração.</p>
         ) : null}
       </div>
     </div>

@@ -14,8 +14,8 @@ export function TeachingEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-gray-200 bg-white/60 px-4 py-12 text-center space-y-4">
-      <p className="text-sm text-gray-500 max-w-md mx-auto">{text}</p>
+    <div className="rounded-xl border border-dashed border-primary/10 bg-white/60 px-4 py-12 text-center space-y-4">
+      <p className="text-sm text-muted max-w-md mx-auto">{text}</p>
       {action ? <div className="flex justify-center">{action}</div> : null}
     </div>
   );
@@ -57,8 +57,8 @@ export function CongregationBadge({
 
   const label = getCongregationDisplayName(congregation) || 'Congregação';
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-      <Church size={12} className="shrink-0 text-gray-600" aria-hidden />
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-xs font-medium text-foreground">
+      <Church size={12} className="shrink-0 text-muted" aria-hidden />
       <span className="truncate">{label}</span>
     </span>
   );

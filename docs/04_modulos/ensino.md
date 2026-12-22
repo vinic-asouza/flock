@@ -169,7 +169,7 @@ Ocorrência de aula (avulsa ou da série). Campos: `lesson_date`, `start_time`, 
 
 ### teaching_lesson_attendance
 
-Presença por aula × matrícula. `status`: `unregistered` \| `present` \| `absent`. UNIQUE `(lesson_id, enrollment_id)`.
+Presença por aula × matrícula. `status`: `unregistered` \| `present` \| `absent`. UNIQUE `(lesson_id, enrollment_id)`. `enrollment_id` é `ON DELETE RESTRICT` para o soft-remove preservar histórico; o DELETE de turma/programa limpa essas linhas antes do cascade.
 
 ### teaching_public_links
 
@@ -191,10 +191,10 @@ Router autenticado: `authMiddleware` + `requireRole('reader')`; mutações `edit
 | Método | Rota | Role | Descrição |
 | --- | --- | --- | --- |
 | GET/POST | `/api/teaching/programs` | reader / editor | Lista (+ `class_count`) / cria |
-| GET/PATCH/DELETE | `/api/teaching/programs/:id` | reader / editor | Detalhe / atualiza / remove (cascade) |
+| GET/PATCH/DELETE | `/api/teaching/programs/:id` | reader / editor | Detalhe / atualiza / remove (cascade; limpa chamada antes) |
 | GET/POST | `/api/teaching/classes` | reader / editor | Lista paginada / cria |
 | GET | `/api/teaching/classes/:id/statistics` | reader | Frequência da turma (rota registrada antes de `GET /classes/:id`) |
-| GET/PATCH/DELETE | `/api/teaching/classes/:id` | reader / editor | Detalhe (+ teachers) / atualiza / remove |
+| GET/PATCH/DELETE | `/api/teaching/classes/:id` | reader / editor | Detalhe (+ teachers) / atualiza / remove (limpa chamada antes do cascade) |
 | PUT | `/api/teaching/classes/:id/teachers` | editor | Substitui conjunto de professores |
 | GET/POST | `/api/teaching/classes/:id/enrollments` | reader / editor | Lista `{ data, queue, pagination }` / cria |
 | PATCH | `/api/teaching/enrollments/:id/resolve` | editor | `link_member` \| `keep_guest` |

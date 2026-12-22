@@ -5,6 +5,7 @@ import { CalendarDays, Percent, UserSearch, Users } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import apiService, { formatApiError } from '@/services/api';
 import type { TeachingClass, TeachingClassStatistics } from '@/types';
 
@@ -35,9 +36,9 @@ function StatCard({
     <Card>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-2xl font-semibold text-gray-900">{value}</p>
-          <p className="text-sm font-medium text-gray-900">{label}</p>
-          {hint ? <p className="mt-1 text-xs text-gray-500">{hint}</p> : null}
+          <p className="text-2xl font-semibold text-foreground">{value}</p>
+          <p className="text-sm font-medium text-foreground">{label}</p>
+          {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
         </div>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}>
           <Icon className="h-4 w-4" aria-hidden />
@@ -71,7 +72,7 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
   }, [load]);
 
   if (loading) {
-    return <p className="py-10 text-center text-sm text-gray-500">Carregando estatísticas…</p>;
+    return <PageLoadingState label="Carregando estatísticas…" className="py-10" />;
   }
 
   if (error || !stats) {
@@ -122,17 +123,17 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
           hint={stats.rate === null ? 'Sem presenças registradas' : undefined}
         />
       </div>
-      <p className="text-sm text-gray-600">Não registradas: {stats.attendance.unregistered}</p>
+      <p className="text-sm text-muted">Não registradas: {stats.attendance.unregistered}</p>
 
       <Card className="space-y-3">
-        <h3 className="text-sm font-medium text-gray-900">Presença por aula</h3>
+        <h3 className="text-sm font-medium text-foreground">Presença por aula</h3>
         {!hasLessons ? (
-          <p className="rounded-xl border border-dashed border-gray-200 px-4 py-10 text-center text-sm text-gray-500">
+          <p className="rounded-xl border border-dashed border-primary/10 px-4 py-10 text-center text-sm text-muted">
             Ainda não há aulas nesta turma.
           </p>
         ) : (
           <>
-            <p className="flex flex-wrap gap-4 text-xs text-gray-600">
+            <p className="flex flex-wrap gap-4 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-4 rounded-full bg-emerald-600" aria-hidden />
                 Presentes
@@ -148,32 +149,32 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
                 const title = lesson.title?.trim() || 'Aula';
                 return (
                   <li key={lesson.lesson_id} className="space-y-1">
-                    <p className="truncate text-sm text-gray-800">
-                      <span className="text-gray-500">{shortDate(lesson.lesson_date)}</span>
+                    <p className="truncate text-sm text-foreground">
+                      <span className="text-muted">{shortDate(lesson.lesson_date)}</span>
                       {' · '}
                       {title}
                     </p>
                     {unmarked ? (
-                      <p className="text-xs text-gray-500">sem chamada</p>
+                      <p className="text-xs text-muted">sem chamada</p>
                     ) : (
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <div className="h-2 min-w-0 flex-1 rounded-full bg-gray-200">
+                          <div className="h-2 min-w-0 flex-1 rounded-full bg-primary/10">
                             <div
                               className="h-2 rounded-full bg-emerald-600"
                               style={{ width: `${(lesson.present / chartMax) * 100}%` }}
                             />
                           </div>
-                          <span className="w-8 text-right text-xs text-gray-600">{lesson.present}</span>
+                          <span className="w-8 text-right text-xs text-muted">{lesson.present}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="h-2 min-w-0 flex-1 rounded-full bg-gray-200">
+                          <div className="h-2 min-w-0 flex-1 rounded-full bg-primary/10">
                             <div
                               className="h-2 rounded-full bg-rose-600"
                               style={{ width: `${(lesson.absent / chartMax) * 100}%` }}
                             />
                           </div>
-                          <span className="w-8 text-right text-xs text-gray-600">{lesson.absent}</span>
+                          <span className="w-8 text-right text-xs text-muted">{lesson.absent}</span>
                         </div>
                       </div>
                     )}
@@ -186,30 +187,30 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
       </Card>
 
       <Card className="space-y-3">
-        <h3 className="text-sm font-medium text-gray-900">Frequência dos inscritos</h3>
+        <h3 className="text-sm font-medium text-foreground">Frequência dos inscritos</h3>
         {!hasLessons ? (
-          <p className="rounded-xl border border-dashed border-gray-200 px-4 py-10 text-center text-sm text-gray-500">
+          <p className="rounded-xl border border-dashed border-primary/10 px-4 py-10 text-center text-sm text-muted">
             Ainda não há aulas nesta turma.
           </p>
         ) : stats.by_enrollment.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-500">Nenhum inscrito ativo.</p>
+          <p className="py-6 text-center text-sm text-muted">Nenhum inscrito ativo.</p>
         ) : (
           <>
             <ul className="space-y-2 md:hidden">
               {stats.by_enrollment.map((row, index) => (
                 <li
                   key={row.enrollment_id}
-                  className={`rounded-xl border border-gray-200 p-3 ${
-                    index % 2 === 1 ? 'bg-gray-50' : 'bg-white'
+                  className={`rounded-xl border border-primary/10 p-3 ${
+                    index % 2 === 1 ? 'bg-canvas' : 'bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 truncate text-sm font-medium text-gray-900">
+                    <p className="min-w-0 truncate text-sm font-medium text-foreground">
                       {row.display_name}
                     </p>
-                    <p className="text-sm font-semibold text-gray-900">{rateLabel(row.rate)}</p>
+                    <p className="text-sm font-semibold text-foreground">{rateLabel(row.rate)}</p>
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted">
                     {row.present} presentes · {row.absent} ausentes · {row.unregistered} não registradas
                   </p>
                 </li>
@@ -218,7 +219,7 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 text-xs text-gray-500">
+                  <tr className="border-b border-primary/10 text-xs text-muted">
                     <th className="px-3 py-2 font-medium">Nome</th>
                     <th className="px-3 py-2 font-medium">Presentes</th>
                     <th className="px-3 py-2 font-medium">Ausentes</th>
@@ -230,9 +231,9 @@ export function TeachingStatisticsTab({ teachingClass }: { teachingClass: Teachi
                   {stats.by_enrollment.map((row, index) => (
                     <tr
                       key={row.enrollment_id}
-                      className={index % 2 === 1 ? 'bg-gray-50' : 'bg-white'}
+                      className={index % 2 === 1 ? 'bg-canvas' : 'bg-white'}
                     >
-                      <td className="px-3 py-2 text-gray-900">{row.display_name}</td>
+                      <td className="px-3 py-2 text-foreground">{row.display_name}</td>
                       <td className="px-3 py-2">{row.present}</td>
                       <td className="px-3 py-2">{row.absent}</td>
                       <td className="px-3 py-2">{row.unregistered}</td>

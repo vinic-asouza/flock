@@ -49,11 +49,11 @@ const CLASS_TABS: Array<{
 function PersonChip({ name }: { name: string }) {
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-3 ring-1 ring-inset ring-slate-200">
+    <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-3 ring-1 ring-inset ring-primary/10">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
         {initial}
       </span>
-      <span className="truncate text-sm text-gray-900">{name}</span>
+      <span className="truncate text-sm text-foreground">{name}</span>
     </span>
   );
 }
@@ -68,8 +68,8 @@ function SectionTitle({
   extra?: ReactNode;
 }) {
   return (
-    <h3 className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900">
-      <Icon className="h-4 w-4 text-gray-400" aria-hidden />
+    <h3 className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+      <Icon className="h-4 w-4 text-muted" aria-hidden />
       <span>{children}</span>
       {extra}
     </h3>
@@ -118,47 +118,48 @@ export function TeachingClassDetailView({
 
   return (
     <EntityDetailLayout
+      splitFrom="xl"
       aside={
         <>
           <Card className="space-y-4">
-            <h3 className="text-sm font-medium text-gray-900">Sobre a turma</h3>
+            <h3 className="text-sm font-medium text-foreground">Sobre a turma</h3>
             <dl className="space-y-3">
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                  <Church className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                  <Church className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   Congregação
                 </dt>
-                <dd className="text-sm text-gray-900">
+                <dd className="text-sm text-foreground">
                   {teachingClass.congregations
                     ? getCongregationDisplayName(teachingClass.congregations)
                     : '—'}
                 </dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                  <MapPin className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                  <MapPin className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   Local
                 </dt>
-                <dd className="text-sm text-gray-900">{teachingClass.location || '—'}</dd>
+                <dd className="text-sm text-foreground">{teachingClass.location || '—'}</dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                  <Clock className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                  <Clock className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   Horário
                 </dt>
-                <dd className="text-sm text-gray-900">{teachingClass.schedule || '—'}</dd>
+                <dd className="text-sm text-foreground">{teachingClass.schedule || '—'}</dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
-                  <CalendarDays className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                  <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   Período
                 </dt>
-                <dd className="text-sm text-gray-900">
+                <dd className="text-sm text-foreground">
                   {teachingClass.start_date ? (
                     <>
                       {formatClassPeriod(teachingClass.start_date, teachingClass.end_date)}
                       {!teachingClass.end_date ? (
-                        <span className="text-gray-500"> · sem término</span>
+                        <span className="text-muted"> · sem término</span>
                       ) : null}
                     </>
                   ) : (
@@ -167,10 +168,10 @@ export function TeachingClassDetailView({
                 </dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-500">
+                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
                   Criada em
                 </dt>
-                <dd className="text-sm text-gray-900">
+                <dd className="text-sm text-foreground">
                   {formatDate(teachingClass.created_at) || '—'}
                 </dd>
               </div>
@@ -181,17 +182,17 @@ export function TeachingClassDetailView({
             <SectionTitle icon={Users}>Equipe</SectionTitle>
             <div className="space-y-3">
               <div className="space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">
                   Responsável
                 </p>
                 {teachingClass.responsible?.name ? (
                   <PersonChip name={teachingClass.responsible.name} />
                 ) : (
-                  <p className="text-sm text-gray-500">Sem responsável.</p>
+                  <p className="text-sm text-muted">Sem responsável.</p>
                 )}
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">
                   Professores
                 </p>
                 {teachers.length > 0 ? (
@@ -201,7 +202,7 @@ export function TeachingClassDetailView({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-gray-500">Nenhum professor adicional.</p>
+                  <p className="text-sm text-muted">Nenhum professor adicional.</p>
                 )}
               </div>
             </div>
@@ -216,7 +217,7 @@ export function TeachingClassDetailView({
                     className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
                       link.is_active
                         ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
-                        : 'bg-gray-100 text-gray-600 ring-gray-500/20'
+                        : 'bg-canvas text-muted ring-primary/10'
                     }`}
                   >
                     {link.is_active ? 'Ativo' : 'Inativo'}
@@ -281,7 +282,7 @@ export function TeachingClassDetailView({
                   >
                     <Power
                       className={`h-4 w-4 ${
-                        link.is_active ? 'text-emerald-600' : 'text-gray-400'
+                        link.is_active ? 'text-emerald-600' : 'text-muted'
                       }`}
                     />
                   </Button>
@@ -305,7 +306,7 @@ export function TeachingClassDetailView({
                 Gerar link
               </Button>
             ) : (
-              <p className="text-sm text-gray-500">Nenhum link gerado.</p>
+              <p className="text-sm text-muted">Nenhum link gerado.</p>
             )}
             {!publicEnrollmentAllowed ? (
               <Alert
@@ -313,7 +314,7 @@ export function TeachingClassDetailView({
                 message="Inscrições públicas só são aceitas com status Aberta ou Em andamento."
               />
             ) : link && !link.is_active ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted">
                 Visitantes não conseguem se inscrever enquanto o link estiver inativo.
               </p>
             ) : null}
