@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import toast from 'react-hot-toast';
 import {
   Check,
+  ExternalLink,
   MessageCircle,
   Search,
   Trash2,
   User,
-  UserPlus,
   UserRound,
   Users,
   X,
@@ -17,10 +17,15 @@ import { Pagination } from '@/components/common/Pagination';
 import { MemberCardCompact } from '@/components/reports/MemberCardCompact';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Select } from '@/components/ui/Select';
 import { useMemberOptions } from '@/hooks/useMemberOptions';
+import {
+  getStackedListPosition,
+  STACKED_LIST_POSITION_CLASSES,
+} from '@/lib/stackedListPosition';
 import apiService, { formatApiError } from '@/services/api';
 import type { TeachingClass, TeachingEnrollment } from '@/types';
 import { formatPhone, maskPhoneInput } from '@/utils';
@@ -283,9 +288,13 @@ function SectionTitle({
 export function TeachingEnrollmentsTab({
   teachingClass,
   readOnly,
+  addMode: controlledAddMode,
+  onAddModeChange,
 }: {
   teachingClass: TeachingClass;
   readOnly: boolean;
+  addMode?: 'member' | 'guest' | null;
+  onAddModeChange?: (mode: 'member' | 'guest' | null) => void;
 }) {
   const [enrollments, setEnrollments] = useState<TeachingEnrollment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -294,13 +303,16 @@ export function TeachingEnrollmentsTab({
   const [guestName, setGuestName] = useState('');
   const [guestWhatsapp, setGuestWhatsapp] = useState('');
   const [guestBirth, setGuestBirth] = useState('');
-  const [addMode, setAddMode] = useState<'member' | 'guest'>('member');
+  const [internalAddMode, setInternalAddMode] = useState<'member' | 'guest' | null>(null);
+  const addMode = controlledAddMode !== undefined ? controlledAddMode : internalAddMode;
+  const setAddMode = onAddModeChange ?? setInternalAddMode;
   const [memberLinkError, setMemberLinkError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [enrollmentsPage, setEnrollmentsPage] = useState(1);
   const [enrollmentQuery, setEnrollmentQuery] = useState('');
   const { options: memberOptionsData, setSearch } = useMemberOptions({
     congregationId: teachingClass.congregation_id,
-    enabled: !readOnly,
+    enabled: !readOnly && addMode === 'member',
   });
 
   const enrolledMemberIds = useMemo(() => {
@@ -413,7 +425,7 @@ export function TeachingEnrollmentsTab({
     }
   }, [enrollmentsPage, enrollmentsTotalPages]);
 
-  const resetAddForm = () => {
+  const resetAddForm = useCallback(() => {
     setMemberId('');
     setMemberLabel('');
     setMemberLinkError('');
@@ -421,157 +433,27 @@ export function TeachingEnrollmentsTab({
     setGuestWhatsapp('');
     setGuestBirth('');
     setSearch('');
+  }, [setSearch]);
+
+  useEffect(() => {
+    if (addMode) {
+      resetAddForm();
+    }
+  }, [addMode, resetAddForm]);
+
+  const closeAddModal = () => {
+    setAddMode(null);
+    resetAddForm();
   };
+
+  const guestMissingHints: string[] = [];
+  if (guestName.trim().length < 2) guestMissingHints.push('nome');
+  if (guestDigits.length < 10) guestMissingHints.push('WhatsApp');
+  if (!guestBirth) guestMissingHints.push('nascimento');
+  const guestCanSubmit = guestMissingHints.length === 0 && !guestWhatsappTaken;
 
   return (
     <div className="space-y-4">
-      {!readOnly ? (
-        <Card className="space-y-4">
-          <SectionTitle icon={UserPlus}>Adicionar inscrito</SectionTitle>
-          <div
-            className="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1"
-            role="tablist"
-            aria-label="Tipo de inscrito"
-          >
-            {(
-              [
-                { id: 'member', label: 'Membro' },
-                { id: 'guest', label: 'Convidado' },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="tab"
-                aria-selected={addMode === option.id}
-                className={`min-h-11 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  addMode === option.id
-                    ? 'bg-white text-foreground shadow-sm'
-                    : 'text-muted hover:text-foreground'
-                }`}
-                onClick={() => {
-                  setAddMode(option.id);
-                  resetAddForm();
-                }}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {addMode === 'member' ? (
-            <div className="space-y-2">
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-              <Select
-                label="Membro"
-                value={memberId}
-                onChange={(value) => {
-                  setMemberId(value);
-                  setMemberLinkError('');
-                  const match = memberOptionsData.find((member) => member.id === value);
-                  setMemberLabel(match?.name || '');
-                }}
-                options={memberSelectOptions}
-                searchable
-                onSearchChange={setSearch}
-                placeholder="Digite para buscar…"
-              />
-              <Button
-                className="min-h-11 w-full sm:w-auto"
-                onClick={async () => {
-                  try {
-                    await apiService.createTeachingEnrollment(teachingClass.id, {
-                      type: 'member',
-                      member_id: memberId,
-                    });
-                    resetAddForm();
-                    toast.success('Membro inscrito');
-                    await loadEnrollments();
-                  } catch (error) {
-                    const message = formatApiError(error);
-                    setMemberLinkError(message);
-                    toast.error(message);
-                  }
-                }}
-                disabled={!memberId || memberAlreadyEnrolled}
-              >
-                <UserPlus className="mr-2 h-4 w-4" />
-                Vincular
-              </Button>
-            </div>
-              {memberAlreadyEnrolled ? (
-                <p className="text-sm text-amber-800">Este membro já está inscrito nesta turma.</p>
-              ) : memberLinkError ? (
-                <p className="text-sm text-red-600">{memberLinkError}</p>
-              ) : null}
-            </div>
-          ) : (
-            <div className="space-y-2">
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1.8fr)_minmax(10rem,1fr)_minmax(8.5rem,0.85fr)_auto] sm:items-end">
-              <Input
-                label="Nome"
-                value={guestName}
-                onChange={(event) => setGuestName(event.target.value)}
-                className="text-base"
-              />
-              <Input
-                label="WhatsApp"
-                value={guestWhatsapp}
-                onChange={(event) => setGuestWhatsapp(maskPhoneInput(event.target.value))}
-                className={`text-base ${
-                  guestWhatsappTaken
-                    ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/20'
-                    : ''
-                }`}
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="(11) 99999-9999"
-                aria-invalid={guestWhatsappTaken || undefined}
-                aria-describedby={guestWhatsappTaken ? 'guest-whatsapp-taken' : undefined}
-              />
-              <Input
-                label="Nascimento"
-                type="date"
-                value={guestBirth}
-                onChange={(event) => setGuestBirth(event.target.value)}
-                className="text-base"
-              />
-              <Button
-                className="min-h-11 w-full whitespace-nowrap sm:w-auto"
-                onClick={async () => {
-                  try {
-                    await apiService.createTeachingEnrollment(teachingClass.id, {
-                      type: 'guest',
-                      full_name: guestName,
-                      whatsapp: guestWhatsapp.replace(/\D/g, ''),
-                      birth_date: guestBirth,
-                    });
-                    resetAddForm();
-                    toast.success('Convidado inscrito');
-                    await loadEnrollments();
-                  } catch (error) {
-                    toast.error(formatApiError(error));
-                  }
-                }}
-                disabled={
-                  guestName.trim().length < 2 ||
-                  guestDigits.length < 10 ||
-                  !guestBirth ||
-                  guestWhatsappTaken
-                }
-              >
-                Adicionar
-              </Button>
-            </div>
-            {guestWhatsappTaken ? (
-              <p id="guest-whatsapp-taken" className="text-sm text-red-600">
-                Já existe um inscrito com este WhatsApp.
-              </p>
-            ) : null}
-            </div>
-          )}
-        </Card>
-      ) : null}
-
       {loading ? (
         <Card>
           <PageLoadingState label="Carregando inscritos…" className="py-10" />
@@ -632,16 +514,16 @@ export function TeachingEnrollmentsTab({
             </section>
           ) : null}
 
-          <Card className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle icon={Users}>Inscritos ({others.length})</SectionTitle>
               {others.length > 0 ? (
-                <div className="w-full sm:max-w-xs">
+                <div className="w-full min-w-0 sm:max-w-sm">
                   <Input
                     value={enrollmentQuery}
                     onChange={(event) => setEnrollmentQuery(event.target.value)}
                     placeholder="Buscar por nome ou WhatsApp"
-                    className="text-base"
+                    className="h-11 min-h-11 text-sm"
                     aria-label="Buscar inscritos"
                     icon={<Search className="h-4 w-4" />}
                   />
@@ -649,35 +531,56 @@ export function TeachingEnrollmentsTab({
               ) : null}
             </div>
             {others.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-primary/10 bg-canvas/60 px-4 py-10 text-center">
-                <Users className="mx-auto mb-2 h-5 w-5 text-muted" aria-hidden />
+              <Card className="py-10 text-center">
+                <Users className="mx-auto mb-2 h-10 w-10 text-gray-300" aria-hidden />
                 <p className="text-sm text-muted">Nenhum inscrito ainda.</p>
                 {!readOnly ? (
                   <p className="mt-1 text-xs text-muted">
-                    Vincule um membro, adicione um convidado ou compartilhe o link público.
+                    Adicione um membro ou convidado, ou compartilhe o link público.
                   </p>
                 ) : null}
-              </div>
+              </Card>
             ) : filteredEnrollments.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted">
-                Nenhum inscrito corresponde à busca.
-              </p>
+              <Card className="py-8 text-center">
+                <p className="text-sm text-muted">Nenhum inscrito corresponde à busca.</p>
+              </Card>
             ) : (
-              <>
-                <ul className="space-y-2">
-                  {pagedEnrollments.map((item) => {
+              <div className="space-y-4">
+                <ul className="flex flex-col">
+                  {pagedEnrollments.map((item, index) => {
                     const name =
                       item.kind === 'member'
                         ? item.member?.name || item.display_name || 'Membro'
                         : item.full_name || item.display_name || 'Convidado';
                     const contact = item.whatsapp || item.member?.whatsapp || null;
-                    const memberId = item.member?.id || item.member_id;
+                    const linkedMemberId = item.member?.id || item.member_id;
+                    const position = getStackedListPosition(index, pagedEnrollments.length);
+
+                    const removeButton = !readOnly ? (
+                      <button
+                        type="button"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                        title="Remover inscrição"
+                        aria-label={`Remover inscrição de ${name}`}
+                        onClick={async () => {
+                          try {
+                            await apiService.deleteTeachingEnrollment(item.id);
+                            toast.success('Inscrição removida');
+                            await loadEnrollments();
+                          } catch (error) {
+                            toast.error(formatApiError(error));
+                          }
+                        }}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    ) : null;
 
                     if (item.kind === 'member' && item.member) {
                       return (
-                        <li key={item.id} className="group relative min-w-0">
+                        <li key={item.id} className="group min-w-0">
                           <MemberCardCompact
-                            href={memberId ? `/members/${memberId}` : undefined}
+                            listPosition={position}
                             leading={<ProfileAvatar name={name} kind="member" />}
                             member={{
                               id: item.member.id,
@@ -688,25 +591,24 @@ export function TeachingEnrollmentsTab({
                               whatsapp: item.member.whatsapp || item.whatsapp || null,
                               email: item.email || null,
                             }}
+                            actions={
+                              <>
+                                {linkedMemberId ? (
+                                  <a
+                                    href={`/members/${linkedMemberId}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-50 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                                    title="Ir para página do membro"
+                                    aria-label={`Ir para página de ${name}`}
+                                  >
+                                    <ExternalLink size={18} />
+                                  </a>
+                                ) : null}
+                                {removeButton}
+                              </>
+                            }
                           />
-                          {!readOnly ? (
-                            <Button
-                              variant="ghost"
-                              className="absolute right-2 top-2 min-h-11 min-w-11 text-muted opacity-100 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100"
-                              aria-label={`Remover inscrição de ${name}`}
-                              onClick={async () => {
-                                try {
-                                  await apiService.deleteTeachingEnrollment(item.id);
-                                  toast.success('Inscrição removida');
-                                  await loadEnrollments();
-                                } catch (error) {
-                                  toast.error(formatApiError(error));
-                                }
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          ) : null}
                         </li>
                       );
                     }
@@ -714,9 +616,9 @@ export function TeachingEnrollmentsTab({
                     return (
                       <li
                         key={item.id}
-                        className="group relative flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-white px-3 py-3"
+                        className={`group flex items-center justify-between gap-3 bg-white px-4 py-3 transition-colors hover:bg-accent-50/40 ${STACKED_LIST_POSITION_CLASSES[position]}`}
                       >
-                        <div className="flex min-w-0 flex-1 items-center gap-3 pr-12">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           <ProfileAvatar
                             name={name}
                             kind={item.kind === 'member' ? 'member' : 'guest'}
@@ -731,24 +633,21 @@ export function TeachingEnrollmentsTab({
                             <EnrollmentWhatsAppLink whatsapp={contact} />
                           </div>
                         </div>
-                        {!readOnly ? (
-                          <Button
-                            variant="ghost"
-                            className="absolute right-2 top-1/2 z-10 min-h-11 min-w-11 -translate-y-1/2 text-muted opacity-100 hover:text-red-600 sm:pointer-events-none sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100"
-                            aria-label={`Remover inscrição de ${name}`}
-                            onClick={async () => {
-                              try {
-                                await apiService.deleteTeachingEnrollment(item.id);
-                                toast.success('Inscrição removida');
-                                await loadEnrollments();
-                              } catch (error) {
-                                toast.error(formatApiError(error));
-                              }
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        ) : null}
+                        <div className="flex shrink-0 items-center gap-1">
+                          {item.kind === 'member' && linkedMemberId ? (
+                            <a
+                              href={`/members/${linkedMemberId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-50 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                              title="Ir para página do membro"
+                              aria-label={`Ir para página de ${name}`}
+                            >
+                              <ExternalLink size={18} />
+                            </a>
+                          ) : null}
+                          {removeButton}
+                        </div>
                       </li>
                     );
                   })}
@@ -758,11 +657,162 @@ export function TeachingEnrollmentsTab({
                   totalPages={enrollmentsTotalPages}
                   onPageChange={setEnrollmentsPage}
                 />
-              </>
+              </div>
             )}
-          </Card>
+          </div>
         </>
       )}
+
+      <Modal
+        isOpen={addMode === 'member'}
+        onClose={closeAddModal}
+        title="Adicionar membro"
+        footer={
+          <div className="flex justify-end gap-2 p-4 sm:p-6">
+            <Button
+              variant="secondary"
+              className="min-h-11"
+              onClick={closeAddModal}
+              disabled={saving}
+            >
+              Cancelar
+            </Button>
+            <Button
+              className="min-h-11"
+              disabled={!memberId || memberAlreadyEnrolled || saving}
+              isLoading={saving}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await apiService.createTeachingEnrollment(teachingClass.id, {
+                    type: 'member',
+                    member_id: memberId,
+                  });
+                  toast.success('Membro inscrito');
+                  closeAddModal();
+                  await loadEnrollments();
+                } catch (error) {
+                  const message = formatApiError(error);
+                  setMemberLinkError(message);
+                  toast.error(message);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              Salvar
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4 p-4 sm:p-6">
+          <Select
+            label="Membro"
+            value={memberId}
+            onChange={(value) => {
+              setMemberId(value);
+              setMemberLinkError('');
+              const match = memberOptionsData.find((member) => member.id === value);
+              setMemberLabel(match?.name || '');
+            }}
+            options={memberSelectOptions}
+            searchable
+            onSearchChange={setSearch}
+            placeholder="Digite para buscar…"
+          />
+          {memberAlreadyEnrolled ? (
+            <p className="text-sm text-amber-800">Este membro já está inscrito nesta turma.</p>
+          ) : memberLinkError ? (
+            <p className="text-sm text-red-600">{memberLinkError}</p>
+          ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={addMode === 'guest'}
+        onClose={closeAddModal}
+        title="Adicionar convidado"
+        footer={
+          <div className="flex justify-end gap-2 p-4 sm:p-6">
+            <Button
+              variant="secondary"
+              className="min-h-11"
+              onClick={closeAddModal}
+              disabled={saving}
+            >
+              Cancelar
+            </Button>
+            <Button
+              className="min-h-11"
+              disabled={!guestCanSubmit || saving}
+              isLoading={saving}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await apiService.createTeachingEnrollment(teachingClass.id, {
+                    type: 'guest',
+                    full_name: guestName,
+                    whatsapp: guestDigits,
+                    birth_date: guestBirth,
+                  });
+                  toast.success('Convidado inscrito');
+                  closeAddModal();
+                  await loadEnrollments();
+                } catch (error) {
+                  toast.error(formatApiError(error));
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              Salvar
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4 p-4 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Nome"
+              value={guestName}
+              onChange={(event) => setGuestName(event.target.value)}
+              className="text-base"
+            />
+            <Input
+              label="WhatsApp"
+              value={guestWhatsapp}
+              onChange={(event) => setGuestWhatsapp(maskPhoneInput(event.target.value))}
+              className={`text-base ${
+                guestWhatsappTaken
+                  ? '!border-red-500 focus:!border-red-500 focus:!ring-red-500/20'
+                  : ''
+              }`}
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="(11) 99999-9999"
+              aria-invalid={guestWhatsappTaken || undefined}
+              aria-describedby={guestWhatsappTaken ? 'guest-whatsapp-taken' : undefined}
+            />
+            <Input
+              label="Nascimento *"
+              type="date"
+              value={guestBirth}
+              onChange={(event) => setGuestBirth(event.target.value)}
+              className="text-base"
+              max={new Date().toISOString().slice(0, 10)}
+            />
+          </div>
+          {guestWhatsappTaken ? (
+            <p id="guest-whatsapp-taken" className="text-sm text-red-600">
+              Já existe um inscrito com este WhatsApp.
+            </p>
+          ) : guestMissingHints.length > 0 ? (
+            <p className="text-sm text-amber-800">
+              Preencha {guestMissingHints.join(', ')} para adicionar o convidado.
+            </p>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }

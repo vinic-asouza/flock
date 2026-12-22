@@ -120,11 +120,11 @@ function TeachingHubContent() {
                   key={program.id}
                   type="button"
                   onClick={() => navigate(href)}
-                  className="group block w-full rounded-xl border border-primary/10 bg-white p-4 text-left transition hover:border-primary/40 hover:shadow-sm"
+                  className="group block w-full rounded-xl border border-primary/10 bg-white p-4 text-left transition-colors hover:bg-accent-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/5 text-primary">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <BookOpen className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 space-y-2">

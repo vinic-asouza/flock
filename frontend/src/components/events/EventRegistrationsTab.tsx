@@ -4,17 +4,18 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import toast from 'react-hot-toast';
 import {
   Check,
+  ExternalLink,
   Eye,
   MessageCircle,
   Search,
   Trash2,
   User,
-  UserPlus,
   UserRound,
   Users,
   X,
 } from 'lucide-react';
 import { Pagination } from '@/components/common/Pagination';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -22,6 +23,10 @@ import { Modal } from '@/components/ui/Modal';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Select } from '@/components/ui/Select';
 import { useMemberOptions } from '@/hooks/useMemberOptions';
+import {
+  getStackedListPosition,
+  STACKED_LIST_POSITION_CLASSES,
+} from '@/lib/stackedListPosition';
 import apiService, { formatApiError } from '@/services/api';
 import type { ChurchEvent, EventCustomAnswers, EventRegistration } from '@/types';
 import { formatPhone, maskPhoneInput } from '@/utils';
@@ -288,10 +293,14 @@ function SectionTitle({ icon: Icon, children }: { icon: typeof Users; children: 
 export function EventRegistrationsTab({
   event,
   readOnly,
+  addMode: controlledAddMode,
+  onAddModeChange,
   onChanged,
 }: {
   event: ChurchEvent;
   readOnly: boolean;
+  addMode?: 'member' | 'guest' | null;
+  onAddModeChange?: (mode: 'member' | 'guest' | null) => void;
   /** Chamado após mutações; recebe o total atual de inscrições (inclui fila). */
   onChanged?: (registrationCount: number) => void | Promise<void>;
 }) {
@@ -305,7 +314,9 @@ export function EventRegistrationsTab({
   const [guestBirth, setGuestBirth] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const [customAnswers, setCustomAnswers] = useState<EventCustomAnswers>({});
-  const [addMode, setAddMode] = useState<'member' | 'guest' | null>(null);
+  const [internalAddMode, setInternalAddMode] = useState<'member' | 'guest' | null>(null);
+  const addMode = controlledAddMode !== undefined ? controlledAddMode : internalAddMode;
+  const setAddMode = onAddModeChange ?? setInternalAddMode;
   const [detailItem, setDetailItem] = useState<EventRegistration | null>(null);
   const [addError, setAddError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -425,7 +436,7 @@ export function EventRegistrationsTab({
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
-  const resetAddForm = () => {
+  const resetAddForm = useCallback(() => {
     setMemberId('');
     setMemberLabel('');
     setAddError('');
@@ -435,7 +446,13 @@ export function EventRegistrationsTab({
     setGuestEmail('');
     setCustomAnswers({});
     setSearch('');
-  };
+  }, [setSearch]);
+
+  useEffect(() => {
+    if (addMode) {
+      resetAddForm();
+    }
+  }, [addMode, resetAddForm]);
 
   const closeAddModal = () => {
     setAddMode(null);
@@ -468,41 +485,17 @@ export function EventRegistrationsTab({
 
   return (
     <div className="space-y-4">
-      {!readOnly ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            className="min-h-11"
-            onClick={() => {
-              resetAddForm();
-              setAddMode('member');
-            }}
-            disabled={isFull}
-          >
-            <UserPlus className="mr-2 h-4 w-4" />
-            Adicionar membro
-          </Button>
-          <Button
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => {
-              resetAddForm();
-              setAddMode('guest');
-            }}
-            disabled={isFull}
-          >
-            <User className="mr-2 h-4 w-4" />
-            Adicionar convidado
-          </Button>
-          {isFull ? (
-            <p className="w-full text-sm text-red-700">
-              O evento está lotado. Aumente a capacidade para adicionar novos inscritos.
-            </p>
-          ) : null}
-        </div>
+      {!readOnly && isFull ? (
+        <Alert
+          variant="warning"
+          message="O evento está lotado. Aumente a capacidade para adicionar novos inscritos."
+        />
       ) : null}
 
       {loading ? (
-        <PageLoadingState label="Carregando inscritos…" className="py-10" />
+        <Card>
+          <PageLoadingState label="Carregando inscritos…" className="py-10" />
+        </Card>
       ) : (
         <>
           {queue.length > 0 ? (
@@ -556,16 +549,16 @@ export function EventRegistrationsTab({
             </section>
           ) : null}
 
-          <Card className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <SectionTitle icon={Users}>Inscritos ({others.length})</SectionTitle>
               {others.length > 0 ? (
-                <div className="w-full sm:max-w-xs">
+                <div className="w-full min-w-0 sm:max-w-sm">
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Buscar por nome ou WhatsApp"
-                    className="text-base"
+                    className="h-11 min-h-11 text-sm"
                     aria-label="Buscar inscritos"
                     icon={<Search className="h-4 w-4" />}
                   />
@@ -573,23 +566,23 @@ export function EventRegistrationsTab({
               ) : null}
             </div>
             {others.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-primary/10 bg-canvas/60 px-4 py-10 text-center">
-                <Users className="mx-auto mb-2 h-5 w-5 text-muted" aria-hidden />
+              <Card className="py-10 text-center">
+                <Users className="mx-auto mb-2 h-10 w-10 text-gray-300" aria-hidden />
                 <p className="text-sm text-muted">Nenhum inscrito ainda.</p>
                 {!readOnly ? (
                   <p className="mt-1 text-xs text-muted">
                     Adicione um membro ou convidado, ou compartilhe o link público.
                   </p>
                 ) : null}
-              </div>
+              </Card>
             ) : filtered.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted">
-                Nenhum inscrito corresponde à busca.
-              </p>
+              <Card className="py-8 text-center">
+                <p className="text-sm text-muted">Nenhum inscrito corresponde à busca.</p>
+              </Card>
             ) : (
-              <>
-                <ul className="space-y-2">
-                  {paged.map((item) => {
+              <div className="space-y-4">
+                <ul className="flex flex-col">
+                  {paged.map((item, index) => {
                     const name =
                       item.kind === 'member'
                         ? item.member?.name || item.display_name || 'Membro'
@@ -601,16 +594,16 @@ export function EventRegistrationsTab({
                         item.member?.whatsapp ||
                         null
                       : item.whatsapp || item.member?.whatsapp || null;
+                    const linkedMemberId =
+                      item.kind === 'member' ? item.member?.id || item.member_id : null;
+                    const position = getStackedListPosition(index, paged.length);
+
                     return (
                       <li
                         key={item.id}
-                        className="group relative flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-white px-3 py-3"
+                        className={`group flex items-center justify-between gap-3 bg-white px-4 py-3 transition-colors hover:bg-accent-50/40 ${STACKED_LIST_POSITION_CLASSES[position]}`}
                       >
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-3 pr-20 text-left"
-                          onClick={() => setDetailItem(item)}
-                        >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           <ProfileAvatar
                             name={name}
                             kind={item.kind === 'member' ? 'member' : 'guest'}
@@ -624,25 +617,39 @@ export function EventRegistrationsTab({
                             </div>
                             <WhatsAppLink whatsapp={contact} masked={readOnly} />
                           </div>
-                        </button>
-                        <div className="absolute right-2 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            className="min-h-11 min-w-11 text-muted hover:text-primary"
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-50 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                            title="Ver detalhes do inscrito"
                             aria-label={`Ver detalhes de ${name}`}
                             onClick={() => setDetailItem(item)}
                           >
-                            <Eye className="h-4 w-4" />
-                          </Button>
+                            <Eye size={18} />
+                          </button>
+                          {linkedMemberId ? (
+                            <a
+                              href={`/members/${linkedMemberId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent-50 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                              title="Ir para página do membro"
+                              aria-label={`Ir para página de ${name}`}
+                            >
+                              <ExternalLink size={18} />
+                            </a>
+                          ) : null}
                           {!readOnly ? (
-                            <Button
-                              variant="ghost"
-                              className="min-h-11 min-w-11 text-muted hover:text-red-600"
+                            <button
+                              type="button"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                              title="Remover inscrição"
                               aria-label={`Remover inscrição de ${name}`}
                               onClick={() => handleRemove(item.id)}
                             >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                              <Trash2 size={18} />
+                            </button>
                           ) : null}
                         </div>
                       </li>
@@ -650,9 +657,9 @@ export function EventRegistrationsTab({
                   })}
                 </ul>
                 <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
-              </>
+              </div>
             )}
-          </Card>
+          </div>
         </>
       )}
 

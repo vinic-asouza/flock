@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, User, UserPlus } from 'lucide-react';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
 import { PageLoadingState } from '@/components/ui/PageLoadingState';
@@ -34,6 +34,7 @@ function TeachingClassContent() {
   const [program, setProgram] = useState<TeachingProgram | null>(null);
   const [congregations, setCongregations] = useState<Array<{ value: string; label: string }>>([]);
   const [editOpen, setEditOpen] = useState(false);
+  const [addMode, setAddMode] = useState<'member' | 'guest' | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -141,11 +142,26 @@ function TeachingClassContent() {
           !readOnly && teachingClass ? (
             <>
               <Button
+                className="min-h-11"
+                onClick={() => setAddMode('member')}
+              >
+                <UserPlus className="mr-2 h-4 w-4" />
+                Adicionar membro
+              </Button>
+              <Button
+                variant="secondary"
+                className="min-h-11"
+                onClick={() => setAddMode('guest')}
+              >
+                <User className="mr-2 h-4 w-4" />
+                Adicionar convidado
+              </Button>
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => setEditOpen(true)}
               >
-                <Pencil className="h-4 w-4 mr-2" />
+                <Pencil className="mr-2 h-4 w-4" />
                 Editar
               </Button>
               <Button
@@ -153,7 +169,7 @@ function TeachingClassContent() {
                 className="min-h-11 text-red-600 hover:text-red-700"
                 onClick={() => setDeleteOpen(true)}
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="mr-2 h-4 w-4" />
                 Excluir
               </Button>
             </>
@@ -171,6 +187,8 @@ function TeachingClassContent() {
         <TeachingClassDetailView
           teachingClass={teachingClass}
           readOnly={readOnly}
+          addMode={addMode}
+          onAddModeChange={setAddMode}
         />
       )}
 

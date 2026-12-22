@@ -7,7 +7,8 @@ export const TEACHING_CLASS_TABS = [
   'aulas',
   'estatisticas',
   'materiais',
-  'certificados',
+  // Temporariamente oculta:
+  // 'certificados',
 ] as const;
 
 export type TeachingClassTab = (typeof TEACHING_CLASS_TABS)[number];

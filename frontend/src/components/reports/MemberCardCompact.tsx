@@ -14,6 +14,7 @@ import { useNavigationFeedback } from '@/context/NavigationFeedbackContext';
 interface MemberCardCompactProps {
   href?: string;
   leading?: ReactNode;
+  actions?: ReactNode;
   listPosition?: StackedListPosition;
   /** Quando false, omite o pill de congregação ao lado do nome (ex.: roster de ministério). */
   showCongregation?: boolean;
@@ -40,6 +41,7 @@ export function MemberCardCompact({
   member,
   href,
   leading,
+  actions,
   listPosition = 'single',
   showCongregation = true,
 }: MemberCardCompactProps) {
@@ -89,7 +91,7 @@ export function MemberCardCompact({
       }
       className={`px-4 py-3 transition-colors ${STACKED_LIST_POSITION_CLASSES[listPosition]} ${
         member.active === false ? 'bg-gray-100 hover:bg-gray-200/40' : 'bg-white hover:bg-accent-50/40'
-      } ${leading ? 'flex items-center gap-3' : 'flex flex-col gap-1'} ${isClickable ? 'cursor-pointer' : ''}`}
+      } ${leading || actions ? 'flex items-center gap-3' : 'flex flex-col gap-1'} ${isClickable ? 'cursor-pointer' : ''}`}
     >
       {leading}
       <div className="flex-1 min-w-0">
@@ -141,6 +143,16 @@ export function MemberCardCompact({
           )}
         </div>
       </div>
+      {actions ? (
+        <div
+          className="flex shrink-0 items-center gap-1"
+          onClick={stopCardNavigation}
+          onAuxClick={stopCardNavigation}
+          onKeyDown={stopCardNavigation}
+        >
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

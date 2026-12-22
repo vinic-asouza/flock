@@ -72,7 +72,7 @@ function LessonButton({
       } ${
         selected
           ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-          : 'border-primary/10 bg-white hover:border-primary/40'
+          : 'border-primary/10 bg-white hover:bg-accent-50/40'
       }`}
     >
       <span className={`block truncate font-medium text-foreground ${compact ? 'text-xs' : 'text-sm'}`}>

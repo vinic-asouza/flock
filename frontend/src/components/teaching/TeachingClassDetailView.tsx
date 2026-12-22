@@ -23,11 +23,10 @@ import type { TeachingClass, TeachingPublicLink } from '@/types';
 import { formatDate } from '@/utils';
 import { getCongregationDisplayName } from '@/utils/congregation';
 import { formatClassPeriod } from './dates';
-import { EntityDetailLayout } from '@/components/entity-detail';
+import { EntityDetailLayout, EntitySectionTitle } from '@/components/entity-detail';
 import { TeachingEnrollmentsTab } from './TeachingEnrollmentsTab';
 import { TeachingLessonsTab } from './TeachingLessonsTab';
 import { TeachingMaterialsTab } from './TeachingMaterialsTab';
-import { TeachingCertificatesTab } from './TeachingCertificatesTab';
 import { TeachingStatisticsTab } from './TeachingStatisticsTab';
 import {
   type TeachingClassTab,
@@ -43,7 +42,8 @@ const CLASS_TABS: Array<{
   { id: 'aulas', label: 'Aulas', panelId: 'aulas-panel' },
   { id: 'estatisticas', label: 'Estatísticas', panelId: 'estatisticas-panel' },
   { id: 'materiais', label: 'Materiais', panelId: 'materiais-panel' },
-  { id: 'certificados', label: 'Certificados', panelId: 'certificados-panel' },
+  // Temporariamente oculta:
+  // { id: 'certificados', label: 'Certificados', panelId: 'certificados-panel' },
 ];
 
 function PersonChip({ name }: { name: string }) {
@@ -68,8 +68,8 @@ function SectionTitle({
   extra?: ReactNode;
 }) {
   return (
-    <h3 className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-      <Icon className="h-4 w-4 text-muted" aria-hidden />
+    <h3 className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-foreground">
+      <Icon className="h-4 w-4 text-brand-500" aria-hidden />
       <span>{children}</span>
       {extra}
     </h3>
@@ -79,15 +79,33 @@ function SectionTitle({
 export function TeachingClassDetailView({
   teachingClass,
   readOnly,
+  addMode,
+  onAddModeChange,
 }: {
   teachingClass: TeachingClass;
   readOnly: boolean;
+  addMode?: 'member' | 'guest' | null;
+  onAddModeChange?: (mode: 'member' | 'guest' | null) => void;
 }) {
   const [link, setLink] = useState<TeachingPublicLink | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [lessonsDirty, setLessonsDirty] = useState(false);
-  const [certificatesDirty, setCertificatesDirty] = useState(false);
   const { activeTab, setActiveTab } = useTeachingClassTab();
+
+  useEffect(() => {
+    if (addMode && activeTab !== 'inscritos') {
+      if (
+        activeTab === 'aulas' &&
+        lessonsDirty &&
+        !window.confirm('Há alterações de presença não salvas. Deseja descartá-las?')
+      ) {
+        onAddModeChange?.(null);
+        return;
+      }
+      setLessonsDirty(false);
+      setActiveTab('inscritos');
+    }
+  }, [addMode, activeTab, lessonsDirty, onAddModeChange, setActiveTab]);
   const teachers = (teachingClass.teachers || []).filter(Boolean) as Array<{
     id: string;
     name: string;
@@ -120,13 +138,13 @@ export function TeachingClassDetailView({
     <EntityDetailLayout
       splitFrom="xl"
       aside={
-        <>
+        <section className="space-y-4">
+          <EntitySectionTitle>Informações da turma</EntitySectionTitle>
           <Card className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">Sobre a turma</h3>
             <dl className="space-y-3">
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                  <Church className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                  <Church className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden />
                   Congregação
                 </dt>
                 <dd className="text-sm text-foreground">
@@ -136,22 +154,22 @@ export function TeachingClassDetailView({
                 </dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                  <MapPin className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden />
                   Local
                 </dt>
                 <dd className="text-sm text-foreground">{teachingClass.location || '—'}</dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                  <Clock className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden />
                   Horário
                 </dt>
                 <dd className="text-sm text-foreground">{teachingClass.schedule || '—'}</dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
-                  <CalendarDays className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden />
                   Período
                 </dt>
                 <dd className="text-sm text-foreground">
@@ -168,7 +186,7 @@ export function TeachingClassDetailView({
                 </dd>
               </div>
               <div>
-                <dt className="mb-1 flex items-center gap-2 text-sm font-medium text-muted">
+                <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
                   Criada em
                 </dt>
                 <dd className="text-sm text-foreground">
@@ -319,7 +337,7 @@ export function TeachingClassDetailView({
               </p>
             ) : null}
           </Card>
-        </>
+        </section>
       }
     >
       <Tabs
@@ -337,18 +355,7 @@ export function TeachingClassDetailView({
           ) {
             return;
           }
-          if (
-            activeTab === 'certificados' &&
-            nextTab !== 'certificados' &&
-            certificatesDirty &&
-            !window.confirm(
-              'A configuração desta emissão será descartada. Deseja continuar?'
-            )
-          ) {
-            return;
-          }
           if (nextTab !== 'aulas') setLessonsDirty(false);
-          if (nextTab !== 'certificados') setCertificatesDirty(false);
           setActiveTab(nextTab);
         }}
         ariaLabel="Conteúdo da turma"
@@ -359,12 +366,14 @@ export function TeachingClassDetailView({
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
         tabIndex={0}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
         {activeTab === 'inscritos' ? (
           <TeachingEnrollmentsTab
             teachingClass={teachingClass}
             readOnly={readOnly}
+            addMode={addMode}
+            onAddModeChange={onAddModeChange}
           />
         ) : activeTab === 'aulas' ? (
           <TeachingLessonsTab
@@ -376,12 +385,6 @@ export function TeachingClassDetailView({
           <TeachingMaterialsTab
             teachingClass={teachingClass}
             readOnly={readOnly}
-          />
-        ) : activeTab === 'certificados' ? (
-          <TeachingCertificatesTab
-            teachingClass={teachingClass}
-            readOnly={readOnly}
-            onDirtyChange={setCertificatesDirty}
           />
         ) : activeTab === 'estatisticas' ? (
           <TeachingStatisticsTab teachingClass={teachingClass} />

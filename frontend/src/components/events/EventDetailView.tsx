@@ -6,7 +6,8 @@ import { Check, Copy, Link2, MapPin, Power, Users } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { EntityDetailLayout } from '@/components/entity-detail';
+import { Tabs } from '@/components/ui/Tabs';
+import { EntityDetailLayout, EntitySectionTitle } from '@/components/entity-detail';
 import apiService, { formatApiError, getApiErrorStatus } from '@/services/api';
 import type { ChurchEvent, EventPublicLink } from '@/types';
 import { getCongregationDisplayName } from '@/utils/congregation';
@@ -19,10 +20,12 @@ import {
   formatSpots,
 } from './EventUi';
 
+const EVENT_TABS = [{ id: 'inscritos', label: 'Inscritos', panelId: 'inscritos-panel' }];
+
 function PersonChip({ name }: { name: string }) {
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-3 ring-1 ring-inset ring-slate-200">
+    <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 py-1 pl-1 pr-3 ring-1 ring-inset ring-primary/10">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
         {initial}
       </span>
@@ -35,19 +38,21 @@ export function EventDetailView({
   event: initialEvent,
   readOnly,
   congregations,
-  headerActions,
   onDeleted,
   editOpen,
   onEditOpenChange,
+  addMode,
+  onAddModeChange,
   onEventUpdated,
 }: {
   event: ChurchEvent;
   readOnly: boolean;
   congregations: Array<{ value: string; label: string }>;
-  headerActions?: React.ReactNode;
   onDeleted: () => void;
   editOpen: boolean;
   onEditOpenChange: (open: boolean) => void;
+  addMode?: 'member' | 'guest' | null;
+  onAddModeChange?: (mode: 'member' | 'guest' | null) => void;
   onEventUpdated?: (event: ChurchEvent) => void;
 }) {
   const [event, setEvent] = useState(initialEvent);
@@ -151,11 +156,11 @@ export function EventDetailView({
 
   return (
     <>
-      {headerActions}
       <EntityDetailLayout
         splitFrom="lg"
         aside={
-          <>
+          <section className="space-y-4">
+            <EntitySectionTitle>Informações do evento</EntitySectionTitle>
             <Card className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <EventStatusBadge status={event.status} />
@@ -166,15 +171,15 @@ export function EventDetailView({
               </div>
               <dl className="space-y-3 text-sm">
                 <div>
-                  <dt className="text-muted">Quando</dt>
+                  <dt className="mb-0.5 text-sm font-medium text-muted">Quando</dt>
                   <dd className="text-foreground">{formatEventDateTime(event.starts_at)}</dd>
                   {event.ends_at ? (
                     <dd className="text-muted">até {formatEventDateTime(event.ends_at)}</dd>
                   ) : null}
                 </div>
                 <div>
-                  <dt className="mb-1 flex items-center gap-2 text-muted">
-                    <MapPin className="h-4 w-4" />
+                  <dt className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-muted">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-500" />
                     Local
                   </dt>
                   <dd className="text-foreground">{event.location || '—'}</dd>
@@ -186,13 +191,13 @@ export function EventDetailView({
                 </div>
                 {event.groups?.name ? (
                   <div>
-                    <dt className="text-muted">Ministério responsável</dt>
+                    <dt className="mb-0.5 text-sm font-medium text-muted">Ministério responsável</dt>
                     <dd className="text-foreground">{event.groups.name}</dd>
                   </div>
                 ) : null}
                 {event.description ? (
                   <div>
-                    <dt className="text-muted">Descrição</dt>
+                    <dt className="mb-0.5 text-sm font-medium text-muted">Descrição</dt>
                     <dd className="whitespace-pre-wrap text-foreground">{event.description}</dd>
                   </div>
                 ) : null}
@@ -200,8 +205,8 @@ export function EventDetailView({
             </Card>
 
             <Card className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Users className="h-4 w-4 text-muted" />
+              <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <Users className="h-4 w-4 text-brand-500" />
                 Equipe
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -223,8 +228,8 @@ export function EventDetailView({
             </Card>
 
             <Card className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Link2 className="h-4 w-4 text-muted" />
+              <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <Link2 className="h-4 w-4 text-brand-500" />
                 Link público
               </h3>
               {!publicEnrollmentAllowed ? (
@@ -267,17 +272,30 @@ export function EventDetailView({
                 <p className="text-sm text-muted">Nenhum link gerado.</p>
               )}
             </Card>
-          </>
+          </section>
         }
       >
-        <Card>
-          <h3 className="mb-4 text-sm font-medium text-foreground">Inscritos</h3>
+        <Tabs
+          tabs={EVENT_TABS}
+          activeTab="inscritos"
+          onTabChange={() => {}}
+          ariaLabel="Conteúdo do evento"
+        />
+        <section
+          id="inscritos-panel"
+          role="tabpanel"
+          aria-labelledby="inscritos-tab"
+          tabIndex={0}
+          className="space-y-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+        >
           <EventRegistrationsTab
             event={event}
             readOnly={readOnly}
+            addMode={addMode}
+            onAddModeChange={onAddModeChange}
             onChanged={handleRegistrationsChanged}
           />
-        </Card>
+        </section>
       </EntityDetailLayout>
 
       <EventFormModal
