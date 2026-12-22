@@ -5,11 +5,12 @@ import toast from 'react-hot-toast';
 import { ExternalLink, FileText, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import apiService, { formatApiError } from '@/services/api';
 import type { TeachingClass, TeachingMaterial, TeachingMaterialType } from '@/types';
 import { formatDate } from '@/utils';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { TeachingEmptyState } from './TeachingUi';
 
 const TYPE_OPTIONS = [
@@ -48,7 +49,7 @@ function NoteBody({ content }: { content: string }) {
   return (
     <div className="space-y-1">
       <p
-        className={`whitespace-pre-wrap text-sm text-gray-700 ${
+        className={`whitespace-pre-wrap text-sm text-foreground ${
           !expanded && long ? 'line-clamp-3' : ''
         }`}
       >
@@ -204,9 +205,7 @@ export function TeachingMaterialsTab({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16 text-sm text-gray-500" role="status">
-        Carregando materiais…
-      </div>
+      <PageLoadingState label="Carregando materiais…" />
     );
   }
 
@@ -227,8 +226,8 @@ export function TeachingMaterialsTab({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Materiais</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-base font-semibold text-foreground">Materiais</h2>
+          <p className="text-sm text-muted">
             {items.length === 0
               ? 'Nenhum item'
               : `${items.length} ${items.length === 1 ? 'item' : 'itens'}`}
@@ -263,13 +262,13 @@ export function TeachingMaterialsTab({
           {items.map((item) => (
             <li
               key={item.id}
-              className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+              className="rounded-xl border border-primary/10 bg-white p-4 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <TypeBadge type={item.type} />
-                    <h3 className="truncate text-sm font-medium text-gray-900">{item.title}</h3>
+                    <h3 className="truncate text-sm font-medium text-foreground">{item.title}</h3>
                   </div>
                   {item.type === 'link' && item.url ? (
                     <a
@@ -284,7 +283,7 @@ export function TeachingMaterialsTab({
                     </a>
                   ) : null}
                   {item.type === 'note' && item.content ? <NoteBody content={item.content} /> : null}
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted">
                     Atualizado em {formatDate(item.updated_at)}
                   </p>
                 </div>
@@ -324,11 +323,11 @@ export function TeachingMaterialsTab({
         title={editing ? 'Editar material' : 'Adicionar material'}
         size="md"
         footer={
-          <div className="flex flex-col-reverse gap-2 px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
-            <Button type="button" variant="secondary" onClick={closeModal} disabled={saving}>
+          <div className={MODAL_FOOTER_CLASS}>
+            <Button type="button" variant="secondary" className="min-h-11" onClick={closeModal} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="button" onClick={() => void handleSave()} isLoading={saving}>
+            <Button type="button" className="min-h-11" onClick={() => void handleSave()} isLoading={saving}>
               Salvar
             </Button>
           </div>
@@ -337,7 +336,7 @@ export function TeachingMaterialsTab({
         <div className="space-y-5 px-4 py-5 sm:p-6">
           {editing ? (
             <div>
-              <p className="mb-1 text-sm font-medium text-gray-700">Tipo</p>
+              <p className="mb-1 text-sm font-medium text-foreground">Tipo</p>
               <TypeBadge type={editing.type} />
             </div>
           ) : (
@@ -374,7 +373,7 @@ export function TeachingMaterialsTab({
             />
           ) : (
             <div className="space-y-2">
-              <label htmlFor={`${titleFieldId}-content`} className="block text-sm font-medium text-gray-700">
+              <label htmlFor={`${titleFieldId}-content`} className="block text-sm font-medium text-foreground">
                 Conteúdo
               </label>
               <textarea
@@ -383,10 +382,10 @@ export function TeachingMaterialsTab({
                 onChange={(e) => setContent(e.target.value)}
                 rows={5}
                 maxLength={5000}
-                className={`block w-full rounded-md border bg-white px-3 py-2 text-[16px] text-[#222] placeholder-[#888] font-sans focus:outline-none focus:ring-1 sm:text-[15px] ${
+                className={`block w-full rounded-lg border bg-white px-3 py-2 text-[16px] text-foreground placeholder:text-muted font-sans focus:outline-none focus:ring-1 sm:text-[15px] ${
                   errors.content
                     ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                    : 'border-gray-300 focus:border-primary focus:ring-primary/20'
+                    : 'border-primary/15 focus:border-primary focus:ring-primary/20'
                 }`}
                 aria-invalid={Boolean(errors.content)}
               />

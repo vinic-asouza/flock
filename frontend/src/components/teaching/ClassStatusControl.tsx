@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { formatApiError } from '@/services/api';
 import type { TeachingClassStatus } from '@/types';
 import { STATUS_LABELS } from './constants';
@@ -147,7 +147,7 @@ export function ClassStatusControl({
           id={listId}
           role="listbox"
           aria-label="Status da turma"
-          className="absolute left-0 top-full z-30 mt-1 min-w-full rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+          className="absolute left-0 top-full z-30 mt-1 min-w-full rounded-lg border border-primary/10 bg-white py-1 shadow-lg"
         >
           {STATUSES.map((value, index) => {
             const selected = value === status;
@@ -158,8 +158,8 @@ export function ClassStatusControl({
                   role="option"
                   aria-selected={selected}
                   className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-                    index === activeIndex ? 'bg-gray-50' : ''
-                  } ${STATUS_BADGE_STYLES[value].split(' ').find((token) => token.startsWith('text-')) || 'text-gray-700'}`}
+                    index === activeIndex ? 'bg-canvas' : ''
+                  } ${STATUS_BADGE_STYLES[value].split(' ').find((token) => token.startsWith('text-')) || 'text-foreground'}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(value)}
                 >
@@ -186,7 +186,7 @@ export function ClassStatusControl({
         closeOnEscape={!saving}
         closeOnOverlayClick={!saving}
         footer={
-          <div className="flex flex-col-reverse gap-2 px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
+          <div className={MODAL_FOOTER_CLASS}>
             <Button
               type="button"
               variant="secondary"
@@ -207,7 +207,7 @@ export function ClassStatusControl({
           </div>
         }
       >
-        <p className="px-4 py-5 text-sm text-gray-600 sm:p-6">
+        <p className="px-4 py-5 text-sm text-muted sm:p-6">
           {kind === 'close'
             ? 'Inscrições pelo link público deixam de ser aceitas. A aba Certificados passa a permitir gerar PDF.'
             : kind === 'archive'

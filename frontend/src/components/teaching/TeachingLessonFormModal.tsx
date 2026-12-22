@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { CalendarRange, Loader2 } from 'lucide-react';
+import { CalendarRange } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, MODAL_FOOTER_CLASS } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import apiService, { formatApiError } from '@/services/api';
 import type {
@@ -213,10 +213,28 @@ export function TeachingLessonFormModal({
       size="lg"
       closeOnEscape={!saving && !previewing}
       closeOnOverlayClick={!saving && !previewing}
+      footer={
+        <div className={MODAL_FOOTER_CLASS}>
+          <Button variant="secondary" className="min-h-11" onClick={close} disabled={saving}>
+            Cancelar
+          </Button>
+          <Button
+            className="min-h-11"
+            isLoading={saving}
+            disabled={
+              !formValid ||
+              (usesRecurrence && (!preview || blockingConflicts.length > 0))
+            }
+            onClick={save}
+          >
+            {lesson ? 'Salvar alterações' : usesRecurrence ? 'Criar série' : 'Criar aula'}
+          </Button>
+        </div>
+      }
     >
       <div className="space-y-5 p-4 sm:p-6">
         {!lesson ? (
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1" role="tablist">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1" role="tablist">
             {([
               ['single', 'Aula avulsa'],
               ['series', 'Série recorrente'],
@@ -228,7 +246,7 @@ export function TeachingLessonFormModal({
                 aria-selected={kind === value}
                 onClick={() => setKind(value)}
                 className={`min-h-11 rounded-md px-3 text-sm font-medium ${
-                  kind === value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+                  kind === value ? 'bg-white text-foreground shadow-sm' : 'text-muted'
                 }`}
               >
                 {label}
@@ -306,8 +324,8 @@ export function TeachingLessonFormModal({
             />
           ) : null}
           <div className="sm:col-span-2">
-            <label htmlFor="lesson-description" className="mb-2 block text-sm font-medium text-gray-700">
-              Descrição <span className="font-normal text-gray-500">(opcional)</span>
+            <label htmlFor="lesson-description" className="mb-2 block text-sm font-medium text-foreground">
+              Descrição <span className="font-normal text-muted">(opcional)</span>
             </label>
             <textarea
               id="lesson-description"
@@ -315,16 +333,16 @@ export function TeachingLessonFormModal({
               maxLength={5000}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-[15px] focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+              className="w-full rounded-md border border-primary/15 px-3 py-2 text-[15px] focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
             />
           </div>
         </div>
 
         {usesRecurrence ? (
-          <div className="space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <div className="space-y-4 rounded-xl border border-primary/10 bg-canvas p-4">
             {recurrenceType === 'weekly' ? (
               <fieldset>
-                <legend className="mb-2 text-sm font-medium text-gray-700">Dias da semana</legend>
+                <legend className="mb-2 text-sm font-medium text-foreground">Dias da semana</legend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {WEEKDAY_OPTIONS.map((day) => {
                     const selected = weekdays.includes(day.value);
@@ -344,7 +362,7 @@ export function TeachingLessonFormModal({
                         className={`min-h-11 rounded-md border px-2 text-sm font-medium ${
                           selected
                             ? 'border-primary bg-primary text-white'
-                            : 'border-gray-200 bg-white text-gray-700'
+                            : 'border-primary/10 bg-white text-foreground'
                         }`}
                       >
                         {day.short}
@@ -388,17 +406,17 @@ export function TeachingLessonFormModal({
                 Gerar prévia
               </Button>
               {!preview && !previewing ? (
-                <p className="text-sm text-gray-500">A prévia é obrigatória antes de salvar.</p>
+                <p className="text-sm text-muted">A prévia é obrigatória antes de salvar.</p>
               ) : null}
             </div>
 
             {preview ? (
               <div className="space-y-2 rounded-lg bg-white p-3 text-sm">
-                <p className="font-medium text-gray-900">
+                <p className="font-medium text-foreground">
                   {preview.count} aula{preview.count === 1 ? '' : 's'} ·{' '}
                   {formatLessonDate(preview.first_date)} até {formatLessonDate(preview.last_date)}
                 </p>
-                <p className="text-gray-600">
+                <p className="text-muted">
                   Meses ignorados: {preview.skipped_months.length || 'nenhum'}
                 </p>
                 {blockingConflicts.length > 0 ? (
@@ -415,23 +433,6 @@ export function TeachingLessonFormModal({
           </div>
         ) : null}
 
-        <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="min-h-11" onClick={close} disabled={saving}>
-            Cancelar
-          </Button>
-          <Button
-            className="min-h-11"
-            isLoading={saving}
-            disabled={
-              !formValid ||
-              (usesRecurrence && (!preview || blockingConflicts.length > 0))
-            }
-            onClick={save}
-          >
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {lesson ? 'Salvar alterações' : usesRecurrence ? 'Criar série' : 'Criar aula'}
-          </Button>
-        </div>
       </div>
     </Modal>
   );
