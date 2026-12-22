@@ -18,6 +18,7 @@ import {
 } from '../utils/groupValidations';
 import { error as logError } from '../utils/logger';
 import { buildPagination, parsePageLimit } from '../utils/pagination';
+import { clearTeachingAttendanceForClasses } from '../services/teachingClassCascade';
 
 function emptyToNull(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null;
@@ -713,6 +714,18 @@ export const deleteTeachingClass = async (req: AuthRequest, res: Response) => {
       return res.status(access.status).json(access.body);
     }
 
+    const { error: attendanceClearError } = await clearTeachingAttendanceForClasses(
+      churchId,
+      [id]
+    );
+    if (attendanceClearError) {
+      logError('Erro ao limpar chamada antes de excluir turma:', attendanceClearError);
+      return res.status(400).json({
+        error: 'Erro ao excluir turma',
+        details: 'Não foi possível remover a chamada da turma.',
+      });
+    }
+
     const { error: deleteError } = await supabase
       .from('teaching_classes')
       .delete()
@@ -720,9 +733,10 @@ export const deleteTeachingClass = async (req: AuthRequest, res: Response) => {
       .eq('church_id', churchId);
 
     if (deleteError) {
+      logError('Erro ao excluir turma de ensino:', deleteError);
       return res.status(400).json({
         error: 'Erro ao excluir turma',
-        details: deleteError.message,
+        details: 'Não foi possível excluir a turma.',
       });
     }
 
