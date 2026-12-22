@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Loader2, Trash2, X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
@@ -360,7 +360,13 @@ export function EventFormModal({
       footer={
         <div className="flex flex-wrap gap-2 justify-between w-full p-4 sm:p-6">
           {event ? (
-            <Button variant="danger" onClick={handleDelete} disabled={deleting || saving} className="min-h-11">
+            <Button
+              variant="danger"
+              onClick={handleDelete}
+              disabled={deleting || saving}
+              isLoading={deleting}
+              className="min-h-11"
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Excluir
             </Button>
@@ -371,8 +377,12 @@ export function EventFormModal({
             <Button variant="secondary" onClick={requestClose} disabled={saving || deleting} className="min-h-11">
               Cancelar
             </Button>
-            <Button onClick={handleSave} disabled={saving || deleting} className="min-h-11">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            <Button
+              onClick={handleSave}
+              disabled={saving || deleting}
+              isLoading={saving}
+              className="min-h-11"
+            >
               Salvar
             </Button>
           </div>
@@ -391,12 +401,12 @@ export function EventFormModal({
           className="text-base"
         />
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+          <label className="block text-sm font-medium text-foreground mb-1">Descrição</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            className="w-full rounded-md border border-gray-200 px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-md border border-primary/10 px-3 py-2 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
