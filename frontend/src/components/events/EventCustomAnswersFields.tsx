@@ -28,17 +28,17 @@ export function EventCustomAnswersFields({
   return (
     <div className="space-y-3">
       <div>
-        <h4 className="text-sm font-medium text-gray-900">Campos da inscrição</h4>
-        <p className="text-xs text-gray-500">Opcionais</p>
+        <h4 className="text-sm font-medium text-foreground">Campos da inscrição</h4>
+        <p className="text-xs text-muted">Opcionais</p>
       </div>
       {fields.map((field) => {
         const value = answers[field.id];
         if (field.type === 'boolean') {
           return (
-            <label key={field.id} className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <label key={field.id} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-primary/20 text-primary focus:ring-primary"
                 checked={value === true}
                 onChange={(e) => setAnswer(field.id, e.target.checked ? true : null)}
               />

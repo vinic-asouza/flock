@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import {
   Check,
   Eye,
-  Loader2,
   MessageCircle,
   Search,
   Trash2,
@@ -20,6 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { Select } from '@/components/ui/Select';
 import { useMemberOptions } from '@/hooks/useMemberOptions';
 import apiService, { formatApiError } from '@/services/api';
@@ -98,7 +98,7 @@ function WhatsAppLink({
   if (!whatsapp) return null;
   if (masked || whatsapp.includes('*')) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs leading-tight text-gray-600">
+      <span className="inline-flex items-center gap-1 text-xs leading-tight text-muted">
         <MessageCircle className="h-3.5 w-3.5 shrink-0" />
         {whatsapp}
       </span>
@@ -111,7 +111,7 @@ function WhatsAppLink({
       href={`https://wa.me/${digits}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-xs leading-tight text-gray-600 transition-colors hover:text-green-600"
+      className="inline-flex items-center gap-1 text-xs leading-tight text-muted transition-colors hover:text-green-600"
     >
       <MessageCircle className="h-3.5 w-3.5 shrink-0" />
       {formatPhone(whatsapp)}
@@ -135,7 +135,7 @@ function ContactLine({
   masked?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-gray-600">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
       <WhatsAppLink whatsapp={whatsapp} masked={masked} />
       {email && !masked ? <span className="truncate">{email}</span> : null}
       <span>nasc. {masked ? maskBirthDate(birth) : formatBirthDate(birth)}</span>
@@ -151,7 +151,7 @@ function MatchSignal({ ok, label }: { ok: boolean; label: string }) {
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
         ok
           ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
-          : 'bg-gray-100 text-gray-500 ring-gray-500/20'
+          : 'bg-canvas text-muted ring-primary/10'
       }`}
     >
       {ok ? <Check className="h-3 w-3" aria-hidden /> : <X className="h-3 w-3" aria-hidden />}
@@ -182,7 +182,7 @@ function QueueReviewCard({
     <Card className="space-y-2 border-amber-200 bg-amber-50/50">
       <div className="flex flex-wrap items-center gap-2">
         <RegistrationKindBadge kind="possible_member" />
-        <div className="text-sm font-medium text-gray-900">
+        <div className="text-sm font-medium text-foreground">
           {item.display_name || item.full_name}
         </div>
       </div>
@@ -194,7 +194,7 @@ function QueueReviewCard({
         masked
       />
       {candidates.length === 0 ? (
-        <p className="text-xs text-gray-500">Nenhum candidato no rol para vincular.</p>
+        <p className="text-xs text-muted">Nenhum candidato no rol para vincular.</p>
       ) : (
         <div className="space-y-1.5">
           {candidates.map((candidate) => {
@@ -225,7 +225,7 @@ function QueueReviewCard({
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-sm font-medium text-gray-900">{candidate.name}</div>
+                  <div className="text-sm font-medium text-foreground">{candidate.name}</div>
                   {candidate.already_enrolled ? (
                     <span className="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">
                       Já no evento
@@ -278,8 +278,8 @@ function QueueReviewCard({
 
 function SectionTitle({ icon: Icon, children }: { icon: typeof Users; children: ReactNode }) {
   return (
-    <h3 className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900">
-      <Icon className="h-4 w-4 text-gray-400" aria-hidden />
+    <h3 className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+      <Icon className="h-4 w-4 text-muted" aria-hidden />
       <span>{children}</span>
     </h3>
   );
@@ -502,16 +502,13 @@ export function EventRegistrationsTab({
       ) : null}
 
       {loading ? (
-        <Card className="flex justify-center py-10 text-gray-500">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Carregando inscritos…
-        </Card>
+        <PageLoadingState label="Carregando inscritos…" className="py-10" />
       ) : (
         <>
           {queue.length > 0 ? (
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-gray-900">Para revisar</h3>
+                <h3 className="text-sm font-medium text-foreground">Para revisar</h3>
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800 ring-1 ring-inset ring-amber-600/20">
                   {queue.length} possível{queue.length === 1 ? ' membro' : ' membros'}
                 </span>
@@ -576,17 +573,17 @@ export function EventRegistrationsTab({
               ) : null}
             </div>
             {others.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/60 px-4 py-10 text-center">
-                <Users className="mx-auto mb-2 h-5 w-5 text-gray-400" aria-hidden />
-                <p className="text-sm text-gray-500">Nenhum inscrito ainda.</p>
+              <div className="rounded-xl border border-dashed border-primary/10 bg-canvas/60 px-4 py-10 text-center">
+                <Users className="mx-auto mb-2 h-5 w-5 text-muted" aria-hidden />
+                <p className="text-sm text-muted">Nenhum inscrito ainda.</p>
                 {!readOnly ? (
-                  <p className="mt-1 text-xs text-gray-400">
+                  <p className="mt-1 text-xs text-muted">
                     Adicione um membro ou convidado, ou compartilhe o link público.
                   </p>
                 ) : null}
               </div>
             ) : filtered.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-500">
+              <p className="py-6 text-center text-sm text-muted">
                 Nenhum inscrito corresponde à busca.
               </p>
             ) : (
@@ -607,7 +604,7 @@ export function EventRegistrationsTab({
                     return (
                       <li
                         key={item.id}
-                        className="group relative flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3 py-3"
+                        className="group relative flex items-center justify-between gap-3 rounded-xl border border-primary/10 bg-white px-3 py-3"
                       >
                         <button
                           type="button"
@@ -620,7 +617,7 @@ export function EventRegistrationsTab({
                           />
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-medium text-gray-900">
+                              <span className="truncate text-sm font-medium text-foreground">
                                 {name}
                               </span>
                               <RegistrationKindBadge kind={item.kind} />
@@ -631,7 +628,7 @@ export function EventRegistrationsTab({
                         <div className="absolute right-2 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1">
                           <Button
                             variant="ghost"
-                            className="min-h-11 min-w-11 text-gray-500 hover:text-primary"
+                            className="min-h-11 min-w-11 text-muted hover:text-primary"
                             aria-label={`Ver detalhes de ${name}`}
                             onClick={() => setDetailItem(item)}
                           >
@@ -640,7 +637,7 @@ export function EventRegistrationsTab({
                           {!readOnly ? (
                             <Button
                               variant="ghost"
-                              className="min-h-11 min-w-11 text-gray-500 hover:text-red-600"
+                              className="min-h-11 min-w-11 text-muted hover:text-red-600"
                               aria-label={`Remover inscrição de ${name}`}
                               onClick={() => handleRemove(item.id)}
                             >
@@ -671,6 +668,7 @@ export function EventRegistrationsTab({
             <Button
               className="min-h-11"
               disabled={!memberId || memberAlreadyEnrolled || isFull || saving}
+              isLoading={saving}
               onClick={async () => {
                 try {
                   setSaving(true);
@@ -691,7 +689,6 @@ export function EventRegistrationsTab({
                 }
               }}
             >
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Salvar
             </Button>
           </div>
@@ -737,6 +734,7 @@ export function EventRegistrationsTab({
             <Button
               className="min-h-11"
               disabled={!guestCanSubmit || saving}
+              isLoading={saving}
               onClick={async () => {
                 try {
                   setSaving(true);
@@ -758,7 +756,6 @@ export function EventRegistrationsTab({
                 }
               }}
             >
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Salvar
             </Button>
           </div>
@@ -847,11 +844,11 @@ export function EventRegistrationsTab({
         {detailItem ? (
           <div className="space-y-4 p-4 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-base font-semibold text-gray-900">{detailName}</span>
+              <span className="text-base font-semibold text-foreground">{detailName}</span>
               <RegistrationKindBadge kind={detailItem.kind} />
             </div>
             <div className="space-y-1">
-              <h4 className="text-sm font-medium text-gray-900">Dados</h4>
+              <h4 className="text-sm font-medium text-foreground">Dados</h4>
               <ContactLine
                 whatsapp={
                   readOnly
@@ -870,15 +867,15 @@ export function EventRegistrationsTab({
             </div>
             {customFields.length > 0 ? (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-gray-900">Campos da inscrição</h4>
+                <h4 className="text-sm font-medium text-foreground">Campos da inscrição</h4>
                 <dl className="space-y-2">
                   {customFields.map((field) => (
                     <div
                       key={field.id}
-                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-100 pb-2 text-sm"
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-primary/10 pb-2 text-sm"
                     >
-                      <dt className="text-gray-500">{field.label}</dt>
-                      <dd className="font-medium text-gray-900">
+                      <dt className="text-muted">{field.label}</dt>
+                      <dd className="font-medium text-foreground">
                         {formatCustomAnswerValue(field, detailItem.custom_answers?.[field.id])}
                       </dd>
                     </div>

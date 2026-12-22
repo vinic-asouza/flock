@@ -3,11 +3,12 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Loader2, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { EntityDetailPageHeader } from '@/components/entity-detail';
 import { Button } from '@/components/ui/Button';
+import { PageLoadingState } from '@/components/ui/PageLoadingState';
 import { EventDetailView } from '@/components/events/EventDetailView';
-import { EventStatusBadge } from '@/components/events/EventUi';
+import { EventEmptyState, EventStatusBadge } from '@/components/events/EventUi';
 import { READER_TOOLTIP } from '@/components/events/constants';
 import { useEventViewParams } from '@/components/events/useEventViewParams';
 import { useAuth } from '@/context/AuthContext';
@@ -54,16 +55,11 @@ function EventDetailContent() {
   }, [load]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16 text-gray-500">
-        <Loader2 className="h-6 w-6 animate-spin mr-2" />
-        Carregando evento…
-      </div>
-    );
+    return <PageLoadingState label="Carregando evento…" />;
   }
 
   if (!event) {
-    return <p className="py-16 text-center text-sm text-gray-500">Evento não encontrado.</p>;
+    return <EventEmptyState text="Evento não encontrado." />;
   }
 
   return (
@@ -79,7 +75,7 @@ function EventDetailContent() {
               Editar
             </Button>
           ) : (
-            <span title={READER_TOOLTIP} className="text-sm text-gray-500">
+            <span title={READER_TOOLTIP} className="text-sm text-muted">
               Somente leitura
             </span>
           )
@@ -92,6 +88,7 @@ function EventDetailContent() {
         editOpen={editOpen}
         onEditOpenChange={setEditOpen}
         onDeleted={() => router.push(`/events${queryString}`)}
+        onEventUpdated={setEvent}
       />
     </div>
   );
@@ -99,14 +96,7 @@ function EventDetailContent() {
 
 export default function EventDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-16 text-gray-500">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          Carregando…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState label="Carregando…" />}>
       <EventDetailContent />
     </Suspense>
   );

@@ -60,14 +60,14 @@ export function EventCustomFieldsEditor({
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-medium text-gray-900">Campos da inscrição</h3>
-        <p className="mt-0.5 text-xs text-gray-500">
+        <h3 className="text-sm font-medium text-foreground">Campos da inscrição</h3>
+        <p className="mt-0.5 text-xs text-muted">
           Todos opcionais. Não alteram o número de vagas. Até {MAX_FIELDS}.
         </p>
       </div>
 
       {fields.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-gray-200 bg-gray-50/70 px-3 py-4 text-sm text-gray-500">
+        <p className="rounded-lg border border-dashed border-primary/10 bg-canvas/70 px-3 py-4 text-sm text-muted">
           Nenhum campo personalizado. Opcional — até {MAX_FIELDS}.
         </p>
       ) : (
@@ -77,10 +77,10 @@ export function EventCustomFieldsEditor({
             return (
               <li
                 key={field.id}
-                className="space-y-2 rounded-lg border border-gray-200 bg-white p-3"
+                className="space-y-2 rounded-lg border border-primary/10 bg-white p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-gray-500">Campo {index + 1}</span>
+                  <span className="text-xs font-medium text-muted">Campo {index + 1}</span>
                   {locked ? (
                     <span
                       className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20"
@@ -92,7 +92,7 @@ export function EventCustomFieldsEditor({
                   <div className="ml-auto flex items-center gap-1">
                     <button
                       type="button"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:bg-canvas disabled:opacity-40"
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
                       aria-label="Mover campo para cima"
@@ -101,7 +101,7 @@ export function EventCustomFieldsEditor({
                     </button>
                     <button
                       type="button"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:bg-canvas disabled:opacity-40"
                       onClick={() => move(index, 1)}
                       disabled={index === fields.length - 1}
                       aria-label="Mover campo para baixo"
@@ -110,7 +110,7 @@ export function EventCustomFieldsEditor({
                     </button>
                     <button
                       type="button"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                       onClick={() =>
                         onChange(
                           fields
@@ -149,7 +149,7 @@ export function EventCustomFieldsEditor({
                 />
                 {field.type === 'select' ? (
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                    <label className="mb-1 block text-sm font-medium text-foreground">
                       Opções (uma por linha, mín. 2)
                     </label>
                     <textarea
@@ -161,7 +161,7 @@ export function EventCustomFieldsEditor({
                       }
                       disabled={locked}
                       rows={3}
-                      className="w-full rounded-md border border-gray-200 px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-gray-50"
+                      className="w-full rounded-md border border-primary/10 px-3 py-2 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-canvas"
                     />
                   </div>
                 ) : null}
